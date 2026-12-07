@@ -3,12 +3,28 @@
 import { useMemo } from "react";
 import type { Screen } from "@/components/app-shell";
 import { useNow } from "@/components/use-now";
-import { school, terms, keyFacts, schedule, phases, campaignAnchors } from "@/data/program";
-import { countdownParts, phaseSummary } from "@/lib/phase";
+import Countdown from "@/components/countdown";
+import {
+  school,
+  terms,
+  keyFacts,
+  schedule,
+  phases,
+  fees,
+} from "@/data/program";
+import {
+  activeEarlyBirdTerm,
+  countdownParts,
+  earlyBirdUntilOf,
+  nextEarlyBirdWindow,
+  nextTermStart,
+} from "@/lib/phase";
 
 /**
- * Home — banner, program title, tagline, live countdown to Term 1,
- * key facts, the annual term & campaign calendar, and one button.
+ * Home — banner with a live countdown to the next term, the Early Bird
+ * 15% CTA (active up to 15 days before each term's start), weekly
+ * schedule, key facts, and the annual term calendar as a compressed
+ * table.
  */
 export function HomeScreen({
   onNavigate,
@@ -16,8 +32,19 @@ export function HomeScreen({
   onNavigate: (screen: Screen) => void;
 }) {
   const now = useNow(1000);
-  const countdown = useMemo(
-    () => (now ? countdownParts(terms[0].startDate, now) : null),
+
+  const nextStart = useMemo(
+    () => (now ? nextTermStart(now) : null),
+    [now],
+  );
+
+  const earlyBird = useMemo(
+    () => (now ? activeEarlyBirdTerm(now) : null),
+    [now],
+  );
+
+  const nextWindow = useMemo(
+    () => (now ? nextEarlyBirdWindow(now) : null),
     [now],
   );
 
@@ -38,12 +65,16 @@ export function HomeScreen({
             {schedule.format.toLowerCase()}, in Baguio. One seat at a time.
           </p>
 
-          {countdown && countdown.future && (
-            <div className="mt-6 inline-flex items-center gap-3 rounded-full bg-white/10 px-4 py-2 text-sm">
-              <span className="text-zinc-300">Term 1 starts in</span>
-              <strong className="tabular-nums">
-                {countdown.days}d {countdown.hours}h {countdown.minutes}m {countdown.seconds}s
-              </strong>
+          {nextStart ? (
+            <div className="mt-6 inline-flex flex-col gap-2 rounded-full bg-white/10 px-4 py-3 text-sm sm:flex-row sm:items-center sm:gap-4">
+              <span className="text-zinc-300">
+                {nextStart.name} starts in
+              </span>
+              <Countdown targetIso={nextStart.startDate} compact label="" />
+            </div>
+          ) : (
+            <div className="mt-6 inline-flex items-center rounded-full bg-white/10 px-4 py-2 text-sm text-zinc-300">
+              All three terms are now underway — see the Terms tab.
             </div>
           )}
 
@@ -56,6 +87,14 @@ export function HomeScreen({
           </button>
         </div>
       </div>
+
+      {/* Early Bird CTA */}
+      <EarlyBirdCta
+        activeTerm={earlyBird}
+        nextWindow={nextWindow}
+        now={now}
+        onNavigate={onNavigate}
+      />
 
       {/* Weekly schedule */}
       <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5">
@@ -101,7 +140,7 @@ export function HomeScreen({
         ))}
       </div>
 
-      {/* Annual term & campaign calendar */}
+      {/* Annual term calendar — compressed table */}
       <section className="mt-8">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-zinc-900">Annual term calendar</h2>
@@ -113,45 +152,132 @@ export function HomeScreen({
             See terms →
           </button>
         </div>
-        <ol className="mt-3 space-y-2">
-          {phases.map((phase, i) => (
-            <li
-              key={phase.name}
-              className="flex items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-4"
-            >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-xs font-bold text-zinc-600">
-                {i + 1}
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-zinc-900">
-                  {phase.name}{" "}
-                  <span className="font-normal text-zinc-500">· {phase.period}</span>
-                </p>
-                <p className="text-xs text-zinc-600">{phase.activity}</p>
-                <p className="mt-0.5 text-xs text-zinc-500">{phase.milestone}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* Campaign anchors */}
-      <section className="mt-8">
-        <h2 className="text-lg font-bold text-zinc-900">Campaign anchors</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          {campaignAnchors.map((anchor) => (
-            <div
-              key={anchor.id}
-              className="rounded-2xl border border-zinc-200 bg-white p-4"
-            >
-              <p className="text-sm font-semibold text-zinc-900">{anchor.label}</p>
-              <p className="mt-1 text-xs text-zinc-600">{anchor.note}</p>
-            </div>
-          ))}
+        <div className="mt-3 overflow-hidden rounded-2xl border border-zinc-200 bg-white">
+          <div className="hidden grid-cols-12 gap-2 bg-zinc-50 px-4 py-2.5 text-[0.7rem] font-bold uppercase tracking-wide text-zinc-500 sm:grid">
+            <span className="col-span-3">Phase</span>
+            <span className="col-span-3">Dates</span>
+            <span className="col-span-4">Focus</span>
+            <span className="col-span-2 text-right">Detail</span>
+          </div>
+          <ol>
+            {phases.map((phase, i) => (
+              <li
+                key={phase.name}
+                className={`grid grid-cols-12 gap-2 border-t border-zinc-100 px-4 py-3 text-sm last:border-b ${
+                  i % 2 === 0 ? "bg-white" : "bg-zinc-50/60"
+                }`}
+              >
+                <span className="col-span-12 font-semibold text-zinc-900 sm:col-span-3">
+                  <span className="text-xs font-bold text-brand-700">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>{" "}
+                  {phase.name}
+                </span>
+                <span className="col-span-12 text-zinc-700 sm:col-span-3">
+                  {phase.period}
+                </span>
+                <span className="col-span-12 text-zinc-600 sm:col-span-4">
+                  {phase.activity}
+                </span>
+                <span className="col-span-12 text-right text-xs text-zinc-500 sm:col-span-2">
+                  {phase.milestone}
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
     </div>
   );
+}
+
+/**
+ * Early Bird 15% CTA. Shown live while a term's early-bird window is
+ * open (up to 15 days before that term starts). Outside an active
+ * window, it counts down to the next early-bird deadline so visitors
+ * always have a reason to come back.
+ */
+function EarlyBirdCta({
+  activeTerm,
+  nextWindow,
+  now,
+  onNavigate,
+}: {
+  activeTerm: typeof terms[number] | null;
+  nextWindow: { term: typeof terms[number]; opensOn: string; closesOn: string | null } | null;
+  now: Date | null;
+  onNavigate: (screen: Screen) => void;
+}) {
+  // Case 1: a term's early-bird window is live right now.
+  if (activeTerm && earlyBirdUntilOf(activeTerm) && now) {
+    const earlyBirdEnd = earlyBirdUntilOf(activeTerm);
+    const days = countdownParts(earlyBirdEnd, now);
+    const f2fPrice = fees.bundles.earlyBird.f2f;
+    return (
+      <section className="mt-6 overflow-hidden rounded-3xl border border-emerald-200 bg-emerald-50 p-6 shadow-sm md:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-white">
+              Early Bird · 15% OFF · Live now
+            </p>
+            <h2 className="mt-2 text-lg font-bold text-emerald-900">
+              Lock in {activeTerm.name} before it&apos;s gone
+            </h2>
+            <p className="mt-1 text-sm text-emerald-800">
+              Early Bird ends in{" "}
+              <strong className="tabular-nums">
+                {days.days}d {days.hours}h {days.minutes}m {days.seconds}s
+              </strong>{" "}
+              — {activeTerm.startDate} start.
+            </p>
+          </div>
+          {f2fPrice != null ? (
+            <div className="rounded-2xl bg-white px-4 py-3 text-right shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                From
+              </p>
+              <p className="text-2xl font-bold tabular-nums text-emerald-900">
+                ₱{f2fPrice.toLocaleString("en-PH")}
+              </p>
+              <p className="text-[0.65rem] text-emerald-600">
+                was ₱{fees.termF2F.toLocaleString("en-PH")} F2F
+              </p>
+            </div>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate("enroll")}
+          className="mt-4 w-full rounded-full bg-emerald-700 px-6 py-2.5 text-sm font-semibold text-white shadow transition-colors hover:bg-emerald-800"
+        >
+          Claim Early Bird 15%
+        </button>
+      </section>
+    );
+  }
+
+  // Case 2: no live window — point to the next upcoming early-bird.
+  if (nextWindow && now) {
+    const opens = countdownParts(nextWindow.opensOn, now);
+    if (opens.future) {
+      return (
+        <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5">
+          <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">
+            Next Early Bird window
+          </p>
+          <p className="mt-1 text-sm text-zinc-700">
+            Early Bird 15% OFF for {nextWindow.term.name} opens in{" "}
+            <strong className="tabular-nums">
+              {opens.days}d {opens.hours}h {opens.minutes}m {opens.seconds}s
+            </strong>
+            .
+          </p>
+        </section>
+      );
+    }
+  }
+
+  return null;
 }
 
 /** Layered SVG shapes evoking a paper-cut banner (placeholder artwork). */

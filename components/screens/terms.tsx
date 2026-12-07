@@ -37,9 +37,12 @@ export function TermsScreen() {
         ))}
       </div>
 
-      {/* Campaign anchors */}
+      {/* Something to look forward to */}
       <section className="mt-8">
-        <h2 className="text-lg font-bold text-zinc-900">Campaign anchors</h2>
+        <h2 className="text-lg font-bold text-zinc-900">Something to look forward to</h2>
+        <p className="mt-1 text-sm text-zinc-600">
+          Each term builds toward these repeating milestones.
+        </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {campaignAnchors.map((anchor) => (
             <div
@@ -232,22 +235,22 @@ function TermDetail({
         </ul>
       </section>
 
-      {/* Campaign anchors for this term */}
+      {/* Milestones to look forward to */}
       <section className="mt-6">
         <h2 className="text-lg font-bold text-zinc-900">Term milestones</h2>
         <div className="mt-3 space-y-2">
           <div className="rounded-xl border border-zinc-200 bg-white p-4">
             <p className="text-sm font-semibold text-zinc-900">Week 7 — Midterms</p>
             <p className="mt-1 text-xs text-zinc-600">
-              Around {week7}. Tease student progress to attract the next
-              batch of enrollees.
+              Around {week7}. A checkpoint where students show their
+              progress mid-term.
             </p>
           </div>
           <div className="rounded-xl border border-zinc-200 bg-white p-4">
             <p className="text-sm font-semibold text-zinc-900">Week 12 — Final Projects</p>
             <p className="mt-1 text-xs text-zinc-600">
-              Around {week12}. Showcase final projects to attract the next
-              batch of enrollees.
+              Around {week12}. The culmination of the term — final projects and
+              portfolio pieces are due.
             </p>
           </div>
         </div>

@@ -8,6 +8,7 @@ import { FeesScreen } from "@/components/screens/fees";
 import { EnrollScreen } from "@/components/screens/enroll";
 import { QuestionsScreen } from "@/components/screens/questions";
 import { SeatReservedScreen } from "@/components/screens/seat-reserved";
+import { setEnrolled } from "@/lib/enrolled";
 
 export type Screen = "home" | "terms" | "fees" | "enroll" | "questions";
 
@@ -38,6 +39,13 @@ export default function AppShell() {
     mailSent: boolean;
     student: string;
   }) {
+    // Persist an enrolled-students marker so the absence slip (an
+    // enrolled-only feature) can be gated without a backend.
+    setEnrolled({
+      student,
+      reference,
+      enrolledAt: new Date().toISOString(),
+    });
     setReservation({ reference, mailSent, student });
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -56,11 +64,11 @@ export default function AppShell() {
       <main className="flex-1">
         {screen === "home" && <HomeScreen onNavigate={navigate} />}
         {screen === "terms" && <TermsScreen />}
-        {screen === "fees" && <FeesScreen />}
+        {screen === "fees" && <FeesScreen onNavigate={navigate} />}
         {screen === "enroll" && (
           <EnrollScreen onEnrolled={handleEnrolled} onNavigate={navigate} />
         )}
-        {screen === "questions" && <QuestionsScreen />}
+        {screen === "questions" && <QuestionsScreen onNavigate={navigate} />}
       </main>
       <AppFooter />
     </div>
