@@ -1136,18 +1136,34 @@ function renderEnroll(app){
   if(enroll.step<3){
     const cont=el("button"); cont.className="btn btn-dark"; const valid=enroll.step===0?enroll.student.trim().length>1:true;
     cont.textContent="Continue"; cont.disabled=!valid;
-    cont.onclick=()=>{ if(valid){ enroll.step++; enrollError=null; render(); window.scrollTo({top:0,behavior:"smooth"}); } };
+    cont.onclick=()=>{ const v=enroll.step===0?enroll.student.trim().length>1:true; if(v){ enroll.step++; enrollError=null; render(); window.scrollTo({top:0,behavior:"smooth"}); } };
     foot.appendChild(cont);
   } else {
     const sub=el("button"); sub.className="btn btn-dark";
     const valid=enroll.parentName.trim().length>1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enroll.parentEmail);
     sub.textContent=enroll.submitting?"Sending…":"Submit enrollment"; sub.disabled=!valid||enroll.submitting;
-    sub.onclick=()=>{ if(valid) submitEnroll(); };
+    sub.onclick=()=>{ const v=enroll.parentName.trim().length>1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enroll.parentEmail); if(v) submitEnroll(); };
     foot.appendChild(sub);
   }
   app.appendChild(foot);
 }
 let enrollError=null;
+
+// Re-evaluate the Continue/Submit button in the enroll footer without a full
+// re-render (which would lose the input's focus). Called on every keystroke so
+// the button enables as soon as the required fields are valid.
+function refreshEnrollFoot(){
+  const foot=document.querySelector("#app .foot");
+  if(!foot) return;
+  const btns=Array.from(foot.querySelectorAll("button"));
+  if(enroll.step<3){
+    const cont=btns.find(b=>b.textContent==="Continue");
+    if(cont){ const valid=enroll.step===0?enroll.student.trim().length>1:true; cont.disabled=!valid; }
+  } else {
+    const sub=btns.find(b=>/Submit|Sending/.test(b.textContent));
+    if(sub){ const valid=enroll.parentName.trim().length>1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enroll.parentEmail); sub.disabled=!valid||enroll.submitting; }
+  }
+}
 
 function F(label, inputHtml){ const d=el("div"); d.className="field"; d.innerHTML=`<label>${label}</label>${inputHtml}`; return d; }
 
@@ -1160,10 +1176,10 @@ function renderEnrollStudent(box){
       <div class="field"><label>Contact number</label><input type="tel" id="e-phone" value="${esc(enroll.parentPhone)}" placeholder="e. 09xx xxx xxx" /></div>
     </div>
     <div class="field"><label>Parent email (where the confirmation goes)</label><input type="email" id="e-email" value="${esc(enroll.parentEmail)}" placeholder="e. ana@example.com" /></div>`;
-  box.querySelector("#e-student").oninput=e=>enroll.student=e.target.value;
-  box.querySelector("#e-parent").oninput=e=>enroll.parentName=e.target.value;
-  box.querySelector("#e-phone").oninput=e=>enroll.parentPhone=e.target.value;
-  box.querySelector("#e-email").oninput=e=>enroll.parentEmail=e.target.value;
+  box.querySelector("#e-student").oninput=e=>{ enroll.student=e.target.value; refreshEnrollFoot(); };
+  box.querySelector("#e-parent").oninput=e=>{ enroll.parentName=e.target.value; refreshEnrollFoot(); };
+  box.querySelector("#e-phone").oninput=e=>{ enroll.parentPhone=e.target.value; refreshEnrollFoot(); };
+  box.querySelector("#e-email").oninput=e=>{ enroll.parentEmail=e.target.value; refreshEnrollFoot(); };
 }
 
 function renderEnrollPlan(box,term,phase){

@@ -9,6 +9,7 @@
     "start": "next start",
     "check": "node scripts/check.js",
     "simulate": "node scripts/simulate.mjs",
+    "simulate:enroll": "node scripts/simulate-enroll.mjs",
     "samples": "node samples/build.js"
   },
   "dependencies": {
@@ -23,6 +24,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "jsdom": "^25.0.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }
