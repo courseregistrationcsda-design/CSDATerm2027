@@ -20,8 +20,7 @@ const quote = buildQuote({
   plan: "earlyBird",
   termId: "term-1",
   schedule: "full",
-  siblings: 1,
-  legacyFamily: false,
+  mode: "f2f",
 });
 
 const context = {

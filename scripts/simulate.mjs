@@ -11,7 +11,7 @@
 process.env.EMAIL_DRY_RUN = process.env.EMAIL_DRY_RUN ?? "true";
 
 import assert from "node:assert/strict";
-import { buildQuote, round2, php } from "../lib/quote.js";
+import { buildQuote, round10, php } from "../lib/quote.js";
 import { phaseForTerm } from "../lib/phase.js";
 import { sendEnrollmentEmails, SCHOOL_EMAIL, mailConfig } from "../lib/email.js";
 import { registrarEmail, familyEmail } from "../lib/templates.js";
@@ -29,8 +29,7 @@ const choices = {
   plan: "combo",
   termId: "term-1",
   schedule: "perTerm",
-  siblings: 1,
-  legacyFamily: false,
+  mode: "f2f",
 };
 
 const quote = buildQuote(choices);
@@ -68,12 +67,12 @@ function check(name, fn) {
 
 check("1 phase is enrollable", () => assert.equal(phase.enrollable, true));
 check("2 quote rebuilt server-side", () => assert.equal(quote.plan, "combo"));
-check("3 quote total is combo minus sibling discount", () => assert.equal(quote.total, round2(fees.combo * 0.9)));
-check("4 sibling discount applied", () => assert.equal(quote.discountLabel, "1 sibling · 10% off"));
-check("5 quote savings correct", () => assert.equal(quote.savings, round2(fees.comboSave + fees.combo * 0.1)));
+check("3 quote total is combo F2F price", () => assert.equal(quote.total, fees.bundles.combo.f2f));
+check("4 mode is f2f", () => assert.equal(quote.mode, "f2f"));
+check("5 quote savings correct", () => assert.equal(quote.savings, fees.bundles.combo.save.f2f));
 check("6 two term payments", () => assert.equal(quote.payments.length, 2));
 check("7 splits add up", () =>
-  assert.equal(round2(quote.payments.reduce((a, p) => a + p.amount, 0)), quote.total));
+  assert.equal(round10(quote.payments.reduce((a, p) => a + p.amount, 0)), quote.total));
 check("8 first due date is term 1 start", () => assert.equal(quote.payments[0].dueOn, "2027-01-11"));
 check("9 second due date is term 2 start", () => assert.equal(quote.payments[1].dueOn, "2027-05-03"));
 check("10 reference format", () => assert.match(reference, /^CSDA-\d{4}-[A-Z]+$/));

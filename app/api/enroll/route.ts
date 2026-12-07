@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
   }
 
-  const { plan, termId, schedule, siblings, legacyFamily, student, parentName, parentEmail, parentPhone } =
+  const { plan, termId, schedule, mode, moduleIds, legacyScope, student, parentName, parentEmail, parentPhone } =
     body ?? {};
 
   // --- validate ----------------------------------------------------------
@@ -53,8 +53,16 @@ export async function POST(request: Request) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parentEmail)) {
     return Response.json({ ok: false, error: "Invalid parent email" }, { status: 400 });
   }
-  if (siblings !== undefined && (typeof siblings !== "number" || siblings < 0 || siblings > 10)) {
-    return Response.json({ ok: false, error: "Invalid sibling count" }, { status: 400 });
+  if (mode !== undefined && !["f2f", "online"].includes(mode)) {
+    return Response.json({ ok: false, error: "Invalid delivery mode" }, { status: 400 });
+  }
+  if (moduleIds !== undefined) {
+    if (!Array.isArray(moduleIds) || !moduleIds.every((i) => Number.isInteger(i) && i >= 1 && i <= 4)) {
+      return Response.json({ ok: false, error: "Invalid module selection" }, { status: 400 });
+    }
+  }
+  if (legacyScope !== undefined && !["term", "fullYear"].includes(legacyScope)) {
+    return Response.json({ ok: false, error: "Invalid legacy scope" }, { status: 400 });
   }
 
   const term = getTermById(termId);
@@ -83,8 +91,9 @@ export async function POST(request: Request) {
       plan,
       termId,
       schedule,
-      siblings: siblings ?? 0,
-      legacyFamily: Boolean(legacyFamily),
+      mode: mode ?? "f2f",
+      moduleIds: moduleIds ?? [],
+      legacyScope: legacyScope ?? "term",
     });
   } catch (err) {
     return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 400 });

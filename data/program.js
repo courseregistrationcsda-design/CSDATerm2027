@@ -216,25 +216,126 @@ export const keyFacts = [
 export const sessionTime = schedule.timeSlots.map((t) => t.label).join(" / ");
 
 export const fees = {
-  perSession: 650,
-  term: 5200,
-  earlyBird: 4420, // 15% off — save ₱780
-  earlyBirdSave: 780,
-  combo: 9100, // 12.5% off — save ₱1,300
-  comboSave: 1300,
-  comboSessions: 84, // 2 terms × 42 sessions
-  fullYear: 17000, // save ₱3,800
-  fullYearSave: 3800,
-  fullYearSessions: 126, // 3 terms × 42 sessions
+  // --- Base rates (per 42-session term) ---
   sessionsPerTerm: 42,
   termCount: 3,
-  siblingDiscountPercent: 10,
-  siblingTermPrice: 4680, // 10% off the single-term price
-  legacyDiscountPercent: 20,
-  legacyTwoTerms: 8320, // 20% off 2 × ₱5,200
-  legacyFourTerms: 16640, // 20% off 4 × ₱5,200
-  testDrive: 1000,
-  testDriveAdminFee: 350,
+  comboSessions: 84, // 2 × 42
+  fullYearSessions: 126, // 3 × 42
+  termF2F: 25270, // Face-to-Face regular block (42 sessions)
+  termOnline: 27800, // Online / after-office (+10% markup)
+  onlineMarkup: 10,
+
+  // --- Bundle tiers (non-stackable: pick ONE) ---
+  // Each tier: discount %, terms covered, eligibility.
+  tiers: {
+    single: {
+      discount: 0,
+      terms: 1,
+      label: "Single Term (Regular Rate)",
+      eligibility: "Standard rate for Term 1, 2, or 3 (42 sessions)",
+    },
+    barkada: {
+      discount: 10,
+      terms: 1,
+      label: "Barkada / Sibling Bundle",
+      eligibility: "2 or more friends or siblings enrolling together (per head)",
+    },
+    combo: {
+      discount: 12.5,
+      terms: 2,
+      label: "2-Term Combo",
+      eligibility: "Covers 84 sessions across any two terms",
+    },
+    earlyBird: {
+      discount: 15,
+      terms: 1,
+      label: "Early Bird Term 1",
+      eligibility: "Enroll and pay on or before December 15, 2026",
+    },
+    fullYear: {
+      discount: 18,
+      terms: 3,
+      label: "Full-Year 3-Term Pipeline",
+      eligibility: "Covers all 126 sessions through the Original Animated Short capstone",
+    },
+    legacy: {
+      discount: 20,
+      terms: 0, // scope set by the enrollee (1 term or full year)
+      label: "CSDA Legacy Bundle",
+      eligibility: "Past CSDA workshoppers, alumni, or immediate family",
+    },
+  },
+
+  // --- Published bundle prices (F2F / Online) ---
+  // price = round10(regularBase × (1 − discount/100))
+  // online regular = round10(f2f regular × 1.10)
+  bundles: {
+    single: { f2f: 25270, online: 27800 },
+    barkada: { f2f: 22740, online: 25020, save: { f2f: 2530, online: 2780 } },
+    combo: {
+      f2f: 44220,
+      online: 48650,
+      reg: { f2f: 50540, online: 55600 },
+      save: { f2f: 6320, online: 6950 },
+    },
+    earlyBird: { f2f: 21480, online: 23630, save: { f2f: 3790, online: 4170 } },
+    fullYear: {
+      f2f: 62160,
+      online: 68390,
+      reg: { f2f: 75810, online: 83400 },
+      save: { f2f: 13650, online: 15010 },
+    },
+    legacyTerm: { f2f: 20220, online: 22240, save: { f2f: 5050, online: 5560 } },
+    legacyFullYear: { f2f: 60650, online: 66720, save: { f2f: 15160, online: 16680 } },
+  },
+
+  // --- Individual module rates (identical across all 3 terms) ---
+  // 10% promo applies when 2+ modules are taken.
+  modulePromoPercent: 10,
+  modules: [
+    {
+      index: 1,
+      sessions: 7,
+      label: "Module 1 — Fundamentals",
+      f2f: 4210,
+      f2fPromo: 3790,
+      online: 4630,
+      onlinePromo: 4170,
+    },
+    {
+      index: 2,
+      sessions: 10,
+      label: "Module 2 — Concept Art / VisDev / 2D Anim",
+      f2f: 6020,
+      f2fPromo: 5420,
+      online: 6620,
+      onlinePromo: 5960,
+    },
+    {
+      index: 3,
+      sessions: 10,
+      label: "Module 3 — 2D Char Anim / 2D BG / Japanese Anim",
+      f2f: 6020,
+      f2fPromo: 5420,
+      online: 6620,
+      onlinePromo: 5960,
+    },
+    {
+      index: 4,
+      sessions: 15,
+      label: "Module 4 — 3D Build & Rig / 3D Env / 3D Anim",
+      f2f: 9030,
+      f2fPromo: 8130,
+      online: 9930,
+      onlinePromo: 8940,
+    },
+  ],
+
+  // --- Trial / test drive ---
+  testDrive: 1500, // Week 1 reservation
+  testDriveSessions: 3, // covers the first 3 online sessions of Module 1
+  testDriveAttended: 1150, // covers attended sessions on opt-out
+  testDriveAdminFee: 350, // admin fee on opt-out
 };
 
 export const payment = {
@@ -256,9 +357,23 @@ export const payment = {
 };
 
 export const policies = {
+  // Only one promotional discount tier applies per enrollee.
+  nonStackable:
+    "Only one promotional discount tier applies per enrollee. Tiers do not stack.",
+  // Withdrawal: forfeit promo discounts, recompute attended sessions at the
+  // standard base rate. 50% refund before the 3rd session.
+  withdrawal:
+    "Dropping out before the 3rd session → 50% refund. Promotional discounts " +
+    "are forfeited and attended sessions are recomputed at the standard base rate. " +
+    "After the 3rd session → no refund.",
   refund:
-    "Before the 3rd session → 50% refund. After the 3rd session → nothing. " +
-    "Test Drive: same, less the ₱350 admin fee.",
+    "50% refund before the 3rd session. After the 3rd session → no refund. " +
+    "Test Drive: same rule, less the ₱350 admin fee (₱1,150 covers the 3 " +
+    "attended sessions).",
+  // Value-added perk instead of stacked cash discounts.
+  perks: [
+    "Free off-peak studio lab access — workstation and pen-display practice hours at the Upper Bonifacio Studio Lab outside class blocks (valued at ₱80/hr).",
+  ],
 };
 
 /** Seven common questions. Answers are TBC until the school supplies them. */

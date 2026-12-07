@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 import { terms, fees, school, payment, schedule, enrollmentNoticeWindow } from "../data/program.js";
-import { buildQuote, PLANS, round2 } from "../lib/quote.js";
+import { buildQuote, PLANS, round10, MODES } from "../lib/quote.js";
 import {
   phaseForTerm,
   earlyBirdUntilOf,
@@ -137,82 +137,184 @@ section("§6 enrollment notice window", () => {
   assert.equal(enrollmentNoticeWindow.to, "2027-01-08");
 });
 
-// §7 — Fee arithmetic
+// §7 — Fee arithmetic (base rates, tier discounts, module rates)
 section("§7 fee arithmetic", () => {
-  assert.equal(fees.term * 0.85, fees.earlyBird, "early bird is 15% off");
-  assert.equal(fees.term - fees.earlyBird, fees.earlyBirdSave);
-  assert.equal(fees.term * 2 * 0.875, fees.combo, "combo is 12.5% off two terms");
-  assert.equal(fees.term * 2 - fees.combo, fees.comboSave);
-  assert.equal(fees.term * 4 - fees.fullYear, fees.fullYearSave);
-  assert.equal(fees.term * 0.9, fees.siblingTermPrice, "sibling 10% off");
-  assert.equal(fees.term * 2 * 0.8, fees.legacyTwoTerms, "legacy 20% off two terms");
-  assert.equal(fees.term * 4 * 0.8, fees.legacyFourTerms, "legacy 20% off four terms");
-  assert.equal(fees.testDrive, 1000);
-  assert.equal(fees.testDriveAdminFee, 350);
-  // Session counts reflect the 42-session model.
+  const r10 = (n) => Math.round(n / 10) * 10;
+  const f2f = fees.termF2F;
+  const on = fees.termOnline;
+
+  // Base rates.
   assert.equal(fees.sessionsPerTerm, 42);
+  assert.equal(fees.termCount, 3);
   assert.equal(fees.comboSessions, 84);
   assert.equal(fees.fullYearSessions, 126);
-  assert.equal(fees.termCount, 3);
+  assert.equal(r10(f2f * 1.1), on, "Online base is F2F +10% (rounded to ₱10)");
+
+  // Bundle tiers: price = round10(regularBase × (1 − discount/100)).
+  // single — 0% off
+  assert.equal(r10(f2f * 1), fees.bundles.single.f2f);
+  assert.equal(r10(on * 1), fees.bundles.single.online);
+  // barkada — 10% off (1 term)
+  assert.equal(r10(f2f * 0.9), fees.bundles.barkada.f2f);
+  assert.equal(r10(on * 0.9), fees.bundles.barkada.online);
+  assert.equal(f2f - fees.bundles.barkada.f2f, fees.bundles.barkada.save.f2f);
+  // combo — 12.5% off (2 terms)
+  assert.equal(r10(f2f * 2 * 0.875), fees.bundles.combo.f2f);
+  assert.equal(r10(on * 2 * 0.875), fees.bundles.combo.online);
+  assert.equal(r10(f2f * 2), fees.bundles.combo.reg.f2f);
+  assert.equal(r10(on * 2), fees.bundles.combo.reg.online);
+  assert.equal(fees.bundles.combo.reg.f2f - fees.bundles.combo.f2f, fees.bundles.combo.save.f2f);
+  // earlyBird — 15% off (1 term)
+  assert.equal(r10(f2f * 0.85), fees.bundles.earlyBird.f2f);
+  assert.equal(r10(on * 0.85), fees.bundles.earlyBird.online);
+  assert.equal(f2f - fees.bundles.earlyBird.f2f, fees.bundles.earlyBird.save.f2f);
+  // fullYear — 18% off (3 terms)
+  assert.equal(r10(f2f * 3 * 0.82), fees.bundles.fullYear.f2f);
+  assert.equal(r10(on * 3 * 0.82), fees.bundles.fullYear.online);
+  assert.equal(r10(f2f * 3), fees.bundles.fullYear.reg.f2f);
+  assert.equal(r10(on * 3), fees.bundles.fullYear.reg.online);
+  assert.equal(fees.bundles.fullYear.reg.f2f - fees.bundles.fullYear.f2f, fees.bundles.fullYear.save.f2f);
+  // legacy — 20% off (1 term / full year)
+  assert.equal(r10(f2f * 0.8), fees.bundles.legacyTerm.f2f);
+  assert.equal(r10(on * 0.8), fees.bundles.legacyTerm.online);
+  assert.equal(r10(f2f * 3 * 0.8), fees.bundles.legacyFullYear.f2f);
+  assert.equal(r10(on * 3 * 0.8), fees.bundles.legacyFullYear.online);
+
+  // Module rates: F2F = round10(termBase × sessions/42); Online = +10%;
+  // promo (2+ modules) = 10% off.
+  for (const m of fees.modules) {
+    assert.equal(r10(f2f * m.sessions / 42), m.f2f, `module ${m.index} F2F rate`);
+    assert.equal(r10(m.f2f * 1.1), m.online, `module ${m.index} Online rate`);
+    assert.equal(r10(m.f2f * 0.9), m.f2fPromo, `module ${m.index} F2F promo`);
+    assert.equal(r10(m.online * 0.9), m.onlinePromo, `module ${m.index} Online promo`);
+  }
+  // Modules sum to a full term.
+  const moduleSum = fees.modules.reduce((a, m) => a + m.sessions, 0);
+  assert.equal(moduleSum, 42, "module session counts sum to 42");
+
+  // Test drive.
+  assert.equal(fees.testDrive, 1500);
+  assert.equal(fees.testDriveSessions, 3);
+  assert.equal(fees.testDriveAttended, 1150);
+  assert.equal(fees.testDriveAdminFee, 350);
+  assert.equal(fees.testDriveAttended + fees.testDriveAdminFee, fees.testDrive);
 });
 
-// §8 — Quote engine: single term
+// §8 — Quote engine: single term (F2F & Online)
 section("§8 quote — single term", () => {
-  const q = buildQuote({ plan: "term", termId: "term-1", schedule: "full" });
-  assert.equal(q.total, fees.term);
+  const q = buildQuote({ plan: "single", termId: "term-1", schedule: "full" });
+  assert.equal(q.total, fees.bundles.single.f2f);
+  assert.equal(q.mode, "f2f");
   assert.equal(q.sessions, 42);
   assert.equal(q.payments.length, 1);
-  assert.equal(q.payments[0].amount, fees.term);
+  assert.equal(q.payments[0].amount, fees.bundles.single.f2f);
+
+  const online = buildQuote({
+    plan: "single",
+    termId: "term-1",
+    schedule: "full",
+    mode: "online",
+  });
+  assert.equal(online.total, fees.bundles.single.online);
+  assert.equal(online.mode, "online");
 });
 
 // §9 — Quote engine: early bird
 section("§9 quote — early bird", () => {
   const q = buildQuote({ plan: "earlyBird", termId: "term-1", schedule: "full" });
-  assert.equal(q.total, fees.earlyBird);
-  assert.equal(q.savings, fees.earlyBirdSave);
+  assert.equal(q.total, fees.bundles.earlyBird.f2f);
+  assert.equal(q.savings, fees.bundles.earlyBird.save.f2f);
+  assert.equal(q.discountLabel, "15% off");
 });
 
 // §10 — Quote engine: combo & full-year schedules
 section("§10 quote — combo & full-year", () => {
   const combo = buildQuote({ plan: "combo", termId: "term-1", schedule: "full" });
-  assert.equal(combo.total, fees.combo);
+  assert.equal(combo.total, fees.bundles.combo.f2f);
   assert.equal(combo.sessions, 84);
 
   const comboSplit = buildQuote({ plan: "combo", termId: "term-1", schedule: "perTerm" });
   assert.equal(comboSplit.payments.length, 2, "two term payments");
   const sum = comboSplit.payments.reduce((a, p) => a + p.amount, 0);
-  assert.equal(round2(sum), comboSplit.total, "payment splits add up to the total");
+  assert.equal(round10(sum), comboSplit.total, "payment splits add up to the total");
   assert.equal(comboSplit.payments[0].dueOn, "2027-01-11");
   assert.equal(comboSplit.payments[1].dueOn, "2027-05-03");
 
   const fullYear = buildQuote({ plan: "fullYear", termId: "term-1", schedule: "perTerm" });
   assert.equal(fullYear.payments.length, 3, "three term payments");
   const sum3 = fullYear.payments.reduce((a, p) => a + p.amount, 0);
-  assert.equal(round2(sum3), fullYear.total, "full-year splits add up");
+  assert.equal(round10(sum3), fullYear.total, "full-year splits add up");
   assert.equal(fullYear.payments[2].dueOn, "2027-08-23");
-});
 
-// §11 — Quote engine: discounts
-section("§11 quote — sibling & legacy discounts", () => {
-  const sib = buildQuote({ plan: "term", termId: "term-1", schedule: "full", siblings: 1 });
-  assert.equal(sib.total, fees.siblingTermPrice);
-  assert.equal(sib.discountLabel, "1 sibling · 10% off");
-
-  const legacy = buildQuote({
+  // Online combo uses the Online base.
+  const comboOnline = buildQuote({
     plan: "combo",
     termId: "term-1",
     schedule: "full",
-    legacyFamily: true,
+    mode: "online",
   });
-  assert.equal(legacy.total, round2(fees.combo * 0.8));
-  assert.equal(legacy.discountLabel, "Legacy family · 20% off");
+  assert.equal(comboOnline.total, fees.bundles.combo.online);
 });
 
-// §12 — Quote engine: test drive
-section("§12 quote — test drive", () => {
-  const q = buildQuote({ plan: "testDrive", termId: "term-1", schedule: "full" });
-  assert.equal(q.total, fees.testDrive + fees.testDriveAdminFee);
-  assert.equal(q.adminFee, fees.testDriveAdminFee);
+// §11 — Quote engine: barkada & legacy tiers (non-stackable)
+section("§11 quote — barkada & legacy tiers", () => {
+  const barkada = buildQuote({ plan: "barkada", termId: "term-1", schedule: "full" });
+  assert.equal(barkada.total, fees.bundles.barkada.f2f);
+  assert.equal(barkada.discountLabel, "10% off");
+
+  const legacyTerm = buildQuote({
+    plan: "legacy",
+    termId: "term-1",
+    schedule: "full",
+    legacyScope: "term",
+  });
+  assert.equal(legacyTerm.total, fees.bundles.legacyTerm.f2f);
+  assert.equal(legacyTerm.discountLabel, "20% off");
+
+  const legacyFull = buildQuote({
+    plan: "legacy",
+    termId: "term-1",
+    schedule: "perTerm",
+    legacyScope: "fullYear",
+  });
+  assert.equal(legacyFull.total, fees.bundles.legacyFullYear.f2f);
+  assert.equal(legacyFull.payments.length, 3, "legacy full-year splits into 3");
+});
+
+// §12 — Quote engine: individual modules & test drive
+section("§12 quote — modules & test drive", () => {
+  // One module — no promo.
+  const m1 = buildQuote({ plan: "modules", termId: "term-1", schedule: "full", moduleIds: [1] });
+  assert.equal(m1.total, fees.modules[0].f2f);
+  assert.equal(m1.sessions, 7);
+  assert.equal(m1.savings, 0, "single module has no promo");
+
+  // Two modules — 10% promo applies.
+  const m1m2 = buildQuote({
+    plan: "modules",
+    termId: "term-1",
+    schedule: "full",
+    moduleIds: [1, 2],
+  });
+  assert.equal(m1m2.total, fees.modules[0].f2fPromo + fees.modules[1].f2fPromo);
+  assert.equal(m1m2.sessions, 17);
+  assert.equal(m1m2.savings > 0, true, "2+ modules trigger the 10% promo");
+
+  // Online module pricing.
+  const m1Online = buildQuote({
+    plan: "modules",
+    termId: "term-1",
+    schedule: "full",
+    mode: "online",
+    moduleIds: [1],
+  });
+  assert.equal(m1Online.total, fees.modules[0].online);
+
+  // Test drive.
+  const td = buildQuote({ plan: "testDrive", termId: "term-1", schedule: "full" });
+  assert.equal(td.total, fees.testDrive);
+  assert.equal(td.adminFee, fees.testDriveAdminFee);
+  assert.equal(td.sessions, fees.testDriveSessions);
 });
 
 // §13 — Enrollment clock: phases around key dates
@@ -268,12 +370,16 @@ section("§15 bank details consistency", () => {
   assert.equal(payment.accountNumber, "0000007820893");
 });
 
-// §16 — Plan catalog sanity
+// §16 — Plan catalog & mode sanity
 section("§16 plan catalog", () => {
-  assert.ok(PLANS.length >= 5);
+  const ids = ["single", "barkada", "combo", "earlyBird", "fullYear", "legacy", "modules", "testDrive"];
+  assert.equal(PLANS.length, ids.length, "eight plans in the catalog");
   for (const plan of PLANS) {
-    assert.ok(plan.id && plan.label && plan.base > 0);
+    assert.ok(plan.id && plan.label && plan.subtitle);
+    assert.ok(ids.includes(plan.id), `${plan.id} is a known plan`);
   }
+  assert.equal(MODES.length, 2, "F2F and Online modes");
+  assert.deepEqual(MODES.map((m) => m.id), ["f2f", "online"]);
 });
 
 console.log(`\n${passed} sections passed, ${failed} failed`);
