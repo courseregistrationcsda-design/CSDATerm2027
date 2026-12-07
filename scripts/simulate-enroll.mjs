@@ -1,0 +1,252 @@
+// scripts/simulate-enroll.mjs
+// 10-persona simulation of the full enrollment flow in index.html.
+// Drives the real UI in jsdom (not the API handler) to prove the enrollment
+// wizard advances through all 4 steps and completes to a confirmation,
+// for 10 unique personas spanning creative students, parents, and varying
+// enrollment interests / plan / mode / schedule combinations.
+//
+// The /api/enroll fetch is mocked so submission resolves with the predictable
+// {ok, reference, emails:{familySent, registrarSent}} contract the page expects.
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { JSDOM } from "jsdom";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const HTML = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+
+// ---- 10 unique personas: creative students, parents, varied interests ----
+const PERSONAS = [
+  { name: "Mia dela Cruz",       parent: "Ana dela Cruz",   email: "ana.delacruz@example.com",  phone: "09171000001", plan: "earlyBird", mode: "f2f",    schedule: "full",    term: "term-1", interest: "creative student — Early Bird" },
+  { name: "Carlos Mendoza",      parent: "Rico Mendoza",    email: "rico.mendoza@example.com",  phone: "09171000002", plan: "fullYear",  mode: "f2f",    schedule: "full",    term: "term-1", interest: "career shifter — Full-Year pipeline" },
+  { name: "Kenji Tan",           parent: "Mai Tan",         email: "mai.tan@example.com",       phone: "09171000003", plan: "combo",     mode: "online", schedule: "full",    term: "term-1", interest: "anime / 3D — 2-Term Combo online" },
+  { name: "Rhoda Paluyan",       parent: "Dan Paluyan",     email: "dan.paluyan@example.com",   phone: "09171000004", plan: "modules",   mode: "f2f",    schedule: "full",    term: "term-1", interest: "working pro — pick 2 modules (10% promo)", modules: [1, 2] },
+  { name: "Don Reyes",           parent: "Mila Reyes",      email: "mila.reyes@example.com",    phone: "09171000005", plan: "legacy",    mode: "f2f",    schedule: "full",    term: "term-1", legacyScope: "fullYear", interest: "CSDA alumni — Legacy Full-Year" },
+  { name: "Sara Villanueva",     parent: "Carmen Villanueva", email: "carmen.villanueva@example.com", phone: "09171000006", plan: "earlyBird", mode: "online", schedule: "perTerm", term: "term-1", interest: "HS senior — Early Bird, pay per term" },
+  { name: "Marco Santos",        parent: "Luis Santos",     email: "luis.santos@example.com",   phone: "09171000007", plan: "testDrive", mode: "online", schedule: "full",    term: "term-1", interest: "try-before-buy — Test Drive" },
+  { name: "Lia Tandapoy",        parent: "Gina Tandapoy",    email: "gina.tandapoy@example.com",  phone: "09171000008", plan: "barkada",   mode: "f2f",    schedule: "full",    term: "term-1", interest: "barkada / sibling bundle" },
+  { name: "Elena Dulay",         parent: "Pong Dulay",      email: "pong.dulay@example.com",    phone: "09171000009", plan: "single",    mode: "f2f",    schedule: "perTerm", term: "term-2", interest: "parent on budget — Term 2, pay per term" },
+  { name: "Ben Castillo",        parent: "Tina Castillo",   email: "tina.castillo@example.com",  phone: "09171000100", plan: "single",    mode: "online", schedule: "full",    term: "term-3", interest: "parent enrolling child — Term 3 online" },
+];
+
+function loadPage() {
+  const dom = new JSDOM(HTML, {
+    runScripts: "dangerously",
+    pretendToBeVisual: true,
+    url: "https://csda-term2027.vercel.app/",
+  });
+  const win = dom.window;
+  const errors = [];
+  win.onerror = (m, s, l, c) => errors.push(`${m} @${l}:${c}`);
+  // Stub browser APIs jsdom doesn't implement
+  win.scrollTo = () => {};
+  if (win.HTMLElement) win.HTMLElement.prototype.scrollIntoView = () => {};
+  // Mock the enrollment API: return the predictable contract the page expects.
+  let fetchCalls = 0;
+  let lastBody = null;
+  win.fetch = async (url, opts) => {
+    fetchCalls++;
+    if (opts && opts.body) { try { lastBody = JSON.parse(opts.body); } catch { lastBody = opts.body; } }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        ok: true,
+        reference: `CSDA-2027-PER${String(fetchCalls).padStart(3, "0")}XYZ`,
+        emails: { familySent: true, registrarSent: true },
+      }),
+    };
+  };
+  return { win, errors, getFetchCalls: () => fetchCalls, getLastBody: () => lastBody };
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function helpers(doc, win) {
+  const footBtns = () => {
+    const foot = doc.querySelector("#app .foot");
+    return foot ? Array.from(foot.querySelectorAll("button")) : [];
+  };
+  const curStep = () => {
+    const steps = doc.querySelectorAll("#app .steps .step");
+    return Array.from(steps).findIndex((s) => s.className.includes("cur"));
+  };
+  const findBtn = (text) => footBtns().find((b) => b.textContent === text);
+  const continueBtn = () => footBtns().find((b) => b.textContent === "Continue");
+  const submitBtn = () => footBtns().find((b) => /Submit|Sending/.test(b.textContent));
+  const setInput = (id, value) => {
+    const el = doc.getElementById(id);
+    el.value = value;
+    el.dispatchEvent(new win.Event("input", { bubbles: true }));
+  };
+  const click = (b) => b.click();
+  return { footBtns, curStep, findBtn, continueBtn, submitBtn, setInput, click };
+}
+
+async function runPersona(p) {
+  const { win, errors, getFetchCalls, getLastBody } = loadPage();
+  const doc = win.document;
+  await sleep(300); // let init render run
+  const H = helpers(doc, win);
+  const trace = [];
+  const step = () => H.curStep();
+
+  // 1. Go to Enroll tab
+  Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Enroll").click();
+  trace.push(`enroll tab -> step ${step()}`);
+  if (step() !== 0) return { ok: false, error: `expected step 0, got ${step()}`, trace, errors };
+
+  // 2. Step 0 — Student + parent info
+  H.setInput("e-student", p.name);
+  H.setInput("e-parent", p.parent);
+  H.setInput("e-phone", p.phone);
+  H.setInput("e-email", p.email);
+  let cont = H.continueBtn();
+  if (!cont || cont.disabled) return { ok: false, error: "Continue still disabled after valid input", trace, errors };
+  trace.push(`step0 input valid -> Continue enabled`);
+  H.click(cont);
+  if (step() !== 1) return { ok: false, error: `step0 did not advance to 1, stayed at ${step()}`, trace, errors };
+  trace.push(`step0 -> step1 OK`);
+
+  // 3. Step 1 — Plan
+  // Term (default term-1; click only if different)
+  if (p.term !== "term-1") {
+    const tb = doc.querySelector(`[data-et="${p.term}"]`);
+    if (!tb) return { ok: false, error: `term button ${p.term} not found`, trace, errors };
+    H.click(tb);
+    trace.push(`term=${p.term}`);
+  }
+  // Mode
+  const mb = doc.querySelector(`[data-em="${p.mode}"]`);
+  if (mb) { H.click(mb); trace.push(`mode=${p.mode}`); }
+  // Plan
+  const pb = doc.querySelector(`[data-ep="${p.plan}"]`);
+  if (!pb) return { ok: false, error: `plan button ${p.plan} not found`, trace, errors };
+  H.click(pb);
+  trace.push(`plan=${p.plan}`);
+  // Modules
+  if (p.plan === "modules" && p.modules) {
+    for (const idx of p.modules) {
+      const mb2 = Array.from(doc.querySelectorAll("#app button")).find((b) => b.textContent.includes(`Module ${idx}`));
+      if (mb2) { H.click(mb2); trace.push(`module+${idx}`); }
+    }
+  }
+  // Legacy scope
+  if (p.plan === "legacy" && p.legacyScope) {
+    const lb = doc.querySelector(`[data-els="${p.legacyScope}"]`);
+    if (lb) { H.click(lb); trace.push(`legacyScope=${p.legacyScope}`); }
+  }
+  // Schedule (step 1)
+  const sched = doc.getElementById("e-sched");
+  if (sched && p.schedule !== sched.value) {
+    sched.value = p.schedule;
+    sched.dispatchEvent(new win.Event("change", { bubbles: true }));
+    trace.push(`schedule=${p.schedule}`);
+  }
+  cont = H.continueBtn();
+  if (!cont || cont.disabled) return { ok: false, error: "Continue disabled at step 1", trace, errors };
+  H.click(cont);
+  if (step() !== 2) return { ok: false, error: `step1 did not advance to 2, stayed at ${step()}`, trace, errors };
+  trace.push(`step1 -> step2 OK`);
+
+  // 4. Step 2 — Payment (Continue always valid here)
+  cont = H.continueBtn();
+  if (!cont || cont.disabled) return { ok: false, error: "Continue disabled at step 2", trace, errors };
+  H.click(cont);
+  if (step() !== 3) return { ok: false, error: `step2 did not advance to 3, stayed at ${step()}`, trace, errors };
+  trace.push(`step2 -> step3 OK`);
+
+  // 5. Step 3 — Review: capture total, then submit
+  const totEl = doc.querySelector("#app .foot .tot b");
+  const total = totEl ? totEl.textContent.trim() : "—";
+  const sub = H.submitBtn();
+  if (!sub || sub.disabled) return { ok: false, error: "Submit disabled at step 3", trace, errors };
+  trace.push(`step3 review total=${total}`);
+  H.click(sub);
+  await sleep(60); // let async submitEnroll resolve
+
+  // 6. Confirmation screen
+  const conf = doc.querySelector("#app .conf");
+  const refEl = conf ? conf.querySelector(".ref") : null;
+  const ref = refEl ? refEl.textContent.trim() : null;
+  const mailSent = conf ? /Confirmation emails have been sent/.test(conf.textContent) : false;
+  if (!conf) return { ok: false, error: "confirmation screen not rendered", trace, errors };
+  if (!ref) return { ok: false, error: "no reference number on confirmation", trace, errors };
+  trace.push(`submit -> confirmation ref=${ref}, mailSent=${mailSent}`);
+
+  // 7. Verify the predictable email payload sent to the API
+  const calls = getFetchCalls();
+  const body = getLastBody();
+  const payloadOk =
+    calls === 1 &&
+    body &&
+    body.student === p.name &&
+    body.parentName === p.parent &&
+    body.parentEmail === p.email &&
+    body.plan === p.plan &&
+    body.mode === p.mode &&
+    body.termId === p.term;
+  trace.push(`api fetch calls=${calls}, payloadMatch=${payloadOk}`);
+
+  // After submit, renderConfirmation switches screen to "home" and removes the
+  // wizard steps — so the success signal is the confirmation screen itself, not
+  // a lingering step index. The trace already confirms step 3 was reached.
+  const ok = !!conf && !!ref && mailSent && payloadOk && errors.length === 0;
+  return {
+    ok,
+    error: ok ? null : "see trace",
+    trace,
+    errors,
+    reference: ref,
+    total,
+    interest: p.interest,
+    plan: p.plan,
+    mode: p.mode,
+    schedule: p.schedule,
+    email: p.email,
+  };
+}
+
+const fmt = (s) => (s === null || s === undefined ? "—" : String(s));
+
+let pass = 0;
+const rows = [];
+for (const p of PERSONAS) {
+  const r = await runPersona(p);
+  if (r.ok) pass++;
+  rows.push(r);
+}
+
+console.log("\n================ 10-PERSONA ENROLLMENT SIMULATION ================\n");
+console.log("Persona".padEnd(22) + "Plan".padEnd(11) + "Mode".padEnd(8) + "Sched".padEnd(8) + "Total".padEnd(11) + "Reference".padEnd(22) + "Result");
+console.log("-".repeat(100));
+for (const r of rows) {
+  const personaName = r.email ? r.email.split("@")[0].replace(/[._]/g, " ") : "?";
+  // Use a readable label from interest
+  const label = (r.interest || "").split("—")[0].trim().slice(0, 20);
+  console.log(
+    label.padEnd(22) +
+    r.plan.padEnd(11) +
+    r.mode.padEnd(8) +
+    r.schedule.padEnd(8) +
+    fmt(r.total).padEnd(11) +
+    fmt(r.reference).padEnd(22) +
+    (r.ok ? "PASS" : "FAIL")
+  );
+  if (!r.ok) {
+    console.log("    ↳ error: " + r.error);
+    for (const t of r.trace) console.log("      · " + t);
+    if (r.errors.length) console.log("      · page errors: " + r.errors.join("; "));
+  }
+}
+console.log("-".repeat(100));
+console.log(`Result: ${pass}/${PERSONAS.length} personas completed the full enrollment flow.`);
+console.log("Each persona: filled step 0 → selected plan (step 1) → payment (step 2) → review (step 3) → submitted → confirmation with reference + predictable email payload.\n");
+
+if (pass !== PERSONAS.length) {
+  console.log("SOME PERSONAS FAILED — see traces above.");
+  process.exit(1);
+}
+console.log("ALL PERSONAS PASSED — enrollment wizard is no longer stuck and completes for every persona type.");
+process.exit(0);
