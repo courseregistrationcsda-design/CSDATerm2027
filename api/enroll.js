@@ -11,13 +11,17 @@
  *
  * Neither party sees the other's address.
  *
- * EMAIL_DRY_RUN (default true) — prints both emails to the build log instead
+ * EMAIL_DRY_RUN (default true) — prints both emails to the log instead
  * of sending. Set EMAIL_DRY_RUN=false + SMTP_USER/SMTP_PASS (or RESEND_API_KEY)
  * to send real emails. See lib/email.js for the full env-var reference.
  *
  * Response shape (matches what index.html's submitEnroll() expects):
  *   { ok: true, reference, emails: { familySent, registrarSent } }
  *   { ok: false, error: "..." }   (HTTP 400 / 500)
+ *
+ * The whole handler is wrapped in a top-level try/catch so that ANY unexpected
+ * error (missing module, runtime throw, etc.) becomes a clean JSON 500 — never
+ * a hung request that leaves the browser stuck on "Sending…".
  */
 
 import { buildQuote } from "../lib/quote.js";
@@ -43,107 +47,117 @@ function json(status, body) {
 }
 
 export default async function handler(req) {
-  // Only POST is accepted.
-  if (req.method !== "POST") {
-    return json(405, { ok: false, error: "Method not allowed. Use POST." });
-  }
-
-  // Parse the body.
-  let body;
   try {
-    body = await req.json();
-  } catch {
-    return json(400, { ok: false, error: "Invalid JSON body." });
-  }
+    // Only POST is accepted.
+    if (req.method !== "POST") {
+      return json(405, { ok: false, error: "Method not allowed. Use POST." });
+    }
 
-  // --- Validate required fields -----------------------------------------
-  const student = String(body.student || "").trim();
-  const parentName = String(body.parentName || "").trim();
-  const parentEmail = String(body.parentEmail || "").trim();
-  const parentPhone = String(body.parentPhone || "").trim();
+    // Parse the body.
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return json(400, { ok: false, error: "Invalid JSON body." });
+    }
 
-  if (!student) return json(400, { ok: false, error: "Student name is required." });
-  if (!parentName) return json(400, { ok: false, error: "Parent/guardian name is required." });
-  if (!isValidEmail(parentEmail)) {
-    return json(400, { ok: false, error: "A valid parent email is required." });
-  }
+    // --- Validate required fields -----------------------------------------
+    const student = String(body.student || "").trim();
+    const parentName = String(body.parentName || "").trim();
+    const parentEmail = String(body.parentEmail || "").trim();
+    const parentPhone = String(body.parentPhone || "").trim();
 
-  const plan = body.plan;
-  const mode = body.mode;
-  const schedule = body.schedule;
-  const termId = body.termId;
+    if (!student) return json(400, { ok: false, error: "Student name is required." });
+    if (!parentName) return json(400, { ok: false, error: "Parent/guardian name is required." });
+    if (!isValidEmail(parentEmail)) {
+      return json(400, { ok: false, error: "A valid parent email is required." });
+    }
 
-  if (!plan || !mode || !schedule) {
-    return json(400, { ok: false, error: "Missing plan, mode, or schedule." });
-  }
-  if (termId && !getTermById(termId)) {
-    return json(400, { ok: false, error: "Unknown term." });
-  }
+    const plan = body.plan;
+    const mode = body.mode;
+    const schedule = body.schedule;
+    const termId = body.termId;
 
-  // --- Rebuild the quote server-side ------------------------------------
-  // The price in the email comes from here, never from the client.
-  let quote;
-  try {
-    quote = buildQuote({
-      plan,
-      mode,
-      termId,
-      schedule,
-      moduleIds: Array.isArray(body.moduleIds) ? body.moduleIds : [],
-      legacyScope: body.legacyScope || "term",
-    });
-  } catch (err) {
-    return json(400, { ok: false, error: `Could not build quote: ${err.message}` });
-  }
+    if (!plan || !mode || !schedule) {
+      return json(400, { ok: false, error: "Missing plan, mode, or schedule." });
+    }
+    if (termId && !getTermById(termId)) {
+      return json(400, { ok: false, error: "Unknown term." });
+    }
 
-  const reference = makeReference();
+    // --- Rebuild the quote server-side ------------------------------------
+    // The price in the email comes from here, never from the client.
+    let quote;
+    try {
+      quote = buildQuote({
+        plan,
+        mode,
+        termId,
+        schedule,
+        moduleIds: Array.isArray(body.moduleIds) ? body.moduleIds : [],
+        legacyScope: body.legacyScope || "term",
+      });
+    } catch (err) {
+      return json(400, { ok: false, error: `Could not build quote: ${err.message}` });
+    }
 
-  // --- Build both email templates --------------------------------------
-  const subject = `New enrollment — ${student} (${quote.planLabel})`;
-  const registrar = registrarEmail({
-    quote,
-    student,
-    parentName,
-    parentEmail,
-    parentPhone,
-    reference,
-  });
-  const family = familyEmail({
-    quote,
-    student,
-    parentName,
-    reference,
-  });
+    const reference = makeReference();
 
-  // --- Send both emails concurrently -----------------------------------
-  // Returns [registrarResult, familyResult]. Each has { sent, dryRun, ... }.
-  try {
-    const [registrarResult, familyResult] = await sendEnrollmentEmails({
+    // --- Build both email templates --------------------------------------
+    const subject = `New enrollment — ${student} (${quote.planLabel})`;
+    const registrar = registrarEmail({
+      quote,
+      student,
+      parentName,
       parentEmail,
-      registrarEmail: SCHOOL_EMAIL,
-      registrarHtml: registrar.html,
-      registrarText: registrar.text,
-      familyHtml: family.html,
-      familyText: family.text,
-      subject,
+      parentPhone,
+      reference,
+    });
+    const family = familyEmail({
+      quote,
+      student,
+      parentName,
+      reference,
     });
 
-    return json(200, {
-      ok: true,
-      reference,
-      emails: {
-        familySent: familyResult.sent,
-        registrarSent: registrarResult.sent,
-      },
-    });
+    // --- Send both emails concurrently -----------------------------------
+    // Returns [registrarResult, familyResult]. Each has { sent, dryRun, ... }.
+    try {
+      const [registrarResult, familyResult] = await sendEnrollmentEmails({
+        parentEmail,
+        registrarEmail: SCHOOL_EMAIL,
+        registrarHtml: registrar.html,
+        registrarText: registrar.text,
+        familyHtml: family.html,
+        familyText: family.text,
+        subject,
+      });
+
+      return json(200, {
+        ok: true,
+        reference,
+        emails: {
+          familySent: familyResult.sent,
+          registrarSent: registrarResult.sent,
+        },
+      });
+    } catch (err) {
+      // One or both emails failed. Still return a reference so the parent
+      // gets a confirmation screen; the frontend shows the "could not send"
+      // note and tells them the registrar will follow up.
+      console.error(`[enroll:email-failed ${new Date().toISOString()}]`, err.message);
+      return json(500, {
+        ok: false,
+        error: "Enrollment recorded but email sending failed. The registrar will follow up.",
+      });
+    }
   } catch (err) {
-    // One or both emails failed. Still return a reference so the parent
-    // gets a confirmation screen; the frontend shows the "could not send"
-    // note and tells them the registrar will follow up.
-    console.error(`[enroll:failed ${new Date().toISOString()}]`, err.message);
+    // Top-level safety net: any unexpected error becomes a clean JSON 500 so
+    // the request always settles and the browser is never left hanging.
+    console.error(`[enroll:error ${new Date().toISOString()}]`, err);
     return json(500, {
       ok: false,
-      error: "Enrollment recorded but email sending failed. The registrar will follow up.",
+      error: "Enrollment could not be processed. Please try again or contact the registrar.",
     });
   }
 }

@@ -1274,14 +1274,20 @@ function renderEnrollReview(box,term){
 async function submitEnroll(){
   enroll.submitting=true; enrollError=null; render();
   const body={...enroll,student:enroll.student.trim(),parentName:enroll.parentName.trim()};
-  let data=null, ok=false;
+  let data=null, ok=false, netFailed=false;
+  // Hard timeout: if the server never responds, abort instead of leaving the
+  // button stuck on "Sending…" forever. 15s is generous for a serverless fn.
+  const controller=new AbortController();
+  const timer=setTimeout(()=>{ netFailed=true; try{controller.abort();}catch(_){} }, 15000);
   try{
-    const res=await fetch("/api/enroll",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const res=await fetch("/api/enroll",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:controller.signal});
     data=await res.json(); ok=res.ok&&data.ok;
-  }catch(e){ ok=false; }
+  }catch(e){ ok=false; netFailed=true; }
+  clearTimeout(timer);
   enroll.submitting=false;
   if(!ok){
     if(data&&data.error) enrollError=data.error;
+    else if(netFailed) enrollError="The enrollment server didn't respond in time. Your details are still on this screen — tap Submit again to send, or email "+SCHOOL.enrollmentInbox+" with your name to confirm your seat.";
     else if(!data) enrollError="This static page has no live server. Your selection was noted — contact the registrar to confirm your seat.";
     else enrollError="Something went wrong. Please try again.";
     render(); return;
