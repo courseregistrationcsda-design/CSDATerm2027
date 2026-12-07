@@ -218,6 +218,56 @@ for (const p of PERSONAS) {
   rows.push(r);
 }
 
+// ---- Stuck-server test: the server never responds. The UI must NOT hang on "Sending…". ----
+async function runStuckServerTest() {
+  const { win, errors } = loadPage();
+  // Make the server never settle — this is the exact failure that previously
+  // left the button stuck on "Sending…" forever. The mock must honor the
+  // AbortSignal so controller.abort() rejects the fetch like a real browser.
+  win.fetch = (_url, opts) => new Promise((resolve, reject) => {
+    const sig = opts && opts.signal;
+    if (sig) {
+      if (sig.aborted) return reject(new Error("aborted"));
+      sig.addEventListener("abort", () => reject(new Error("aborted")));
+    }
+    // never resolves on its own
+  });
+  const doc = win.document;
+  await sleep(300);
+  const H = helpers(doc, win);
+  Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Enroll").click();
+  H.setInput("e-student", "Stuck Tester");
+  H.setInput("e-parent", "Parent of Stuck");
+  H.setInput("e-email", "stuck@example.com");
+  H.continueBtn().click();        // step 0 -> 1
+  H.continueBtn().click();        // step 1 -> 2
+  H.continueBtn().click();        // step 2 -> 3
+  const sub = H.submitBtn();
+  if (!sub || sub.disabled) return { ok: false, error: "submit not enabled at step 3" };
+  const t0 = Date.now();
+  H.click(sub);
+  // Wait past the 15s client timeout.
+  await sleep(16500);
+  const subAfter = H.submitBtn();
+  const btnText = subAfter ? subAfter.textContent : "(no button)";
+  const errEl = doc.querySelector("#app .err");
+  const errText = errEl ? errEl.textContent : "";
+  const notStuck = subAfter && !subAfter.disabled && /Submit/.test(btnText);
+  const hasTimeoutMsg = /didn't respond in time/.test(errText);
+  return {
+    ok: notStuck && hasTimeoutMsg && errors.length === 0,
+    error: !notStuck ? "button still stuck (disabled) after timeout" : !hasTimeoutMsg ? "no timeout message shown" : null,
+    elapsedMs: Date.now() - t0,
+    buttonText: btnText,
+    message: errText.slice(0, 90),
+    interest: "server unresponsive — must not hang",
+    errors: errors,
+  };
+}
+const stuck = await runStuckServerTest();
+if (stuck.ok) pass++;
+rows.push({ ok: stuck.ok, error: stuck.error, interest: stuck.interest, plan: "—", mode: "—", schedule: "—", total: "—", reference: "—", email: "—", trace: [`after ${stuck.elapsedMs}ms → button="${stuck.buttonText}", msg shown`] });
+
 console.log("\n================ 10-PERSONA ENROLLMENT SIMULATION ================\n");
 console.log("Persona".padEnd(22) + "Plan".padEnd(11) + "Mode".padEnd(8) + "Sched".padEnd(8) + "Total".padEnd(11) + "Reference".padEnd(22) + "Result");
 console.log("-".repeat(100));
@@ -241,12 +291,14 @@ for (const r of rows) {
   }
 }
 console.log("-".repeat(100));
-console.log(`Result: ${pass}/${PERSONAS.length} personas completed the full enrollment flow.`);
-console.log("Each persona: filled step 0 → selected plan (step 1) → payment (step 2) → review (step 3) → submitted → confirmation with reference + predictable email payload.\n");
+const total = PERSONAS.length + 1;
+console.log(`Result: ${pass}/${total} checks passed (${PERSONAS.length} personas + 1 stuck-server timeout test).`);
+console.log("Each persona: filled step 0 -> selected plan (step 1) -> payment (step 2) -> review (step 3) -> submitted -> confirmation with reference + predictable email payload.");
+console.log("Stuck-server test: verified the UI does NOT hang on 'Sending...' when the server never responds - it times out and re-enables Submit with a clear message.\n");
 
-if (pass !== PERSONAS.length) {
-  console.log("SOME PERSONAS FAILED — see traces above.");
+if (pass !== total) {
+  console.log("SOME CHECKS FAILED - see traces above.");
   process.exit(1);
 }
-console.log("ALL PERSONAS PASSED — enrollment wizard is no longer stuck and completes for every persona type.");
+console.log("ALL CHECKS PASSED - enrollment wizard completes for every persona AND never hangs when the server is unresponsive.");
 process.exit(0);
