@@ -1,0 +1,122 @@
+/**
+ * POST /api/enroll
+ *
+ * Rebuilds the quote on the server from the submitted choices (the price
+ * in the email cannot be forged by editing the page), generates a
+ * reference number, and sends the two enrollment emails at the same time.
+ *
+ * No card details. Nothing is charged. Nothing is stored — enrollments
+ * arrive as emails.
+ */
+
+import { buildQuote } from "@/lib/quote";
+import { phaseForTerm } from "@/lib/phase";
+import { sendEnrollmentEmails, SCHOOL_EMAIL } from "@/lib/email";
+import { registrarEmail, familyEmail } from "@/lib/templates";
+import { getTermById, school } from "@/data/program";
+
+
+/** Generate a tracking reference number (not a booking — a tracking ID). */
+function generateReference() {
+  const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+  const year = new Date().getFullYear();
+  return `CSDA-${year}-${rand}`;
+}
+
+/** Basic origin guard when ALLOWED_ORIGIN is configured. */
+function originAllowed(request: Request) {
+  const allowed = process.env.ALLOWED_ORIGIN;
+  if (!allowed) return true;
+  const origin = request.headers.get("origin");
+  return origin === allowed;
+}
+
+export async function POST(request: Request) {
+  if (!originAllowed(request)) {
+    return Response.json({ ok: false, error: "Origin not allowed" }, { status: 403 });
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ ok: false, error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const { plan, termId, schedule, siblings, legacyFamily, student, parentName, parentEmail, parentPhone } =
+    body ?? {};
+
+  // --- validate ----------------------------------------------------------
+  if (!plan || !schedule || !student || !parentName || !parentEmail) {
+    return Response.json({ ok: false, error: "Missing required fields" }, { status: 400 });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parentEmail)) {
+    return Response.json({ ok: false, error: "Invalid parent email" }, { status: 400 });
+  }
+  if (siblings !== undefined && (typeof siblings !== "number" || siblings < 0 || siblings > 10)) {
+    return Response.json({ ok: false, error: "Invalid sibling count" }, { status: 400 });
+  }
+
+  const term = getTermById(termId);
+  if (!term) {
+    return Response.json({ ok: false, error: "Unknown term" }, { status: 400 });
+  }
+  const phase = phaseForTerm(term, new Date());
+  if (!phase.enrollable) {
+    return Response.json(
+      { ok: false, error: `Enrollment is not open for ${term.name} right now` },
+      { status: 409 },
+    );
+  }
+  // Early bird is only valid during the early-bird window.
+  if (plan === "earlyBird" && !phase.earlyBird) {
+    return Response.json(
+      { ok: false, error: "Early bird has ended for this term" },
+      { status: 409 },
+    );
+  }
+
+  // --- rebuild the quote on the server ----------------------------------
+  let quote;
+  try {
+    quote = buildQuote({
+      plan,
+      termId,
+      schedule,
+      siblings: siblings ?? 0,
+      legacyFamily: Boolean(legacyFamily),
+    });
+  } catch (err) {
+    return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 400 });
+  }
+
+  const reference = generateReference();
+
+  // --- two emails, sent together ----------------------------------------
+  let emails;
+  try {
+    emails = await sendEnrollmentEmails({
+      parentEmail,
+      registrarEmail: SCHOOL_EMAIL,
+      subject: `${student} — ${quote.planLabel}`,
+      registrarText: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference }).text,
+      registrarHtml: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference }).html,
+      familyText: familyEmail({ quote, student, parentName, reference }).text,
+      familyHtml: familyEmail({ quote, student, parentName, reference }).html,
+    });
+  } catch (err) {
+    return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
+  }
+
+  return Response.json({
+    ok: true,
+    reference,
+    quote,
+    emails: {
+      registrarSent: emails[0].sent,
+      familySent: emails[1].sent,
+      dryRun: emails[0].dryRun,
+    },
+    schoolInbox: school.enrollmentInbox,
+  });
+}
