@@ -170,33 +170,63 @@ function TermDetail({
           {schedule.timeSlots.map((slot) => (
             <span
               key={slot.label}
-              className="rounded-full border border-zinc-300 px-3 py-1"
+              className={`rounded-full border px-3 py-1 ${
+                slot.mode === "Online"
+                  ? "border-sky-300 bg-sky-50 text-sky-800"
+                  : "border-zinc-300"
+              }`}
             >
-              {slot.label}
+              {slot.label}{" "}
+              <span className="text-xs text-zinc-500">{slot.mode}</span>
             </span>
           ))}
-          <span className="rounded-full bg-zinc-100 px-3 py-1 text-zinc-600">
-            {schedule.format}
-          </span>
         </div>
       </section>
 
-      {/* Topic breakdown */}
+      {/* Culminating output (Term 3) */}
+      {term.culminatingOutput && (
+        <section className="mt-6">
+          <h2 className="text-lg font-bold text-zinc-900">Culminating output</h2>
+          <div className="mt-3 rounded-xl border border-purple-200 bg-purple-50 p-4">
+            <p className="text-sm font-semibold text-purple-900">
+              {term.culminatingOutput}
+            </p>
+            <p className="mt-1 text-xs text-purple-700">
+              Term 3 students finish with a finished original animated short.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {/* Module breakdown */}
       <section className="mt-6">
-        <h2 className="text-lg font-bold text-zinc-900">Focus areas</h2>
+        <h2 className="text-lg font-bold text-zinc-900">Modules</h2>
         <ul className="mt-3 space-y-2">
-          {term.topics.map((topic) => (
+          {term.modules.map((module) => (
             <li
-              key={topic.name}
-              className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white p-4"
+              key={module.name}
+              className="rounded-xl border border-zinc-200 bg-white p-4"
             >
-              <span className="text-sm font-medium text-zinc-900">{topic.name}</span>
-              {topic.sessions != null && (
-                <span className="text-xs font-semibold text-zinc-500">
-                  {topic.sessions} session{String(topic.sessions).includes("(") ? "" : ""}
-                  {typeof topic.sessions === "number" && topic.sessions !== 1 ? "s" : ""}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium text-zinc-900">
+                  {module.name}
                 </span>
-              )}
+                <span className="shrink-0 text-xs font-semibold text-zinc-500">
+                  {module.sessions} sessions
+                </span>
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                <span
+                  className={`rounded-full px-2 py-0.5 font-medium ${
+                    module.mode === "Online"
+                      ? "bg-sky-100 text-sky-800"
+                      : "bg-zinc-100 text-zinc-600"
+                  }`}
+                >
+                  {module.mode === "Online" ? "Online" : "Face-to-Face"}
+                </span>
+                <span className="text-zinc-500">MWF {module.slot}</span>
+              </div>
             </li>
           ))}
         </ul>

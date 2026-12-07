@@ -7,7 +7,8 @@
  * then run `npm run check`.
  *
  * Program: CSDA 2027 Term Classes — Annual Term & Campaign Calendar.
- * Three 14-week terms, Mon/Wed/Fri, Face-to-Face.
+ * Three 14-week terms, Mon/Wed/Fri. Fundamentals modules run Online in the
+ * evening; the rest run Face-to-Face in Baguio.
  */
 
 export const school = {
@@ -44,14 +45,17 @@ export const school = {
 
 export const discordUrl = "https://discord.gg/auw6AT5pXV";
 
-/** The weekly class schedule and format. */
+/** The weekly class schedule and delivery formats. */
 export const schedule = {
   days: ["Monday", "Wednesday", "Friday"],
+  // Morning and afternoon run Face-to-Face; the evening fundamentals
+  // modules run Online.
   timeSlots: [
-    { label: "10:00 AM – 12:00 PM", start: "10:00", end: "12:00" },
-    { label: "2:00 PM – 4:00 PM", start: "14:00", end: "16:00" },
+    { label: "9:00 AM – 12:00 NN", start: "09:00", end: "12:00", mode: "F2F" },
+    { label: "1:00 – 4:00 PM", start: "13:00", end: "16:00", mode: "F2F" },
+    { label: "5:00 – 7:00 PM", start: "17:00", end: "19:00", mode: "Online" },
   ],
-  format: "Face-to-Face (F2F)",
+  format: "Face-to-Face (F2F) + Online",
 };
 
 /** Campaign anchors that repeat every term. */
@@ -77,6 +81,10 @@ export const campaignAnchors = [
  * The three 14-week terms. Each runs Mon/Wed/Fri → 3 days × 14 weeks =
  * 42 sessions. `enrollmentFrom`/`enrollmentTo` is the promo window when
  * the term is open for sign-ups.
+ *
+ * Each term carries its `modules`: a list with the module name, the
+ * session count, the delivery mode (F2F or Online) and the time slot it
+ * runs in. Module session counts always sum to 42.
  */
 export const terms = [
   {
@@ -93,18 +101,17 @@ export const terms = [
     earlyBirdUntil: "2026-12-15",
     enrollmentFrom: "2026-12-01",
     enrollmentTo: "2027-01-10",
-    topics: [
-      { name: "Concept Art (for character)" },
-      { name: "Character Design", sessions: 12 },
-      { name: "2D Character Animation", sessions: 5 },
-      { name: "3D Character Build to Rig", sessions: 5 },
-      { name: "Graphic Design" },
+    modules: [
+      { name: "Character Design Fundamentals", sessions: 7, mode: "Online", slot: "5:00 – 7:00 PM" },
+      { name: "Concept Art for Character Design", sessions: 10, mode: "F2F", slot: "9:00 AM – 12:00 NN" },
+      { name: "2D Character Animation", sessions: 10, mode: "F2F", slot: "1:00 – 4:00 PM" },
+      { name: "3D Character Build and Rig", sessions: 15, mode: "F2F", slot: "9:00 AM – 12:00 NN" },
     ],
   },
   {
     id: "term-2",
     index: 2,
-    name: "World Building",
+    name: "Original Content Production and Worldbuilding",
     color: "#0e7490",
     startDate: "2027-05-03",
     endDate: "2027-08-06",
@@ -115,18 +122,17 @@ export const terms = [
     earlyBirdUntil: null,
     enrollmentFrom: "2027-04-18",
     enrollmentTo: "2027-05-02",
-    topics: [
-      { name: "Concept Art / Visual Development" },
-      { name: "Environment Design", sessions: "5 (1)" },
-      { name: "2D Background Design", sessions: 10 },
-      { name: "3D Environment Build", sessions: 10 },
-      { name: "Graphic Design" },
+    modules: [
+      { name: "Prop and Environment Design Fundamentals", sessions: 7, mode: "Online", slot: "5:00 – 7:00 PM" },
+      { name: "Visual Development (incl. Storytelling & Creative Writing)", sessions: 10, mode: "F2F", slot: "9:00 AM – 12:00 NN" },
+      { name: "2D Background Design", sessions: 10, mode: "F2F", slot: "1:00 – 4:00 PM" },
+      { name: "3D Environment Build", sessions: 15, mode: "F2F", slot: "9:00 AM – 12:00 NN" },
     ],
   },
   {
     id: "term-3",
     index: 3,
-    name: "Animation (2D–3D)",
+    name: "Animation Production: 2D to 3D",
     color: "#7c3aed",
     startDate: "2027-08-23",
     endDate: "2027-11-27",
@@ -137,12 +143,12 @@ export const terms = [
     earlyBirdUntil: null,
     enrollmentFrom: "2027-08-07",
     enrollmentTo: "2027-08-22",
-    topics: [
-      { name: "Fundamentals", sessions: 5 },
-      { name: "2D Animation (Full + VFX)" },
-      { name: "Japanese Animation" },
-      { name: "3D Animation (Full + VFX)" },
-      { name: "Graphic Design" },
+    culminatingOutput: "Final Capstone — Original Animated Short",
+    modules: [
+      { name: "Animation Fundamentals", sessions: 7, mode: "Online", slot: "5:00 – 7:00 PM" },
+      { name: "2D Animation", sessions: 10, mode: "F2F", slot: "9:00 AM – 12:00 NN" },
+      { name: "Japanese Animation", sessions: 10, mode: "F2F", slot: "1:00 – 4:00 PM" },
+      { name: "3D Animation", sessions: 15, mode: "F2F", slot: "9:00 AM – 12:00 NN" },
     ],
   },
 ];
@@ -170,20 +176,20 @@ export const phases = [
   {
     name: "Term 2",
     period: "May 3 – Aug 6",
-    activity: "World Building",
+    activity: "Original Content Production and Worldbuilding",
     milestone: "14 weeks / 42 sessions",
   },
   {
     name: "Term Break 2",
     period: "Aug 7 – Aug 22",
     activity: "2-Week Break (Promo Window)",
-    milestone: "Highlight World Building projects; push final enrollment for Term 3",
+    milestone: "Highlight Worldbuilding projects; push final enrollment for Term 3",
   },
   {
     name: "Term 3",
     period: "Aug 23 – Nov 27",
-    activity: "Animation (2D–3D)",
-    milestone: "14 weeks / 42 sessions",
+    activity: "Animation Production: 2D to 3D",
+    milestone: "14 weeks / 42 sessions · Final Capstone Animated Short",
   },
   {
     name: "Year-End",

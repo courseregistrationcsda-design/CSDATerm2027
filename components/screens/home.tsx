@@ -76,14 +76,16 @@ export function HomeScreen({
           {schedule.timeSlots.map((slot) => (
             <span
               key={slot.label}
-              className="rounded-full border border-zinc-300 px-3 py-1"
+              className={`rounded-full border px-3 py-1 ${
+                slot.mode === "Online"
+                  ? "border-sky-300 bg-sky-50 text-sky-800"
+                  : "border-zinc-300"
+              }`}
             >
-              {slot.label}
+              {slot.label}{" "}
+              <span className="text-xs text-zinc-500">{slot.mode}</span>
             </span>
           ))}
-          <span className="rounded-full bg-zinc-100 px-3 py-1 text-zinc-600">
-            {schedule.format}
-          </span>
         </div>
       </section>
 

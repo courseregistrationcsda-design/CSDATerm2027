@@ -63,13 +63,16 @@ section("§1 school facts", () => {
   assert.notEqual(school.phone, noelle.tel);
 });
 
-// §2 — Schedule: Mon/Wed/Fri, two time slots, F2F
+// §2 — Schedule: Mon/Wed/Fri, three time slots, F2F + Online
 section("§2 weekly schedule", () => {
   assert.deepEqual(schedule.days, ["Monday", "Wednesday", "Friday"]);
-  assert.equal(schedule.timeSlots.length, 2);
-  assert.equal(schedule.format, "Face-to-Face (F2F)");
-  assert.equal(schedule.timeSlots[0].label, "10:00 AM – 12:00 PM");
-  assert.equal(schedule.timeSlots[1].label, "2:00 PM – 4:00 PM");
+  assert.equal(schedule.timeSlots.length, 3);
+  assert.equal(schedule.format, "Face-to-Face (F2F) + Online");
+  assert.equal(schedule.timeSlots[0].label, "9:00 AM – 12:00 NN");
+  assert.equal(schedule.timeSlots[1].label, "1:00 – 4:00 PM");
+  assert.equal(schedule.timeSlots[2].label, "5:00 – 7:00 PM");
+  assert.equal(schedule.timeSlots[0].mode, "F2F");
+  assert.equal(schedule.timeSlots[2].mode, "Online");
 });
 
 // §3 — Three 14-week terms, each starting on a Monday
@@ -81,11 +84,23 @@ section("§3 three 14-week terms", () => {
     assert.ok(isWeekday(term.startDate, 1), `${term.name} starts on Monday`);
     assert.ok(isWeekday(term.endDate, 5) || isWeekday(term.endDate, 6) || isWeekday(term.endDate, 0),
       `${term.name} ends on a weekend`);
+    // Modules sum to the term session count.
+    const moduleSum = term.modules.reduce((a, m) => a + m.sessions, 0);
+    assert.equal(moduleSum, 42, `${term.name} modules sum to 42 sessions`);
+    assert.equal(term.modules.length, 4, `${term.name} has 4 modules`);
   }
   assert.equal(terms[0].startDate, "2027-01-11");
   assert.equal(terms[0].endDate, "2027-04-17");
   assert.equal(terms[1].startDate, "2027-05-03");
   assert.equal(terms[2].startDate, "2027-08-23");
+});
+
+// §3b — Term names and the Term 3 capstone
+section("§3b term names & capstone", () => {
+  assert.equal(terms[0].name, "Character Concept Design to 3D");
+  assert.equal(terms[1].name, "Original Content Production and Worldbuilding");
+  assert.equal(terms[2].name, "Animation Production: 2D to 3D");
+  assert.equal(terms[2].culminatingOutput, "Final Capstone — Original Animated Short");
 });
 
 // §4 — Terms are contiguous with 2-week breaks
