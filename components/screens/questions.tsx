@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { school, faqs, discordUrl } from "@/data/program";
+import { school, faqs, faqCategories, discordUrl } from "@/data/program";
 
 /**
  * Questions — absence slip, the seven common questions, and the contact
@@ -43,7 +43,7 @@ export function QuestionsScreen() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pb-24 pt-6 md:pt-10">
+    <div className="mx-auto max-w-2xl px-4 pb-24 pt-6 lg:max-w-4xl lg:px-8 lg:pt-10">
       <h1 className="text-xl font-bold tracking-tight text-zinc-900 md:text-2xl">
         Questions
       </h1>
@@ -148,15 +148,40 @@ export function QuestionsScreen() {
       {/* FAQ */}
       <section className="mt-8">
         <h2 className="text-lg font-bold text-zinc-900">Common questions</h2>
-        <div className="mt-3 space-y-2">
-          {faqs.map((faq, i) => (
-            <details key={i} className="rounded-xl border border-zinc-200 bg-white">
-              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-zinc-900">
-                {faq.q}
-              </summary>
-              <p className="px-4 pb-4 text-sm text-zinc-600">{faq.a}</p>
-            </details>
-          ))}
+        <div className="mt-3 space-y-6">
+          {faqCategories.map((category) => {
+            const items = faqs.filter((f) => f.category === category);
+            if (items.length === 0) return null;
+            return (
+              <div key={category}>
+                <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-zinc-500">
+                  {category}
+                </h3>
+                <div className="space-y-2">
+                  {items.map((faq, i) => (
+                    <details key={i} className="rounded-xl border border-zinc-200 bg-white">
+                      <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-zinc-900">
+                        {faq.q}
+                      </summary>
+                      <div className="px-4 pb-4 text-sm text-zinc-600">
+                        {faq.a.split("\n").map((line, j) => {
+                          if (line.startsWith("• ")) {
+                            return (
+                              <p key={j} className="pl-5">
+                                <span className="mr-2 text-zinc-400">•</span>
+                                <span>{line.slice(2)}</span>
+                              </p>
+                            );
+                          }
+                          return <p key={j}>{line}</p>;
+                        })}
+                      </div>
+                    </details>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 

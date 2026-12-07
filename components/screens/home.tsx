@@ -22,7 +22,7 @@ export function HomeScreen({
   );
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 md:pt-10">
+    <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 lg:max-w-5xl lg:px-8 lg:pt-10">
       {/* Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-700 p-8 text-white shadow-lg md:p-12">
         <PaperCutArt />

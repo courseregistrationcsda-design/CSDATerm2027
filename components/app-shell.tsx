@@ -70,7 +70,7 @@ export default function AppShell() {
 function AppFooter() {
   return (
     <footer className="border-t border-zinc-200 bg-white/60">
-      <div className="mx-auto flex max-w-3xl flex-col items-center gap-2 px-4 py-6 text-center text-xs text-zinc-500">
+      <div className="mx-auto flex max-w-3xl flex-col items-center gap-2 px-4 py-6 text-center text-xs text-zinc-500 lg:max-w-5xl lg:px-8">
         <p>
           Cordillera School of Digital Arts · CSDA 2027 Term Classes
         </p>

@@ -18,7 +18,7 @@ export function TermsScreen() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 md:pt-10">
+    <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 lg:max-w-5xl lg:px-8 lg:pt-10">
       <h1 className="text-xl font-bold tracking-tight text-zinc-900 md:text-2xl">
         The 2027 terms
       </h1>
@@ -27,7 +27,7 @@ export function TermsScreen() {
         {schedule.days.join(", ")} · {schedule.format.toLowerCase()}
       </p>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {terms.map((term) => (
           <TermPoster
             key={term.id}
@@ -121,7 +121,7 @@ function TermDetail({
   const week12 = weekStartDate(term, 12);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 md:pt-10">
+    <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 lg:max-w-5xl lg:px-8 lg:pt-10">
       <button
         type="button"
         onClick={onBack}

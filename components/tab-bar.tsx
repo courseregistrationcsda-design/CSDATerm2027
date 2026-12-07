@@ -28,13 +28,13 @@ export function TabBar({
         aria-label="Main"
         className="sticky top-0 z-30 hidden border-b border-zinc-200 bg-white/90 backdrop-blur md:block"
       >
-        <div className="mx-auto flex max-w-3xl items-center justify-center gap-1 px-4 py-2">
+        <div className="mx-auto flex max-w-3xl items-center justify-center gap-1 px-4 py-2 lg:max-w-5xl lg:justify-between lg:px-8 lg:py-3">
           {TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => onNavigate(tab.id)}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+              className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors lg:px-6 ${
                 active === tab.id
                   ? "bg-zinc-900 text-white"
                   : "text-zinc-600 hover:bg-zinc-100"

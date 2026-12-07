@@ -61,7 +61,7 @@ export function FeesScreen() {
   ];
 
   return (
-    <div className="mx-auto max-w-2xl px-4 pb-24 pt-6 md:pt-10">
+    <div className="mx-auto max-w-2xl px-4 pb-24 pt-6 lg:max-w-4xl lg:px-8 lg:pt-10">
       <h1 className="text-xl font-bold tracking-tight text-zinc-900 md:text-2xl">
         Fees &amp; payment
       </h1>

@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import { terms, fees, school, payment, schedule, enrollmentNoticeWindow } from "../data/program.js";
+import { terms, fees, school, payment, schedule, enrollmentNoticeWindow, faqs, faqCategories } from "../data/program.js";
 import { buildQuote, PLANS, round10, MODES } from "../lib/quote.js";
 import {
   phaseForTerm,
@@ -380,6 +380,28 @@ section("§16 plan catalog", () => {
   }
   assert.equal(MODES.length, 2, "F2F and Online modes");
   assert.deepEqual(MODES.map((m) => m.id), ["f2f", "online"]);
+});
+
+// §17 — FAQ content
+section("§17 faq content", () => {
+  assert.equal(faqs.length, 13, "thirteen FAQ entries");
+  assert.equal(faqCategories.length, 5, "five FAQ categories");
+  // Every FAQ has a category, question and answer.
+  for (const faq of faqs) {
+    assert.ok(faq.category, "FAQ has a category");
+    assert.ok(faqCategories.includes(faq.category), `${faq.category} is a known category`);
+    assert.ok(faq.q && faq.q.length > 5, "FAQ has a question");
+    assert.ok(faq.a && faq.a.length > 10, "FAQ has an answer");
+  }
+  // No placeholder text remains.
+  const allText = faqs.map((f) => `${f.q} ${f.a}`).join(" ");
+  assert.ok(!allText.includes("TBC"), "no TBC placeholders remain");
+  assert.ok(!allText.includes("to be confirmed"), "no placeholder questions remain");
+  // Key facts from the FAQ appear in the data.
+  assert.ok(allText.includes("₱25,270"), "FAQ lists the F2F base rate");
+  assert.ok(allText.includes("₱27,800"), "FAQ lists the Online base rate");
+  assert.ok(allText.includes("₱1,500"), "FAQ lists the test drive price");
+  assert.ok(allText.includes("₱601.67"), "FAQ lists the per-session F2F rate");
 });
 
 console.log(`\n${passed} sections passed, ${failed} failed`);
