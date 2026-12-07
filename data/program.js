@@ -376,15 +376,84 @@ export const policies = {
   ],
 };
 
-/** Seven common questions. Answers are TBC until the school supplies them. */
+/**
+ * FAQs grouped by category. Answers may contain multiple lines; lines
+ * starting with "• " render as bullets.
+ */
+export const faqCategories = [
+  "General & Program Track",
+  "Schedules & Hybrid Delivery",
+  "Equipment & Studio Perks",
+  "Tuition, Test Drive & Discounts",
+  "Enrollment, Payment & Refund Policies",
+];
+
 export const faqs = [
-  { q: "FAQ 1 — to be confirmed", a: "TBC — answer to be added when the FAQ inputs arrive." },
-  { q: "FAQ 2 — to be confirmed", a: "TBC — answer to be added when the FAQ inputs arrive." },
-  { q: "FAQ 3 — to be confirmed", a: "TBC — answer to be added when the FAQ inputs arrive." },
-  { q: "FAQ 4 — to be confirmed", a: "TBC — answer to be added when the FAQ inputs arrive." },
-  { q: "FAQ 5 — to be confirmed", a: "TBC — answer to be added when the FAQ inputs arrive." },
-  { q: "FAQ 6 — to be confirmed", a: "TBC — answer to be added when the FAQ inputs arrive." },
-  { q: "FAQ 7 — to be confirmed", a: "TBC — answer to be added when the FAQ inputs arrive." },
+  {
+    category: "General & Program Track",
+    q: "What is the 2027 Weekday Masterclass Pipeline, and who is it for?",
+    a: "It is a 3-term career and portfolio program at our Baguio City Studio Lab built for senior high/college students, gap-year creatives, career shifters, and working professionals who want studio-level training in Character Design, Worldbuilding, and 2D/3D Animation without relocating to Manila.",
+  },
+  {
+    category: "General & Program Track",
+    q: "Do I need prior art or 3D experience to join?",
+    a: "No. Every term begins with a 7-session Fundamentals module designed to build your core drawing, perspective, or animation basics from the ground up before moving into advanced studio production. If you already have experience, you can also enroll modularly in intermediate 2D or 3D modules.",
+  },
+  {
+    category: "General & Program Track",
+    q: "Where are classes held?",
+    a: "Face-to-face classes take place at the Cordillera School of Digital Arts (CSDA) Studio Lab, 3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio City.",
+  },
+  {
+    category: "Schedules & Hybrid Delivery",
+    q: "How does the Weekday Masterclass schedule work?",
+    a: "Each of the three 14-week terms (42 sessions each) runs Monday, Wednesday, and Friday (MWF) using a hybrid-to-studio funnel:\n• Module 1 (7 Sessions — Online): Runs 5:00 PM – 7:00 PM MWF so you can ease in from home—whether you're in Baguio, La Trinidad, Itogon, or Tuba—while finalizing your semester or work schedule.\n• Modules 2–4 (35 Sessions — Face-to-Face): Shifts to our Upper Bonifacio Studio Lab with Morning (9:00 AM – 12:00 NN) and Afternoon (1:00 PM – 4:00 PM) blocks.\n• Need evening or fully online hours? An After-Office / Online MWF track is available for Modules 2–4 with a +10% schedule markup.",
+  },
+  {
+    category: "Schedules & Hybrid Delivery",
+    q: "When do the 2027 terms start?",
+    a: "• Term 1 (Character): Starts Monday, January 11, 2027\n• Term 2 (Worldbuilding): Starts Monday, May 3, 2027\n• Term 3 (Animation): Starts Monday, August 23, 2027",
+  },
+  {
+    category: "Schedules & Hybrid Delivery",
+    q: "What happens if I miss a class?",
+    a: "Every session is recorded and uploaded online so missing a day never means falling behind. Enrolled students simply submit a quick Online Absence Slip with their name, date, and reason to access the session replay and catch-up instructions.",
+  },
+  {
+    category: "Equipment & Studio Perks",
+    q: "Do I need to buy an expensive laptop or drawing tablet before enrolling?",
+    a: "No—especially if you attend Face-to-Face. Our Upper Bonifacio Studio Lab is equipped with studio workstations and pen displays. Active enrollees also get FREE Off-Peak Studio Lab Access (valued at ₱80/hr) outside class hours so you can complete your 2D and 3D assignments on campus without buying gear upfront. (For online sessions, a basic PC/laptop and entry-level pen tablet are recommended.)",
+  },
+  {
+    category: "Equipment & Studio Perks",
+    q: "What will I actually finish by the end of each term?",
+    a: "Every module ends with concrete, studio-ready portfolio deliverables:\n• Term 1 (Character): 12+ pieces including anatomy studies, turnarounds, splash art, walk/run cycles, and a rigged 3D character.\n• Term 2 (Worldbuilding): Prop sheets, visual development color keys, 2D backgrounds, and a lit, textured 3D environment.\n• Term 3 (Animation): 2D cutout sequences, Japanese animation (genga/douga + VFX), 3D character acting, and an Original Animated Short capstone.",
+  },
+  {
+    category: "Tuition, Test Drive & Discounts",
+    q: "How much is tuition, and can I enroll one module or term at a time?",
+    a: "Yes—there is zero multi-year lock-in.\n• Full 42-Session Term: ₱25,270 Face-to-Face | ₱27,800 Online / After-Office.\n• Individual Modules: Start at ₱4,210 F2F (₱4,630 Online) for 7-session Fundamentals, ₱6,020 F2F (₱6,620 Online) for 10-session 2D modules, and ₱9,030 F2F (₱9,930 Online) for 15-session 3D modules.",
+  },
+  {
+    category: "Tuition, Test Drive & Discounts",
+    q: "Can I try the class before committing to a full term?",
+    a: "Yes! We offer a Week 1 Online Test Drive for ₱1,500, covering the first 3 online sessions of Module 1. If you enroll in a full term afterward, the entire ₱1,500 is deducted from your balance. (If you decide not to continue after Session 3, ₱1,150 covers your attended sessions and ₱350 serves as an admin fee.)",
+  },
+  {
+    category: "Tuition, Test Drive & Discounts",
+    q: "What discounts and bundles are available right now?",
+    a: "• 15% OFF Early Bird Term 1 (Deadline: December 15, 2026): ₱21,480 F2F (₱23,630 Online) — Save up to ₱4,170.\n• 18% OFF Full-Year 3-Term Pipeline: ₱62,160 F2F (₱68,390 Online) for all 126 sessions across Terms 1–3 — Save up to ₱15,010.\n• 12.5% OFF 2-Term Combo: ₱44,220 F2F (₱48,650 Online) for any 2 terms (84 sessions) — Save up to ₱6,950.\n• 10% OFF Barkada / Sibling Bundle: ₱22,740 F2F (₱25,020 Online) per head when 2 or more friends or siblings enroll together.\n• 20% OFF CSDA Legacy Bundle: Exclusive to past CSDA workshoppers, alumni, and immediate family (₱20,220 F2F / ₱22,240 Online for 1 term; ₱60,650 F2F / ₱66,720 Online for the Full Year).\n• (Note: Promotional discounts are non-stackable—one promo tier applies per enrollee.)",
+  },
+  {
+    category: "Enrollment, Payment & Refund Policies",
+    q: "How do I reserve a seat? Do I pay online immediately?",
+    a: "Nothing is charged upfront on our reservation form. Simply submit your preferred term/module and schedule, and our registrars (Noelle Quitos: 0956 5977 279 or Jofel Valencia: 0925 787 4791) will call you to confirm your slot and send official payment instructions via horizonenrollments.csda@gmail.com.",
+  },
+  {
+    category: "Enrollment, Payment & Refund Policies",
+    q: "What is your refund and withdrawal policy?",
+    a: "• 50% Refund Guarantee: Enrollees who withdraw before the 3rd session are eligible for a 50% refund of term fees.\n• Discount Forfeiture Rule: Dropping out before the 3rd/4th session waives promotional bundle discounts, recomputing attended sessions at the standard per-session base rate (₱601.67 F2F / ₱661.90 Online).",
+  },
 ];
 
 export const getTermById = (id) => terms.find((term) => term.id === id);
