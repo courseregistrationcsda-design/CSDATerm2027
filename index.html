@@ -55,15 +55,20 @@
     padding:28px;box-shadow:0 10px 30px rgba(0,0,0,.18);
   }
   @media(min-width:768px){ .banner{padding:40px} }
-  .banner .kicker{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#a1a1aa}
-  .banner h1{font-size:26px;font-weight:800;margin-top:8px;letter-spacing:-.02em}
-  @media(min-width:768px){ .banner h1{font-size:38px} }
-  .banner p{margin:12px 0 0;font-size:14px;color:#d4d4d8;max-width:420px}
-  @media(min-width:768px){ .banner p{font-size:16px} }
-  .pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border-radius:999px;padding:10px 14px;font-size:13px;margin-top:18px;flex-wrap:wrap}
+  .banner .kicker{font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:#f4f4f5}
+  .banner h1{font-size:28px;font-weight:800;margin-top:8px;letter-spacing:-.02em;color:#fff}
+  @media(min-width:768px){ .banner h1{font-size:40px} }
+  .banner p{margin:12px 0 0;font-size:15px;color:#f4f4f5;max-width:440px;line-height:1.55}
+  @media(min-width:768px){ .banner p{font-size:17px} }
+  .pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:11px 16px;font-size:14px;margin-top:18px;flex-wrap:wrap;color:#f4f4f5}
+  .pill .u b{background:#fff}
   .btn{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:12px 22px;font-size:14px;font-weight:700;transition:transform .08s ease,background .15s}
   .btn:active{transform:scale(.97)}
   .btn-light{background:#fff;color:#18181b;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .btn-xl{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:16px 34px;font-size:17px;font-weight:800;transition:transform .08s ease,background .15s;letter-spacing:.01em}
+  .btn-xl:active{transform:scale(.97)}
+  .btn-xl-light{background:#fff;color:#18181b;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+  .btn-xl-emerald{background:#059669;color:#fff;box-shadow:0 4px 14px rgba(5,150,105,.35)}
   .btn-dark{background:#18181b;color:#fff}
   .btn-emerald{background:var(--emerald);color:#fff}
   .btn-block{display:flex;width:100%}
@@ -153,10 +158,12 @@
   .fld{margin-top:18px}
   .fld legend{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ink5);padding:0}
   .opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-  .opt{border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600;color:var(--ink6);background:#fff;transition:all .12s}
-  .opt.active{border-color:#18181b;background:#18181b;color:#fff}
-  .opt:disabled{opacity:.4;cursor:not-allowed}
-  select{width:100%;margin-top:8px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+  .opt{border:1px solid var(--ink-3,#d6d3d1);border-radius:999px;padding:8px 15px;font-size:13px;font-weight:600;color:#3f3f46;background:#fff;transition:all .12s}
+  .opt:hover{border-color:#18181b}
+  .opt.active{background:#18181b;color:#fff;font-weight:800;border-color:#18181b;box-shadow:0 0 0 3px rgba(24,24,27,.18);transform:translateY(-1px)}
+  .opt.active::after{content:" ✓";font-weight:800}
+  .opt:disabled{opacity:.45;cursor:not-allowed}
+  select{width:100%;margin-top:8px;padding:12px 12px;border:1px solid #d6d3d1;border-radius:12px;background:#fff;color:#18181b;font-weight:500}
   .quote{margin-top:18px;background:#f5f5f4;border-radius:14px;padding:16px}
   .quote .qhead{display:flex;justify-content:space-between;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink5)}
   .quote .qtotal{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:4px}
@@ -266,13 +273,12 @@ const TERMS=[
    ]}
 ];
 const PHASES=[
-  {name:"Pre-Term 1",period:"Dec – Jan 10",activity:"Enrollment & Promo Window",milestone:"Term 1 enrollment opens; early-bird promo runs"},
-  {name:"Term 1",period:"Jan 11 – Apr 17",activity:"Character Concept Design to 3D",milestone:"14 weeks / 42 sessions"},
-  {name:"Term Break 1",period:"Apr 18 – May 2",activity:"2-Week Break",milestone:"Term 2 enrollment opens"},
-  {name:"Term 2",period:"May 3 – Aug 6",activity:"Original Content Production and Worldbuilding",milestone:"14 weeks / 42 sessions"},
-  {name:"Term Break 2",period:"Aug 7 – Aug 22",activity:"2-Week Break",milestone:"Term 3 enrollment opens"},
-  {name:"Term 3",period:"Aug 23 – Nov 27",activity:"Animation Production: 2D to 3D",milestone:"14 weeks / 42 sessions · Final Capstone Animated Short"},
-  {name:"Year-End",period:"Nov 28 – Dec 31",activity:"Year-End Showcase",milestone:"Demo reel showcase; next-year enrollment opens"}
+  {name:"Term 1",period:"Jan 11 – Apr 17",activity:"Character Concept Design to 3D",milestone:""},
+  {name:"Term Break 1",period:"Apr 18 – May 2",activity:"Term Break",milestone:""},
+  {name:"Term 2",period:"May 3 – Aug 6",activity:"Original Content Production and Worldbuilding",milestone:""},
+  {name:"Term Break 2",period:"Aug 7 – Aug 22",activity:"Term Break",milestone:""},
+  {name:"Term 3",period:"Aug 23 – Nov 27",activity:"Animation Production: 2D to 3D",milestone:""},
+  {name:"Year-End",period:"Nov 28 – Dec 31",activity:"Year-End Showcase",milestone:""}
 ];
 const KEY_FACTS=[
   SCHEDULE.days.join(" · "),
@@ -330,7 +336,7 @@ const FAQS=[
   {category:"General & Program Track",q:"Where are classes held?",a:"Face-to-face classes take place at the Cordillera School of Digital Arts (CSDA) Studio Lab, 3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio City."},
   {category:"Schedules & Hybrid Delivery",q:"How does the Weekday Masterclass schedule work?",a:"Each of the three 14-week terms (42 sessions each) runs Monday, Wednesday, and Friday (MWF) using a hybrid-to-studio funnel:\n• Module 1 (7 Sessions — Online): Runs 5:00 PM – 7:00 PM MWF so you can ease in from home—whether you're in Baguio, La Trinidad, Itogon, or Tuba—while finalizing your semester or work schedule.\n• Modules 2–4 (35 Sessions — Face-to-Face): Shifts to our Upper Bonifacio Studio Lab with Morning (9:00 AM – 12:00 NN) and Afternoon (1:00 PM – 4:00 PM) blocks.\n• Need evening or fully online hours? An After-Office / Online MWF track is available for Modules 2–4 with a +10% schedule markup."},
   {category:"Schedules & Hybrid Delivery",q:"When do the 2027 terms start?",a:"• Term 1 (Character): Starts Monday, January 11, 2027\n• Term 2 (Worldbuilding): Starts Monday, May 3, 2027\n• Term 3 (Animation): Starts Monday, August 23, 2027"},
-  {category:"Schedules & Hybrid Delivery",q:"What happens if I miss a class?",a:"Every session is recorded and uploaded online so missing a day never means falling behind. Enrolled students simply submit a quick Online Absence Slip with their name, date, and reason to access the session replay and catch-up instructions."},
+  {category:"Schedules & Hybrid Delivery",q:"What happens if I miss a class?",a:"Every session is recorded and uploaded online so missing a day never means falling behind. Enrolled students can access the session replay and catch-up instructions anytime through the class portal."},
   {category:"Equipment & Studio Perks",q:"Do I need to buy an expensive laptop or drawing tablet before enrolling?",a:"No—especially if you attend Face-to-Face. Our Upper Bonifacio Studio Lab is equipped with studio workstations and pen displays. Active enrollees also get FREE Off-Peak Studio Lab Access (valued at ₱80/hr) outside class hours so you can complete your 2D and 3D assignments on campus without buying gear upfront. (For online sessions, a basic PC/laptop and entry-level pen tablet are recommended.)"},
   {category:"Equipment & Studio Perks",q:"What will I actually finish by the end of each term?",a:"Every module ends with concrete, studio-ready portfolio deliverables:\n• Term 1 (Character): 12+ pieces including anatomy studies, turnarounds, splash art, walk/run cycles, and a rigged 3D character.\n• Term 2 (Worldbuilding): Prop sheets, visual development color keys, 2D backgrounds, and a lit, textured 3D environment.\n• Term 3 (Animation): 2D cutout sequences, Japanese animation (genga/douga + VFX), 3D character acting, and an Original Animated Short capstone."},
   {category:"Tuition, Test Drive & Discounts",q:"How much is tuition, and can I enroll one module or term at a time?",a:"Yes—there is zero multi-year lock-in.\n• Full 42-Session Term: ₱25,270 Face-to-Face | ₱27,800 Online / After-Office.\n• Individual Modules: Start at ₱4,210 F2F (₱4,630 Online) for 7-session Fundamentals, ₱6,020 F2F (₱6,620 Online) for 10-session 2D modules, and ₱9,030 F2F (₱9,930 Online) for 15-session 3D modules."},
@@ -480,16 +486,10 @@ function phaseLabel(term,now){
 /* ============================================================
    STATE
    ============================================================ */
-const STORE_KEY="csda.enrolled.v1";
-function getEnrolled(){ try{ const r=JSON.parse(localStorage.getItem(STORE_KEY)); if(r&&r.student&&r.reference) return r; }catch(e){} return null; }
-function setEnrolled(m){ try{ localStorage.setItem(STORE_KEY,JSON.stringify(m)); }catch(e){} }
-
 let screen="home";
 let openTermId=null;
 let calc={plan:"single",mode:"f2f",termId:TERMS[0].id,schedule:"full",moduleIds:[1],legacyScope:"term"};
 let enroll={step:0,termId:TERMS[0].id,plan:"single",mode:"f2f",schedule:"full",moduleIds:[],legacyScope:"term",student:"",parentName:"",parentPhone:"",parentEmail:""};
-let absence={student:"",date:"",reason:"",email:"",name:""};
-let slipState="idle", slipError=null;
 
 /* ============================================================
    RENDER
@@ -542,7 +542,6 @@ function renderHome(app){
   const now=new Date();
   const next=nextTermStart(now);
   const ebTerm=activeEarlyBirdTerm(now);
-  const nextWin=nextEarlyBirdWindow(now);
 
   const banner=el("div"); banner.className="banner";
   banner.innerHTML=`<div class="kicker">${SCHOOL.program}</div>
@@ -554,7 +553,7 @@ function renderHome(app){
   } else {
     const pill=el("div"); pill.className="pill"; pill.textContent="All three terms are now underway — see the Terms tab."; banner.appendChild(pill);
   }
-  const enrollBtn=el("button"); enrollBtn.className="btn btn-light"; enrollBtn.style.marginTop="18px"; enrollBtn.textContent="Enroll now";
+  const enrollBtn=el("button"); enrollBtn.className="btn btn-xl-light"; enrollBtn.style.marginTop="22px"; enrollBtn.textContent="Enroll now";
   enrollBtn.onclick=()=>{ screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
   banner.appendChild(enrollBtn);
   app.appendChild(banner);
@@ -571,18 +570,10 @@ function renderHome(app){
     const price=el("div"); price.className="price";
     price.innerHTML=`<div class="lab">From</div><div class="amt">${php(FEES.bundles.earlyBird.f2f)}</div><div class="was">was ${php(FEES.termF2F)} F2F</div>`;
     row.appendChild(price);
-    const cb=el("button"); cb.className="btn btn-emerald btn-block"; cb.style.marginTop="14px"; cb.textContent="Claim Early Bird 15%";
+    const cb=el("button"); cb.className="btn btn-xl-emerald btn-block"; cb.style.marginTop="16px"; cb.textContent="Claim Early Bird 15%";
     cb.onclick=()=>{ screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
     eb.appendChild(row); eb.appendChild(cb);
     app.appendChild(eb);
-  } else if(nextWin){
-    const o=countdownParts(nextWin.opensOn,now);
-    if(o.future){
-      const eb=el("div"); eb.className="card";
-      eb.innerHTML=`<div class="xtiny" style="font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ink5)">Next Early Bird window</div>
-        <p class="muted" style="margin:6px 0 0">Early Bird 15% OFF for ${nextWin.term.name} opens in <strong data-cd-inline="${nextWin.opensOn}">${o.days}d ${o.hours}h ${o.minutes}m ${o.seconds}s</strong>.</p>`;
-      app.appendChild(eb);
-    }
   }
 
   // Weekly schedule
@@ -605,26 +596,61 @@ function renderHome(app){
   KEY_FACTS.forEach(f=>{ const d=el("div"); d.className="fact"; d.textContent=f; facts.appendChild(d); });
   app.appendChild(facts);
 
-  // Annual calendar table
+  // 2027 Term Calendar table
   const cal=el("section"); cal.className="section";
   const head=el("div"); head.style.cssText="display:flex;align-items:center;justify-content:space-between";
-  head.innerHTML=`<h2>Annual term calendar</h2>`;
+  head.innerHTML=`<h2>2027 Term Calendar</h2>`;
   const see=el("button"); see.className="tiny"; see.style.cssText="font-weight:600;color:var(--ink6)"; see.textContent="See terms →";
   see.onclick=()=>{ screen="terms"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
   head.appendChild(see); cal.appendChild(head);
   const tbl=el("table"); tbl.className="tbl"; tbl.style.marginTop="12px";
-  tbl.innerHTML=`<thead><tr><th>Phase</th><th>Dates</th><th>Focus</th><th class="r">Detail</th></tr></thead><tbody></tbody>`;
+  tbl.innerHTML=`<thead><tr><th>Phase</th><th>Dates</th><th>Focus</th></tr></thead><tbody></tbody>`;
   const tb=tbl.querySelector("tbody");
   PHASES.forEach((p,i)=>{
     const tr=el("tr");
     tr.innerHTML=`<td data-l="Phase"><span style="font-size:10px;font-weight:800;color:var(--t1)">${String(i+1).padStart(2,"0")}</span> ${p.name}</td>
       <td data-l="Dates">${p.period}</td>
-      <td data-l="Focus">${p.activity}</td>
-      <td data-l="Detail" class="r">${p.milestone}</td>`;
+      <td data-l="Focus">${p.activity}</td>`;
     tb.appendChild(tr);
   });
   cal.appendChild(tbl);
   app.appendChild(cal);
+}
+
+/* ============================================================
+   POOLING — join a term pool so a user's email gets automatic
+   updates whenever a new term, class, or promo opens.
+   ============================================================ */
+const POOL_KEY="csda.pools.v1";
+function getPools(){ try{ return JSON.parse(localStorage.getItem(POOL_KEY))||[]; }catch(e){ return []; } }
+function poolCard(termLabel, prefix){
+  const c=el("div"); c.className="card";
+  c.style.cssText="margin-top:14px;background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1px solid #bfdbfe";
+  c.innerHTML=`<p style="font-weight:800;font-size:15px;color:#1e3a8a;margin:0">Join the pool — automatic updates</p>
+    <p class="muted" style="font-size:13px;margin:6px 0 0">Drop your email and we'll notify you the moment ${termLabel} enrollment opens, plus any new term, class, or promo.</p>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <input type="email" id="${prefix}-email" placeholder="your email" style="flex:1;min-width:200px;padding:11px 12px;border:1px solid #bfdbfe;border-radius:12px;background:#fff;color:#18181b" />
+      <button class="btn btn-dark" id="${prefix}-btn">Join pool</button>
+    </div>
+    <div id="${prefix}-msg"></div>`;
+  c.querySelector("#"+prefix+"-btn").onclick=()=>joinPool(c, termLabel, prefix);
+  return c;
+}
+async function joinPool(card, termLabel, prefix){
+  const email=card.querySelector("#"+prefix+"-email").value.trim();
+  const msg=card.querySelector("#"+prefix+"-msg");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ msg.innerHTML=`<p class="err">Please enter a valid email.</p>`; return; }
+  const btn=card.querySelector("#"+prefix+"-btn");
+  btn.disabled=true; btn.textContent="Joining…";
+  let pools=getPools();
+  if(!pools.includes(email)) pools.push(email);
+  try{ localStorage.setItem(POOL_KEY, JSON.stringify(pools)); }catch(e){}
+  let serverOk=false;
+  try{ const r=await fetch("/api/pool",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,term:termLabel})}); if(r.ok) serverOk=true; }catch(e){}
+  btn.disabled=false; btn.textContent="Joined ✓";
+  msg.innerHTML=`<p class="ok">You're on the list for ${termLabel}! We'll email you automatic updates whenever enrollment opens or a new promo launches.</p>`;
+  if(!serverOk){ msg.innerHTML+=`<p class="xtiny muted" style="margin-top:4px">(Saved on this device — on the live app this goes straight to our system.)</p>`; }
+  card.querySelector("#"+prefix+"-email").value="";
 }
 
 function renderTerms(app){
@@ -665,6 +691,13 @@ function renderTerms(app){
   });
   anc.appendChild(ag);
   app.appendChild(anc);
+
+  // Pool — automatic updates for new terms, classes, and promos
+  const poolSec=el("section"); poolSec.className="section";
+  poolSec.innerHTML=`<h2>Get automatic updates</h2>
+    <p class="muted" style="margin:4px 0 0;font-size:14px">Not ready to enroll yet? Join the pool — we'll email you the moment a new term, class, or promo opens.</p>`;
+  poolSec.appendChild(poolCard("all upcoming terms","pool-all"));
+  app.appendChild(poolSec);
 }
 
 function renderTermDetail(app,t){
@@ -730,6 +763,16 @@ function renderTermDetail(app,t){
     <div class="card" style="padding:14px"><p style="font-size:14px;font-weight:600">Week 12 — Final Projects</p><p class="xtiny muted" style="margin:6px 0 0">Around ${w12}. The culmination of the term — final projects and portfolio pieces are due.</p></div>`;
   ms.appendChild(msp);
   app.appendChild(ms);
+
+  // Pool signup — show for terms that aren't open for enrollment yet
+  const ph=phaseForTerm(t,now);
+  if(!ph.enrollable){
+    const ps=el("section"); ps.className="section";
+    ps.innerHTML=`<h2>Join this term's pool</h2>
+      <p class="muted" style="margin:4px 0 0;font-size:14px">Enrollment for ${t.name} isn't open yet. Drop your email and we'll notify you the moment it opens — plus any new class or promo.</p>`;
+    ps.appendChild(poolCard(t.name,"pool-term-"+t.id));
+    app.appendChild(ps);
+  }
 }
 
 function tierRows(){
@@ -814,10 +857,14 @@ function renderFees(app){
     return d;
   }));
 
-  // Perks
+  // Perks — make the offer irresistible
   accs.appendChild(makeAcc("Value-added perks", false, ()=>{
     const d=el("div");
-    d.innerHTML=`<ul style="margin:0;padding-left:18px;font-size:13px;color:var(--ink6);line-height:1.7">${POLICIES.perks.map(p=>`<li>${p}</li>`).join("")}</ul>`;
+    d.innerHTML=`<div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #6ee7b7;border-radius:16px;padding:20px">
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#047857">Included at no extra cost</div>
+        <p style="font-size:22px;font-weight:800;color:#064e3b;margin:10px 0 6px;letter-spacing:-.01em">FREE Off-Peak Studio Lab Access!</p>
+        <p style="font-size:14px;color:#065f46;margin:0;line-height:1.55">Workstation and pen-display practice hours at the Upper Bonifacio Studio Lab outside class blocks — valued at ₱80/hr, yours <b>free</b> as an enrollee. No extra fee, no hidden cost.</p>
+      </div>`;
     return d;
   }));
 
@@ -1145,7 +1192,6 @@ async function submitEnroll(){
     else enrollError="Something went wrong. Please try again.";
     render(); return;
   }
-  setEnrolled({student:enroll.student.trim(),reference:data.reference,enrolledAt:new Date().toISOString()});
   renderConfirmation({reference:data.reference,student:enroll.student.trim(),mailSent:data.emails&&data.emails.familySent&&data.emails.registrarSent});
 }
 
@@ -1164,41 +1210,7 @@ function renderConfirmation(r){
 }
 
 function renderQuestions(app){
-  const enrolled=getEnrolled();
   app.innerHTML=`<h1 style="font-size:22px;font-weight:800;letter-spacing:-.02em">Questions</h1>`;
-
-  // Absence slip
-  const as=el("section"); as.className="section";
-  as.innerHTML=`<h2>Absence slip</h2>`;
-  if(enrolled){
-    as.innerHTML+=`<p class="muted" style="margin:4px 0 0;font-size:14px">Tell the school when a student will miss a session. A copy goes to you and to the school inbox.</p>`;
-    const form=el("form"); form.className="card"; form.style.marginTop="12px"; form.style.padding="20px";
-    form.innerHTML=`
-      <div style="display:grid;gap:12px;grid-template-columns:1fr">
-        <div class="field"><label>Student</label><input type="text" id="a-student" value="${esc(enrolled.student)}" /></div>
-        <div class="field"><label>Date of absence</label><input type="date" id="a-date" /></div>
-      </div>
-      <div class="field"><label>Reason</label><input type="text" id="a-reason" /></div>
-      <div style="display:grid;gap:12px;grid-template-columns:1fr">
-        <div class="field"><label>Your name</label><input type="text" id="a-name" /></div>
-        <div class="field"><label>Your email</label><input type="email" id="a-email" /></div>
-      </div>
-      <div id="slip-msg"></div>
-      <button type="submit" class="btn btn-dark" id="slip-btn">Send absence slip</button>`;
-    form.onsubmit=e=>{ e.preventDefault(); sendAbsence(form); };
-    form.querySelector("#a-student").value=enrolled.student;
-    form.querySelector("#a-student").oninput=e=>absence.student=e.target.value;
-    form.querySelector("#a-date").oninput=e=>absence.date=e.target.value;
-    form.querySelector("#a-reason").oninput=e=>absence.reason=e.target.value;
-    form.querySelector("#a-name").oninput=e=>absence.name=e.target.value;
-    form.querySelector("#a-email").oninput=e=>absence.email=e.target.value;
-    as.appendChild(form);
-  } else {
-    as.innerHTML+=`<div class="card" style="margin-top:12px"><p class="muted" style="font-size:14px;margin:0">The absence slip is available to enrolled students only. If you've reserved a seat, the form will unlock here.</p>
-      <button class="btn btn-dark" style="margin-top:12px" id="enc-unlock">Enroll to unlock the absence slip</button></div>`;
-    $("enc-unlock").onclick=()=>{ screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
-  }
-  app.appendChild(as);
 
   // FAQ
   const faq=el("section"); faq.className="section";
@@ -1241,18 +1253,6 @@ function renderQuestions(app){
       </div></div>`;
   ct.appendChild(cd);
   app.appendChild(ct);
-}
-
-async function sendAbsence(form){
-  const msg=form.querySelector("#slip-msg"); const btn=form.querySelector("#slip-btn");
-  btn.disabled=true; btn.textContent="Sending…"; msg.innerHTML="";
-  try{
-    const res=await fetch("/api/absence",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(absence)});
-    const data=await res.json();
-    if(res.ok&&data.ok){ msg.innerHTML=`<p class="ok">Slip sent — a copy is on its way to your email.</p>`; absence={student:"",date:"",reason:"",email:"",name:""}; }
-    else { msg.innerHTML=`<p class="err">${data.error||"Failed to send slip"}</p>`; }
-  }catch(e){ msg.innerHTML=`<p class="err">Network error — please try again</p>`; }
-  btn.disabled=false; btn.textContent="Send absence slip";
 }
 
 function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
