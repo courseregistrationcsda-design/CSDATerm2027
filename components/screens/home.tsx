@@ -3,12 +3,12 @@
 import { useMemo } from "react";
 import type { Screen } from "@/components/app-shell";
 import { useNow } from "@/components/use-now";
-import { school, terms, keyFacts } from "@/data/program";
-import { countdownParts } from "@/lib/phase";
+import { school, terms, keyFacts, schedule, phases, campaignAnchors } from "@/data/program";
+import { countdownParts, phaseSummary } from "@/lib/phase";
 
 /**
- * Home — paper-cut banner, program title, tagline, live countdown to
- * Term 1, four key facts, one button.
+ * Home — banner, program title, tagline, live countdown to Term 1,
+ * key facts, the annual term & campaign calendar, and one button.
  */
 export function HomeScreen({
   onNavigate,
@@ -23,7 +23,7 @@ export function HomeScreen({
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 md:pt-10">
-      {/* Paper-cut style banner (CSS art — placeholder for the real artwork) */}
+      {/* Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-700 p-8 text-white shadow-lg md:p-12">
         <PaperCutArt />
         <div className="relative">
@@ -34,8 +34,8 @@ export function HomeScreen({
             {school.edition}
           </h1>
           <p className="mt-3 max-w-md text-sm text-zinc-300 md:text-base">
-            A Saturday homeschool program for young makers in Baguio —
-            four terms of creative digital arts, one seat at a time.
+            Three 14-week terms of creative digital arts — {schedule.days.join(", ")},{" "}
+            {schedule.format.toLowerCase()}, in Baguio. One seat at a time.
           </p>
 
           {countdown && countdown.future && (
@@ -57,6 +57,36 @@ export function HomeScreen({
         </div>
       </div>
 
+      {/* Weekly schedule */}
+      <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5">
+        <h2 className="text-sm font-bold uppercase tracking-wide text-zinc-500">
+          Weekly class schedule
+        </h2>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          {schedule.days.map((day) => (
+            <span
+              key={day}
+              className="rounded-full bg-zinc-900 px-3 py-1 font-semibold text-white"
+            >
+              {day}
+            </span>
+          ))}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2 text-sm text-zinc-700">
+          {schedule.timeSlots.map((slot) => (
+            <span
+              key={slot.label}
+              className="rounded-full border border-zinc-300 px-3 py-1"
+            >
+              {slot.label}
+            </span>
+          ))}
+          <span className="rounded-full bg-zinc-100 px-3 py-1 text-zinc-600">
+            {schedule.format}
+          </span>
+        </div>
+      </section>
+
       {/* Four key facts */}
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         {keyFacts.map((fact) => (
@@ -69,36 +99,52 @@ export function HomeScreen({
         ))}
       </div>
 
-      {/* Term quick list */}
+      {/* Annual term & campaign calendar */}
       <section className="mt-8">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-zinc-900">Four terms, 2027</h2>
+          <h2 className="text-lg font-bold text-zinc-900">Annual term calendar</h2>
           <button
             type="button"
             onClick={() => onNavigate("terms")}
             className="text-sm font-medium text-zinc-600 hover:text-zinc-900"
           >
-            See all →
+            See terms →
           </button>
         </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {terms.map((term) => (
-            <button
-              key={term.id}
-              type="button"
-              onClick={() => onNavigate("terms")}
-              className="flex items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-4 text-left transition-shadow hover:shadow-md"
+        <ol className="mt-3 space-y-2">
+          {phases.map((phase, i) => (
+            <li
+              key={phase.name}
+              className="flex items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-4"
             >
-              <span
-                className="h-10 w-10 shrink-0 rounded-xl"
-                style={{ backgroundColor: term.color }}
-                aria-hidden
-              />
-              <span>
-                <span className="block font-semibold text-zinc-900">Term {term.index} · {term.name}</span>
-                <span className="block text-xs text-zinc-500">{term.startDate} – {term.endDate}</span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-xs font-bold text-zinc-600">
+                {i + 1}
               </span>
-            </button>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-zinc-900">
+                  {phase.name}{" "}
+                  <span className="font-normal text-zinc-500">· {phase.period}</span>
+                </p>
+                <p className="text-xs text-zinc-600">{phase.activity}</p>
+                <p className="mt-0.5 text-xs text-zinc-500">{phase.milestone}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Campaign anchors */}
+      <section className="mt-8">
+        <h2 className="text-lg font-bold text-zinc-900">Campaign anchors</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          {campaignAnchors.map((anchor) => (
+            <div
+              key={anchor.id}
+              className="rounded-2xl border border-zinc-200 bg-white p-4"
+            >
+              <p className="text-sm font-semibold text-zinc-900">{anchor.label}</p>
+              <p className="mt-1 text-xs text-zinc-600">{anchor.note}</p>
+            </div>
           ))}
         </div>
       </section>

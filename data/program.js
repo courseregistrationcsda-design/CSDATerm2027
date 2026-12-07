@@ -6,16 +6,15 @@
  * this file. Change a price, a date or a paragraph here and nowhere else,
  * then run `npm run check`.
  *
- * Facts sourced from the CSDA handover (2027 program, Bookreative Edition).
- * Values marked TBC are genuinely unknown in the handover and must be
- * confirmed with the school before being filled in.
+ * Program: CSDA 2027 Term Classes — Annual Term & Campaign Calendar.
+ * Three 14-week terms, Mon/Wed/Fri, Face-to-Face.
  */
 
 export const school = {
   name: "Cordillera School of Digital Arts",
   shortName: "CSDA",
-  program: "Creative Digital Arts Program",
-  edition: "Bookreative Edition",
+  program: "CSDA 2027 Term Classes",
+  edition: "Annual Term & Campaign Calendar",
   address:
     "3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio 2600",
   facebook: "https://facebook.com/CordilleraSchoolofDigitalArts",
@@ -45,80 +44,153 @@ export const school = {
 
 export const discordUrl = "https://discord.gg/auw6AT5pXV";
 
-/** Term themes are a design choice (poster colours); dates are facts. */
+/** The weekly class schedule and format. */
+export const schedule = {
+  days: ["Monday", "Wednesday", "Friday"],
+  timeSlots: [
+    { label: "10:00 AM – 12:00 PM", start: "10:00", end: "12:00" },
+    { label: "2:00 PM – 4:00 PM", start: "14:00", end: "16:00" },
+  ],
+  format: "Face-to-Face (F2F)",
+};
+
+/** Campaign anchors that repeat every term. */
+export const campaignAnchors = [
+  {
+    id: "midterms",
+    label: "Week 7 — Midterms",
+    note: "Tease student progress around midterms to attract the next batch of enrollees.",
+  },
+  {
+    id: "final-projects",
+    label: "Week 12 — Final Projects",
+    note: "Showcase final projects to attract the next batch of enrollees.",
+  },
+  {
+    id: "promo-gaps",
+    label: "Promo Gaps — 2 weeks between terms",
+    note: "Built-in transition windows for open houses, trial classes, and portfolio showcases.",
+  },
+];
+
+/**
+ * The three 14-week terms. Each runs Mon/Wed/Fri → 3 days × 14 weeks =
+ * 42 sessions. `enrollmentFrom`/`enrollmentTo` is the promo window when
+ * the term is open for sign-ups.
+ */
 export const terms = [
   {
     id: "term-1",
     index: 1,
-    name: "Creative Writing",
+    name: "Character Concept Design to 3D",
     color: "#c2410c",
-    startDate: "2027-01-09",
-    endDate: "2027-03-06",
-    // Term 1 was published and its early-bird deadline is pinned (advertised).
-    publishedOn: "2026-11-01",
+    startDate: "2027-01-11",
+    endDate: "2027-04-17",
+    weeks: 14,
+    sessions: 42,
+    // Pre-Term 1 enrollment & promo window: Dec – Jan 10.
+    publishedOn: "2026-12-01",
     earlyBirdUntil: "2026-12-15",
-    // Mid-term break: Feb 27 is skipped; session 8 moves to Mar 6.
-    breakDates: ["2027-02-27"],
-    sessions: [
-      { date: "2027-01-09", topic: "TBC" },
-      { date: "2027-01-16", topic: "TBC" },
-      { date: "2027-01-23", topic: "TBC" },
-      { date: "2027-01-30", topic: "TBC" },
-      { date: "2027-02-06", topic: "TBC" },
-      { date: "2027-02-13", topic: "TBC" },
-      { date: "2027-02-20", topic: "TBC" },
-      { date: "2027-03-06", topic: "TBC" },
+    enrollmentFrom: "2026-12-01",
+    enrollmentTo: "2027-01-10",
+    topics: [
+      { name: "Concept Art (for character)" },
+      { name: "Character Design", sessions: 12 },
+      { name: "2D Character Animation", sessions: 5 },
+      { name: "3D Character Build to Rig", sessions: 5 },
+      { name: "Graphic Design" },
     ],
-    note: "Mid-term break on Feb 27; session 8 moves to Mar 6.",
   },
   {
     id: "term-2",
     index: 2,
-    name: "Illustration",
+    name: "World Building",
     color: "#0e7490",
-    startDate: "2027-03-13",
-    endDate: "2027-05-15",
-    // publishedOn is inherited from Term 1's closing day by lib/phase.js.
+    startDate: "2027-05-03",
+    endDate: "2027-08-06",
+    weeks: 14,
+    sessions: 42,
+    // Enrollment opens during Term Break 1 promo window (Apr 18 – May 2).
     publishedOn: null,
     earlyBirdUntil: null,
-    breakDates: [],
-    sessions: [], // Session dates for Terms 2-4 are TBC in the handover.
-    note: "Eight Saturdays, 9:00 AM – 12:00 PM. Session dates to be confirmed.",
+    enrollmentFrom: "2027-04-18",
+    enrollmentTo: "2027-05-02",
+    topics: [
+      { name: "Concept Art / Visual Development" },
+      { name: "Environment Design", sessions: "5 (1)" },
+      { name: "2D Background Design", sessions: 10 },
+      { name: "3D Environment Build", sessions: 10 },
+      { name: "Graphic Design" },
+    ],
   },
   {
     id: "term-3",
     index: 3,
-    name: "Bookreative!",
+    name: "Animation (2D–3D)",
     color: "#7c3aed",
-    startDate: "2027-05-22",
-    endDate: "2027-07-17",
+    startDate: "2027-08-23",
+    endDate: "2027-11-27",
+    weeks: 14,
+    sessions: 42,
+    // Enrollment opens during Term Break 2 promo window (Aug 7 – Aug 22).
     publishedOn: null,
     earlyBirdUntil: null,
-    breakDates: [],
-    sessions: [],
-    note: "Eight Saturdays, 9:00 AM – 12:00 PM. Session dates to be confirmed.",
-  },
-  {
-    id: "term-4",
-    index: 4,
-    name: "Graphic Design",
-    color: "#15803d",
-    startDate: "2027-07-24",
-    endDate: "2027-09-18",
-    publishedOn: null,
-    earlyBirdUntil: null,
-    breakDates: [],
-    sessions: [],
-    note: "Eight Saturdays, 9:00 AM – 12:00 PM. Session dates to be confirmed.",
+    enrollmentFrom: "2027-08-07",
+    enrollmentTo: "2027-08-22",
+    topics: [
+      { name: "Fundamentals", sessions: 5 },
+      { name: "2D Animation (Full + VFX)" },
+      { name: "Japanese Animation" },
+      { name: "3D Animation (Full + VFX)" },
+      { name: "Graphic Design" },
+    ],
   },
 ];
 
-/** Program facts that appear as the four home key facts. */
-export const keyFacts = [
-  "8 Saturdays per term",
-  "9:00 AM – 12:00 PM",
-  "Juniors 8–11 · Teens 12+",
-  "Four terms across 2027",
+/** The calendar phases (pre-term, breaks, year-end). */
+export const phases = [
+  {
+    name: "Pre-Term 1",
+    period: "Dec – Jan 10",
+    activity: "Enrollment & Promo Window",
+    milestone: "Final push for Term 1 sign-ups; early-bird offers",
+  },
+  {
+    name: "Term 1",
+    period: "Jan 11 – Apr 17",
+    activity: "Character Concept Design to 3D",
+    milestone: "14 weeks / 42 sessions",
+  },
+  {
+    name: "Term Break 1",
+    period: "Apr 18 – May 2",
+    activity: "2-Week Break (Promo Window)",
+    milestone: "Showcase Term 1 student outputs; launch Term 2 enrollment campaign",
+  },
+  {
+    name: "Term 2",
+    period: "May 3 – Aug 6",
+    activity: "World Building",
+    milestone: "14 weeks / 42 sessions",
+  },
+  {
+    name: "Term Break 2",
+    period: "Aug 7 – Aug 22",
+    activity: "2-Week Break (Promo Window)",
+    milestone: "Highlight World Building projects; push final enrollment for Term 3",
+  },
+  {
+    name: "Term 3",
+    period: "Aug 23 – Nov 27",
+    activity: "Animation (2D–3D)",
+    milestone: "14 weeks / 42 sessions",
+  },
+  {
+    name: "Year-End",
+    period: "Nov 28 – Dec 31",
+    activity: "Year-End Showcase & Pre-Enrollment",
+    milestone: "Demo reel showcase; bundle promos for next year's cycle",
+  },
 ];
 
 /** Enrollment notice window (Term 1): 2027-01-02 → 2027-01-08. */
@@ -127,21 +199,29 @@ export const enrollmentNoticeWindow = {
   to: "2027-01-08",
 };
 
-export const sessionTime = "9:00 AM – 12:00 PM";
+/** Program facts that appear as the home key facts. */
+export const keyFacts = [
+  `${schedule.days.join(" · ")}`,
+  schedule.timeSlots.map((t) => t.label).join(" / "),
+  schedule.format,
+  "3 terms · 14 weeks · 42 sessions each",
+];
+
+export const sessionTime = schedule.timeSlots.map((t) => t.label).join(" / ");
 
 export const fees = {
   perSession: 650,
   term: 5200,
   earlyBird: 4420, // 15% off — save ₱780
   earlyBirdSave: 780,
-  combo: 9100, // 12.5% off — save ₱1,300 (16 sessions)
+  combo: 9100, // 12.5% off — save ₱1,300
   comboSave: 1300,
-  comboSessions: 16,
-  fullYear: 17000, // save ₱3,800 (32 sessions)
+  comboSessions: 84, // 2 terms × 42 sessions
+  fullYear: 17000, // save ₱3,800
   fullYearSave: 3800,
-  fullYearSessions: 32,
-  sessionsPerTerm: 8,
-  termCount: 4,
+  fullYearSessions: 126, // 3 terms × 42 sessions
+  sessionsPerTerm: 42,
+  termCount: 3,
   siblingDiscountPercent: 10,
   siblingTermPrice: 4680, // 10% off the single-term price
   legacyDiscountPercent: 20,
