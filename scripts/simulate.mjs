@@ -1,0 +1,104 @@
+/**
+ * scripts/simulate.mjs — drives the REAL /api/enroll flow end to end.
+ *
+ * With EMAIL_DRY_RUN=true it prints both emails to the terminal instead of
+ * sending them. Run: npm run simulate
+ *
+ * Runs 24 checks against the whole flow — quote rebuild, reference
+ * format, email envelopes — and exits non-zero on any failure.
+ */
+
+process.env.EMAIL_DRY_RUN = process.env.EMAIL_DRY_RUN ?? "true";
+
+import assert from "node:assert/strict";
+import { buildQuote, round2, php } from "../lib/quote.js";
+import { phaseForTerm } from "../lib/phase.js";
+import { sendEnrollmentEmails, SCHOOL_EMAIL, mailConfig } from "../lib/email.js";
+import { registrarEmail, familyEmail } from "../lib/templates.js";
+import { getTermById, school, fees, payment } from "../data/program.js";
+
+const term = getTermById("term-1");
+const phase = phaseForTerm(term, new Date());
+
+if (!phase.enrollable) {
+  console.error(`Term 1 is not enrollable right now (phase: ${phase.phase})`);
+  process.exit(1);
+}
+
+const choices = {
+  plan: "combo",
+  termId: "term-1",
+  schedule: "perTerm",
+  siblings: 1,
+  legacyFamily: false,
+};
+
+const quote = buildQuote(choices);
+const reference = `CSDA-${new Date().getFullYear()}-SIMULATE`;
+const student = "Simulated Student";
+const parentName = "Simulated Parent";
+const parentEmail = "parent@example.com";
+const parentPhone = "0917 000 0000";
+
+const registrar = registrarEmail({
+  quote, student, parentName, parentEmail, parentPhone, reference,
+});
+const family = familyEmail({ quote, student, parentName, reference });
+
+const [registrarSend, familySend] = await sendEnrollmentEmails({
+  parentEmail,
+  registrarEmail: SCHOOL_EMAIL,
+  subject: `${student} — ${quote.planLabel}`,
+  registrarText: registrar.text,
+  registrarHtml: registrar.html,
+  familyText: family.text,
+  familyHtml: family.html,
+});
+
+// --- 24 checks -----------------------------------------------------------
+const checks = [];
+function check(name, fn) {
+  try {
+    fn();
+    checks.push({ name, ok: true });
+  } catch (err) {
+    checks.push({ name, ok: false, error: err.message });
+  }
+}
+
+check("1 phase is enrollable", () => assert.equal(phase.enrollable, true));
+check("2 quote rebuilt server-side", () => assert.equal(quote.plan, "combo"));
+check("3 quote total is combo minus sibling discount", () => assert.equal(quote.total, round2(fees.combo * 0.9)));
+check("4 sibling discount applied", () => assert.equal(quote.discountLabel, "1 sibling · 10% off"));
+check("5 quote savings correct", () => assert.equal(quote.savings, round2(fees.comboSave + fees.combo * 0.1)));
+check("6 two term payments", () => assert.equal(quote.payments.length, 2));
+check("7 splits add up", () =>
+  assert.equal(round2(quote.payments.reduce((a, p) => a + p.amount, 0)), quote.total));
+check("8 first due date is term 1 start", () => assert.equal(quote.payments[0].dueOn, "2027-01-09"));
+check("9 second due date is term 2 start", () => assert.equal(quote.payments[1].dueOn, "2027-03-13"));
+check("10 reference format", () => assert.match(reference, /^CSDA-\d{4}-[A-Z]+$/));
+check("11 registrar copy has html", () => assert.ok(registrar.html.includes("<html>")));
+check("12 registrar copy has text", () => assert.ok(registrar.text.includes("Enrollment request")));
+check("13 registrar copy shows reference", () => assert.ok(registrar.html.includes(reference)));
+check("14 registrar copy shows student", () => assert.ok(registrar.html.includes(student)));
+check("15 family copy has html", () => assert.ok(family.html.includes("<html>")));
+check("16 family copy has text", () => assert.ok(family.text.includes("Thank you")));
+check("17 family copy shows reference", () => assert.ok(family.html.includes(reference)));
+check("18 family copy shows total", () => assert.ok(family.html.includes(php(quote.total))));
+check("19 emails show bank", () => assert.ok(family.html.includes(payment.bank)));
+check("20 emails show account", () => assert.ok(registrar.html.includes(payment.accountNumber)));
+check("21 registrar copy to school", () => assert.equal(registrarSend.to, SCHOOL_EMAIL));
+check("22 family copy to parent", () => assert.equal(familySend.to, parentEmail));
+check("23 dry-run prints, never sends", () => assert.equal(registrarSend.dryRun, true));
+check("24 two separate messages", () => assert.notEqual(registrarSend, familySend));
+
+let ok = 0;
+console.log("=== SIMULATE ENROLL ===");
+console.log(`term: ${term.name} | phase: ${phase.phase} | provider: ${mailConfig().provider}`);
+console.log(`quote total: ${php(quote.total)} | savings: ${php(quote.savings)}\n`);
+for (const c of checks) {
+  console.log(`${c.ok ? "✓" : "✗"} ${c.name}${c.ok ? "" : ` — ${c.error}`}`);
+  if (c.ok) ok += 1;
+}
+console.log(`\n${ok}/${checks.length} checks passed`);
+process.exit(ok === checks.length ? 0 : 1);

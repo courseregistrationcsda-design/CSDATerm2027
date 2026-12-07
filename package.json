@@ -1,16 +1,22 @@
 {
-  "name": "csda-app",
+  "name": "csda-term2027-app",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "check": "node scripts/check.js",
+    "simulate": "node scripts/simulate.mjs",
+    "samples": "node samples/build.js"
   },
   "dependencies": {
     "next": "16.5.0",
+    "nodemailer": "^7.0.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

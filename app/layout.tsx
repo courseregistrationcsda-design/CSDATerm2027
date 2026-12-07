@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
-  title: "CSDA 2027 Term — Course Registration",
+  title: "CSDA — Creative Digital Arts Program (Bookreative Edition)",
   description:
-    "Client-facing course registration app for the CSDA 2027 term: browse courses, check section schedules, and plan your registration.",
+    "Cordillera School of Digital Arts · Creative Digital Arts Program, Bookreative Edition. Terms, fees and enrollment for the 2027 program in Baguio.",
 };
 
 export default function RootLayout({
@@ -16,10 +14,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col bg-zinc-50 text-zinc-900">
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <SiteFooter />
+      <body className="min-h-full flex flex-col bg-[#f7f5f0] text-zinc-900">
+        {children}
       </body>
     </html>
   );
