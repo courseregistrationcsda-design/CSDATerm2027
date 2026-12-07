@@ -1,0 +1,8 @@
+{
+  "buildCommand": "echo 'CSDA 2027 Term Calendar — static index.html, no build step'",
+  "installCommand": "echo 'static site — no dependencies needed'",
+  "outputDirectory": ".",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
