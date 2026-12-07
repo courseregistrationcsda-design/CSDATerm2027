@@ -3,6 +3,7 @@
   "installCommand": "echo 'static site — no dependencies needed'",
   "outputDirectory": ".",
   "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

@@ -16,6 +16,7 @@ import { phaseForTerm } from "../lib/phase.js";
 import { sendEnrollmentEmails, SCHOOL_EMAIL, mailConfig } from "../lib/email.js";
 import { registrarEmail, familyEmail } from "../lib/templates.js";
 import { getTermById, school, fees, payment } from "../data/program.js";
+import enrollHandler from "../api/enroll.js";
 
 const term = getTermById("term-1");
 const phase = phaseForTerm(term, new Date());
@@ -90,6 +91,45 @@ check("21 registrar copy to school", () => assert.equal(registrarSend.to, SCHOOL
 check("22 family copy to parent", () => assert.equal(familySend.to, parentEmail));
 check("23 dry-run prints, never sends", () => assert.equal(registrarSend.dryRun, true));
 check("24 two separate messages", () => assert.notEqual(registrarSend, familySend));
+
+// --- API handler tests (exercises api/enroll.js directly) ---------------
+const apiBody = {
+  plan: "combo",
+  termId: "term-1",
+  schedule: "perTerm",
+  mode: "f2f",
+  student: "API Test Student",
+  parentName: "API Test Parent",
+  parentEmail: "api-parent@example.com",
+  parentPhone: "0918 111 2222",
+};
+
+const mockReq = (method, bodyObj) => ({
+  method,
+  json: async () => bodyObj,
+});
+
+const apiOk = await enrollHandler(mockReq("POST", apiBody));
+const apiOkJson = await apiOk.json();
+check("25 api ok true", () => assert.equal(apiOkJson.ok, true));
+check("26 api returns reference", () => assert.match(apiOkJson.reference, /^CSDA-2027-/));
+check("27 api reference format", () =>
+  assert.match(apiOkJson.reference, /^CSDA-2027-[A-Z0-9]{9}$/));
+check("28 api emails object present", () => assert.ok(apiOkJson.emails));
+check("29 api familySent flag", () => assert.equal(apiOkJson.emails.familySent, false)); // dry-run
+check("30 api registrarSent flag", () => assert.equal(apiOkJson.emails.registrarSent, false)); // dry-run
+
+// Rejection paths
+const apiBad = await enrollHandler(mockReq("POST", { ...apiBody, student: "" }));
+const apiBadJson = await apiBad.json();
+check("31 api rejects missing student", () => assert.equal(apiBadJson.ok, false));
+check("32 api rejects bad email", async () => {
+  const r = await enrollHandler(mockReq("POST", { ...apiBody, parentEmail: "nope" }));
+  const j = await r.json();
+  assert.equal(j.ok, false);
+});
+const apiMethod = await enrollHandler(mockReq("GET", {}));
+check("33 api rejects non-POST", () => assert.equal(apiMethod.status, 405));
 
 let ok = 0;
 console.log("=== SIMULATE ENROLL ===");
