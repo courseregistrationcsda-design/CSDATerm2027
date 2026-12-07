@@ -1,14 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { fees, payment, policies, terms } from "@/data/program";
 import { php } from "@/lib/quote";
+import { useNow } from "@/components/use-now";
+import { earlyBirdUntilOf } from "@/lib/phase";
+import { CourseFlowCalculator } from "./course-flow-calculator";
 
 /**
  * Fees — the masterclass bundle & discount matrix, individual module rates,
  * the trial option, value-added perks, and policy rules.
  */
-export function FeesScreen() {
+export function FeesScreen({
+  onNavigate,
+}: {
+  onNavigate: (screen: "enroll") => void;
+}) {
+  const now = useNow(60_000);
+  const earlyBirdEnd = useMemo(
+    () => (now ? earlyBirdUntilOf(terms[0]) : null),
+    [now],
+  );
+
   const tiers = [
     {
       id: "single",
@@ -40,7 +53,7 @@ export function FeesScreen() {
       disc: "15% OFF",
       f2f: fees.bundles.earlyBird.f2f,
       online: fees.bundles.earlyBird.online,
-      note: `Save ${php(fees.bundles.earlyBird.save.f2f)} F2F / ${php(fees.bundles.earlyBird.save.online)} Online · ends ${terms[0].earlyBirdUntil}`,
+      note: `Save ${php(fees.bundles.earlyBird.save.f2f)} F2F / ${php(fees.bundles.earlyBird.save.online)} Online · ends ${earlyBirdEnd ?? "—"}`,
     },
     {
       id: "fullYear",
@@ -69,6 +82,11 @@ export function FeesScreen() {
         All prices in PHP. No payments online — a registrar confirms your
         seat first.
       </p>
+
+      {/* Real-time course-flow calculator */}
+      <div className="mt-6">
+        <CourseFlowCalculator onNavigate={onNavigate} />
+      </div>
 
       {/* Base rate */}
       <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5">

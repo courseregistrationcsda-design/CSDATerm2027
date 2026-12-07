@@ -25,7 +25,12 @@ import {
   parseDate,
   addDays,
   toIso,
+  nextTermStart,
+  isEarlyBirdActive,
+  activeEarlyBirdTerm,
+  nextEarlyBirdWindow,
 } from "../lib/phase.js";
+import { campaignAnchors, phases } from "../data/program.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -125,9 +130,13 @@ section("§5 enrollment windows", () => {
   assert.equal(terms[0].publishedOn, "2026-12-01");
   assert.equal(effectivePublishedOn(terms[1]), terms[0].enrollmentFrom);
   assert.equal(effectivePublishedOn(terms[2]), terms[1].enrollmentFrom);
-  // Early bird: pinned for Term 1; 15 days from publication otherwise.
-  assert.equal(terms[0].earlyBirdUntil, "2026-12-15");
-  assert.equal(earlyBirdUntilOf({ publishedOn: "2027-04-18" }), addDays("2027-04-18", 15));
+  // Early bird: derived as 15 days before each term's start date (no
+  // pinned value). Term 1 → 2026-12-27, Term 2 → 2027-04-18, Term 3 → 2027-08-08.
+  assert.equal(terms[0].earlyBirdUntil, null);
+  assert.equal(earlyBirdUntilOf(terms[0]), addDays(terms[0].startDate, -15));
+  assert.equal(earlyBirdUntilOf(terms[0]), "2026-12-27");
+  assert.equal(earlyBirdUntilOf(terms[1]), "2027-04-18");
+  assert.equal(earlyBirdUntilOf(terms[2]), "2027-08-08");
   assert.equal(closingDayOf(terms[0]), "2027-01-10");
 });
 
@@ -332,7 +341,7 @@ section("§13 enrollment clock phases", () => {
   assert.equal(early.enrollable, true);
 
   // After early bird, before window closes → open.
-  const open = phaseForTerm(t1, parseDate("2026-12-20"));
+  const open = phaseForTerm(t1, parseDate("2027-01-01"));
   assert.equal(open.phase, "open");
   assert.equal(open.earlyBird, false);
 
@@ -402,6 +411,56 @@ section("§17 faq content", () => {
   assert.ok(allText.includes("₱27,800"), "FAQ lists the Online base rate");
   assert.ok(allText.includes("₱1,500"), "FAQ lists the test drive price");
   assert.ok(allText.includes("₱601.67"), "FAQ lists the per-session F2F rate");
+});
+
+// §18 — Landing countdown & early-bird CTA helpers
+section("§18 landing countdown & early-bird CTA", () => {
+  const t1 = terms[0];
+  const t2 = terms[1];
+  const t3 = terms[2];
+
+  // nextTermStart returns the soonest future term (by start date).
+  assert.equal(nextTermStart(parseDate("2026-12-01"))?.startDate, t1.startDate);
+  assert.equal(nextTermStart(parseDate("2027-01-11"))?.startDate, t2.startDate);
+  assert.equal(nextTermStart(parseDate("2027-12-01")), null, "no future terms after year end");
+
+  // Early bird is active only during the 15-day window before a start.
+  assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-20")), true);
+  assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-27")), true, "last day of window");
+  assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-28")), false, "after window closes");
+  assert.equal(isEarlyBirdActive(t1, parseDate("2027-01-01")), false);
+
+  // activeEarlyBirdTerm picks the live one.
+  assert.equal(activeEarlyBirdTerm(parseDate("2026-12-20")), t1);
+  assert.equal(activeEarlyBirdTerm(parseDate("2026-11-01")), null, "no active window before T1 enrollment");
+  assert.equal(activeEarlyBirdTerm(parseDate("2026-12-28")), null);
+
+  // nextEarlyBirdWindow points at the upcoming window when none is live.
+  const win = nextEarlyBirdWindow(parseDate("2026-11-01"));
+  assert.equal(win.term.id, t1.id);
+  assert.equal(win.opensOn, t1.enrollmentFrom);
+  assert.equal(win.closesOn, earlyBirdUntilOf(t1));
+});
+
+// §19 — Campaign anchors & calendar phases are finalized
+section("§19 campaign anchors & calendar content", () => {
+  assert.ok(campaignAnchors.length >= 3, "at least three campaign anchors");
+  for (const anchor of campaignAnchors) {
+    assert.ok(anchor.id && anchor.label, "anchor has id and label");
+    assert.ok(anchor.note && anchor.note.length > 10, "anchor has a note");
+    // Finalized wording — no internal campaign-note phrasing remains.
+    assert.ok(!anchor.note.includes("enrollees"), "anchor note is finalized");
+    assert.ok(!anchor.note.includes("Tease"), "no internal tease wording");
+    assert.ok(!anchor.note.includes("campaign"), "no campaign wording in anchors");
+  }
+
+  // Calendar phases: finalized milestones, no promo-push language.
+  assert.ok(phases.length >= 6, "at least six calendar phases");
+  for (const phase of phases) {
+    assert.ok(phase.name && phase.period && phase.activity && phase.milestone);
+    assert.ok(!phase.milestone.includes("push"), "milestone is finalized, not a promo push");
+    assert.ok(!phase.milestone.includes("launch"), "milestone is finalized, not a launch note");
+  }
 });
 
 console.log(`\n${passed} sections passed, ${failed} failed`);

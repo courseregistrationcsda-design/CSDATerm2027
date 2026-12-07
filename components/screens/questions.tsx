@@ -1,13 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { school, faqs, faqCategories, discordUrl } from "@/data/program";
+import type { Screen } from "@/components/app-shell";
+import { getEnrolled, type EnrolledMarker } from "@/lib/enrolled";
 
 /**
- * Questions — absence slip, the seven common questions, and the contact
- * card. Each registrar keeps their own number.
+ * Questions — absence slip (enrolled students only), the common
+ * questions, and the contact card. Each registrar keeps their own
+ * number.
  */
-export function QuestionsScreen() {
+export function QuestionsScreen({
+  onNavigate,
+}: {
+  onNavigate: (screen: Screen) => void;
+}) {
   const [absence, setAbsence] = useState({
     student: "",
     date: "",
@@ -17,6 +24,16 @@ export function QuestionsScreen() {
   });
   const [slipState, setSlipState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [slipError, setSlipError] = useState<string | null>(null);
+  const [enrolled, setEnrolled] = useState<EnrolledMarker | null>(null);
+
+  // Read the enrolled-students marker on mount (localStorage only).
+  useEffect(() => {
+    const marker = getEnrolled();
+    setEnrolled(marker);
+    if (marker) {
+      setAbsence((prev) => (prev.student ? prev : { ...prev, student: marker.student }));
+    }
+  }, []);
 
   async function sendAbsence(e: React.FormEvent) {
     e.preventDefault();
@@ -48,31 +65,34 @@ export function QuestionsScreen() {
         Questions
       </h1>
 
-      {/* Absence slip */}
+      {/* Absence slip — enrolled students only */}
       <section className="mt-6">
         <h2 className="text-lg font-bold text-zinc-900">Absence slip</h2>
-        <p className="mt-1 text-sm text-zinc-600">
-          Tell the school when a student will miss a session. A copy goes to
-          you and to the school inbox.
-        </p>
 
-        <form
-          onSubmit={sendAbsence}
-          className="mt-3 space-y-3 rounded-2xl border border-zinc-200 bg-white p-5"
-        >
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1 block text-sm font-semibold text-zinc-900">
-                Student
-              </span>
-              <input
-                type="text"
-                required
-                value={absence.student}
-                onChange={(e) => setAbsence({ ...absence, student: e.target.value })}
-                className="w-full rounded-lg border border-zinc-300 px-3 py-2.5 text-sm focus:border-zinc-900 focus:outline-none"
-              />
-            </label>
+        {enrolled ? (
+          <>
+            <p className="mt-1 text-sm text-zinc-600">
+              Tell the school when a student will miss a session. A copy goes
+              to you and to the school inbox.
+            </p>
+
+            <form
+              onSubmit={sendAbsence}
+              className="mt-3 space-y-3 rounded-2xl border border-zinc-200 bg-white p-5"
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1 block text-sm font-semibold text-zinc-900">
+                    Student
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={absence.student}
+                    onChange={(e) => setAbsence({ ...absence, student: e.target.value })}
+                    className="w-full rounded-lg border border-zinc-300 px-3 py-2.5 text-sm focus:border-zinc-900 focus:outline-none"
+                  />
+                </label>
             <label className="block">
               <span className="mb-1 block text-sm font-semibold text-zinc-900">
                 Date of absence
@@ -142,7 +162,23 @@ export function QuestionsScreen() {
           >
             {slipState === "sending" ? "Sending…" : "Send absence slip"}
           </button>
-        </form>
+            </form>
+          </>
+        ) : (
+          <div className="mt-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-5">
+            <p className="text-sm text-zinc-700">
+              The absence slip is available to enrolled students only. If
+              you&apos;ve reserved a seat, the form will unlock here.
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigate("enroll")}
+              className="mt-3 rounded-full bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-700"
+            >
+              Enroll to unlock the absence slip
+            </button>
+          </div>
+        )}
       </section>
 
       {/* FAQ */}

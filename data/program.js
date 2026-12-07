@@ -58,22 +58,22 @@ export const schedule = {
   format: "Face-to-Face (F2F) + Online",
 };
 
-/** Campaign anchors that repeat every term. */
+/** Campaign anchors — things to look forward to, shown on the Terms tab. */
 export const campaignAnchors = [
   {
     id: "midterms",
     label: "Week 7 — Midterms",
-    note: "Tease student progress around midterms to attract the next batch of enrollees.",
+    note: "A checkpoint where students show their progress mid-term. A milestone to anticipate.",
   },
   {
     id: "final-projects",
     label: "Week 12 — Final Projects",
-    note: "Showcase final projects to attract the next batch of enrollees.",
+    note: "The culmination of each term — final projects and portfolio pieces are due.",
   },
   {
     id: "promo-gaps",
     label: "Promo Gaps — 2 weeks between terms",
-    note: "Built-in transition windows for open houses, trial classes, and portfolio showcases.",
+    note: "Built-in breaks between terms for open houses, trial classes, and showcases.",
   },
 ];
 
@@ -98,7 +98,7 @@ export const terms = [
     sessions: 42,
     // Pre-Term 1 enrollment & promo window: Dec – Jan 10.
     publishedOn: "2026-12-01",
-    earlyBirdUntil: "2026-12-15",
+    earlyBirdUntil: null,
     enrollmentFrom: "2026-12-01",
     enrollmentTo: "2027-01-10",
     modules: [
@@ -159,7 +159,7 @@ export const phases = [
     name: "Pre-Term 1",
     period: "Dec – Jan 10",
     activity: "Enrollment & Promo Window",
-    milestone: "Final push for Term 1 sign-ups; early-bird offers",
+    milestone: "Term 1 enrollment opens; early-bird promo runs",
   },
   {
     name: "Term 1",
@@ -170,8 +170,8 @@ export const phases = [
   {
     name: "Term Break 1",
     period: "Apr 18 – May 2",
-    activity: "2-Week Break (Promo Window)",
-    milestone: "Showcase Term 1 student outputs; launch Term 2 enrollment campaign",
+    activity: "2-Week Break",
+    milestone: "Term 2 enrollment opens",
   },
   {
     name: "Term 2",
@@ -182,8 +182,8 @@ export const phases = [
   {
     name: "Term Break 2",
     period: "Aug 7 – Aug 22",
-    activity: "2-Week Break (Promo Window)",
-    milestone: "Highlight Worldbuilding projects; push final enrollment for Term 3",
+    activity: "2-Week Break",
+    milestone: "Term 3 enrollment opens",
   },
   {
     name: "Term 3",
@@ -194,8 +194,8 @@ export const phases = [
   {
     name: "Year-End",
     period: "Nov 28 – Dec 31",
-    activity: "Year-End Showcase & Pre-Enrollment",
-    milestone: "Demo reel showcase; bundle promos for next year's cycle",
+    activity: "Year-End Showcase",
+    milestone: "Demo reel showcase; next-year enrollment opens",
   },
 ];
 
@@ -442,7 +442,7 @@ export const faqs = [
   {
     category: "Tuition, Test Drive & Discounts",
     q: "What discounts and bundles are available right now?",
-    a: "• 15% OFF Early Bird Term 1 (Deadline: December 15, 2026): ₱21,480 F2F (₱23,630 Online) — Save up to ₱4,170.\n• 18% OFF Full-Year 3-Term Pipeline: ₱62,160 F2F (₱68,390 Online) for all 126 sessions across Terms 1–3 — Save up to ₱15,010.\n• 12.5% OFF 2-Term Combo: ₱44,220 F2F (₱48,650 Online) for any 2 terms (84 sessions) — Save up to ₱6,950.\n• 10% OFF Barkada / Sibling Bundle: ₱22,740 F2F (₱25,020 Online) per head when 2 or more friends or siblings enroll together.\n• 20% OFF CSDA Legacy Bundle: Exclusive to past CSDA workshoppers, alumni, and immediate family (₱20,220 F2F / ₱22,240 Online for 1 term; ₱60,650 F2F / ₱66,720 Online for the Full Year).\n• (Note: Promotional discounts are non-stackable—one promo tier applies per enrollee.)",
+    a: "• 15% OFF Early Bird Term 1 (Deadline: December 27, 2026): ₱21,480 F2F (₱23,630 Online) — Save up to ₱4,170.\n• 18% OFF Full-Year 3-Term Pipeline: ₱62,160 F2F (₱68,390 Online) for all 126 sessions across Terms 1–3 — Save up to ₱15,010.\n• 12.5% OFF 2-Term Combo: ₱44,220 F2F (₱48,650 Online) for any 2 terms (84 sessions) — Save up to ₱6,950.\n• 10% OFF Barkada / Sibling Bundle: ₱22,740 F2F (₱25,020 Online) per head when 2 or more friends or siblings enroll together.\n• 20% OFF CSDA Legacy Bundle: Exclusive to past CSDA workshoppers, alumni, and immediate family (₱20,220 F2F / ₱22,240 Online for 1 term; ₱60,650 F2F / ₱66,720 Online for the Full Year).\n• (Note: Promotional discounts are non-stackable—one promo tier applies per enrollee.)",
   },
   {
     category: "Enrollment, Payment & Refund Policies",
