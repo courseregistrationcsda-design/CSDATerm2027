@@ -45,7 +45,7 @@ export function FeesScreen() {
                 <span className="font-semibold">{php(fees.combo)}</span> for two
                 terms — save <span className="font-semibold">{php(fees.comboSave)}</span>.
               </li>
-              <li>{fees.comboSessions} sessions in total.</li>
+              <li>{fees.comboSessions} sessions in total (2 × 42).</li>
             </ul>
           }
         />
@@ -56,10 +56,10 @@ export function FeesScreen() {
             <ul className="space-y-1.5 text-sm text-zinc-700">
               <li>
                 <span className="font-semibold">{php(fees.fullYear)}</span> for
-                all four terms — save{" "}
+                all three terms — save{" "}
                 <span className="font-semibold">{php(fees.fullYearSave)}</span>.
               </li>
-              <li>{fees.fullYearSessions} sessions in total.</li>
+              <li>{fees.fullYearSessions} sessions in total (3 × 42).</li>
             </ul>
           }
         />

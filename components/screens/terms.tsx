@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { terms, sessionTime } from "@/data/program";
+import { terms, schedule, campaignAnchors } from "@/data/program";
 import { useNow } from "@/components/use-now";
-import { phaseForTerm, phaseSummary, countdownParts } from "@/lib/phase";
+import { phaseForTerm, phaseSummary, countdownParts, weekStartDate } from "@/lib/phase";
 
 /**
- * Terms — the four terms in poster order, each its own colour. Tapping a
- * poster pushes a term screen with all eight sessions.
+ * Terms — the three terms in poster order, each its own colour. Tapping a
+ * poster pushes a term screen with the topic breakdown and campaign anchors.
  */
 export function TermsScreen() {
   const [openTermId, setOpenTermId] = useState<string | null>(null);
@@ -23,7 +23,8 @@ export function TermsScreen() {
         The 2027 terms
       </h1>
       <p className="mt-1 text-sm text-zinc-600">
-        Four terms · eight Saturdays each · {sessionTime}
+        Three 14-week terms · 42 sessions each ·{" "}
+        {schedule.days.join(", ")} · {schedule.format.toLowerCase()}
       </p>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -35,6 +36,22 @@ export function TermsScreen() {
           />
         ))}
       </div>
+
+      {/* Campaign anchors */}
+      <section className="mt-8">
+        <h2 className="text-lg font-bold text-zinc-900">Campaign anchors</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          {campaignAnchors.map((anchor) => (
+            <div
+              key={anchor.id}
+              className="rounded-2xl border border-zinc-200 bg-white p-4"
+            >
+              <p className="text-sm font-semibold text-zinc-900">{anchor.label}</p>
+              <p className="mt-1 text-xs text-zinc-600">{anchor.note}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
@@ -74,9 +91,7 @@ function TermPoster({
         {term.startDate} – {term.endDate}
       </p>
       <p className="mt-3 text-xs text-zinc-500">
-        {term.sessions.length > 0
-          ? `${term.sessions.length} Saturdays · ${sessionTime}`
-          : "8 Saturdays · session dates TBC"}
+        {term.weeks} weeks · {term.sessions} sessions
       </p>
     </button>
   );
@@ -102,7 +117,8 @@ function TermDetail({
     () => countdownParts(term.startDate, now ?? new Date(0)),
     [term, now],
   );
-  const hasSessions = term.sessions.length > 0;
+  const week7 = weekStartDate(term, 7);
+  const week12 = weekStartDate(term, 12);
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 md:pt-10">
@@ -123,7 +139,7 @@ function TermDetail({
         </p>
         <h1 className="mt-1 text-2xl font-bold md:text-3xl">{term.name}</h1>
         <p className="mt-2 text-sm text-white/80">
-          {term.startDate} – {term.endDate} · {sessionTime}
+          {term.startDate} – {term.endDate} · {term.weeks} weeks · {term.sessions} sessions
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-xs">
           <span className="rounded-full bg-white/20 px-3 py-1 font-medium">
@@ -137,41 +153,105 @@ function TermDetail({
         </div>
       </div>
 
-      {term.note && (
-        <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
-          {term.note}
-        </p>
+      {/* Schedule */}
+      <section className="mt-6">
+        <h2 className="text-lg font-bold text-zinc-900">Class schedule</h2>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+          {schedule.days.map((day) => (
+            <span
+              key={day}
+              className="rounded-full bg-zinc-900 px-3 py-1 font-semibold text-white"
+            >
+              {day}
+            </span>
+          ))}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2 text-sm text-zinc-700">
+          {schedule.timeSlots.map((slot) => (
+            <span
+              key={slot.label}
+              className={`rounded-full border px-3 py-1 ${
+                slot.mode === "Online"
+                  ? "border-sky-300 bg-sky-50 text-sky-800"
+                  : "border-zinc-300"
+              }`}
+            >
+              {slot.label}{" "}
+              <span className="text-xs text-zinc-500">{slot.mode}</span>
+            </span>
+          ))}
+        </div>
+      </section>
+
+      {/* Culminating output (Term 3) */}
+      {term.culminatingOutput && (
+        <section className="mt-6">
+          <h2 className="text-lg font-bold text-zinc-900">Culminating output</h2>
+          <div className="mt-3 rounded-xl border border-purple-200 bg-purple-50 p-4">
+            <p className="text-sm font-semibold text-purple-900">
+              {term.culminatingOutput}
+            </p>
+            <p className="mt-1 text-xs text-purple-700">
+              Term 3 students finish with a finished original animated short.
+            </p>
+          </div>
+        </section>
       )}
 
-      <h2 className="mt-6 text-lg font-bold text-zinc-900">Sessions</h2>
-      <div className="mt-3 space-y-2">
-        {hasSessions ? (
-          term.sessions.map((session, i) => (
-            <div
-              key={session.date}
-              className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white p-4"
+      {/* Module breakdown */}
+      <section className="mt-6">
+        <h2 className="text-lg font-bold text-zinc-900">Modules</h2>
+        <ul className="mt-3 space-y-2">
+          {term.modules.map((module) => (
+            <li
+              key={module.name}
+              className="rounded-xl border border-zinc-200 bg-white p-4"
             >
-              <div className="flex items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-white">
-                  {i + 1}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium text-zinc-900">
+                  {module.name}
                 </span>
-                <div>
-                  <p className="text-sm font-semibold text-zinc-900">{session.date}</p>
-                  <p className="text-xs text-zinc-500">
-                    {session.topic === "TBC" ? "Topic to be confirmed" : session.topic}
-                  </p>
-                </div>
+                <span className="shrink-0 text-xs font-semibold text-zinc-500">
+                  {module.sessions} sessions
+                </span>
               </div>
-              <span className="text-xs text-zinc-500">{sessionTime.split(" – ")[0]}</span>
-            </div>
-          ))
-        ) : (
-          <div className="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-4 text-sm text-zinc-500">
-            Eight Saturdays · {sessionTime}. Individual session dates are to be
-            confirmed and will appear here once supplied.
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                <span
+                  className={`rounded-full px-2 py-0.5 font-medium ${
+                    module.mode === "Online"
+                      ? "bg-sky-100 text-sky-800"
+                      : "bg-zinc-100 text-zinc-600"
+                  }`}
+                >
+                  {module.mode === "Online" ? "Online" : "Face-to-Face"}
+                </span>
+                <span className="text-zinc-500">MWF {module.slot}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Campaign anchors for this term */}
+      <section className="mt-6">
+        <h2 className="text-lg font-bold text-zinc-900">Term milestones</h2>
+        <div className="mt-3 space-y-2">
+          <div className="rounded-xl border border-zinc-200 bg-white p-4">
+            <p className="text-sm font-semibold text-zinc-900">Week 7 — Midterms</p>
+            <p className="mt-1 text-xs text-zinc-600">
+              Around {week7}. Tease student progress to attract the next
+              batch of enrollees.
+            </p>
           </div>
-        )}
-      </div>
+          <div className="rounded-xl border border-zinc-200 bg-white p-4">
+            <p className="text-sm font-semibold text-zinc-900">Week 12 — Final Projects</p>
+            <p className="mt-1 text-xs text-zinc-600">
+              Around {week12}. Showcase final projects to attract the next
+              batch of enrollees.
+            </p>
+          </div>
+        </div>
+      </section>
 
       {poolOpen && (
         <p className="mt-6 text-sm text-zinc-600">
