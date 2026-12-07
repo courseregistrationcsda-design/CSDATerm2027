@@ -52,6 +52,7 @@
   }
   .tabbar .inner{max-width:560px;margin:0 auto;display:flex;gap:2px;padding:0 8px;align-items:stretch}
   @media(min-width:880px){ .tabbar .inner{max-width:960px} }
+  .tabbar .tabs{display:flex;flex:1;min-width:0;gap:2px}
   .tabbar .tbtns{display:flex;gap:6px;align-items:center;padding-top:6px}
   .tabbar button.tab{
     flex:1;padding:13px 8px;font-size:13px;font-weight:600;color:var(--ink5);
@@ -246,7 +247,7 @@
 </style>
 </head>
 <body>
-<div class="tabbar"><div class="inner" id="tabbar"><div class="tbtns" id="tbtns"></div></div></div>
+<div class="tabbar"><div class="inner"><div class="tabs" id="tabbar"></div><div class="tbtns" id="tbtns"></div></div></div>
 <main class="wrap" id="app"></main>
 <div class="footer">
   <p>Cordillera School of Digital Arts · CSDA 2027 Term Classes</p>
