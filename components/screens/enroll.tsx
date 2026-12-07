@@ -3,18 +3,19 @@
 import { useMemo, useState } from "react";
 import type { Screen } from "@/components/app-shell";
 import { useNow } from "@/components/use-now";
-import { buildQuote, PLANS, SCHEDULES, php } from "@/lib/quote";
+import { buildQuote, PLANS, MODES, SCHEDULES, php } from "@/lib/quote";
 import { phaseForTerm } from "@/lib/phase";
-import { terms, school } from "@/data/program";
+import { terms, school, fees } from "@/data/program";
 
 const STEPS = ["Student", "Plan", "Payment", "Parent & review"] as const;
 
 interface FormState {
   termId: string;
   plan: string;
+  mode: string;
   schedule: string;
-  siblings: number;
-  legacyFamily: boolean;
+  moduleIds: number[];
+  legacyScope: string;
   student: string;
   parentName: string;
   parentEmail: string;
@@ -24,9 +25,10 @@ interface FormState {
 const initialState: FormState = {
   termId: terms[0].id,
   plan: "earlyBird",
+  mode: "f2f",
   schedule: "full",
-  siblings: 0,
-  legacyFamily: false,
+  moduleIds: [],
+  legacyScope: "term",
   student: "",
   parentName: "",
   parentEmail: "",
@@ -58,8 +60,9 @@ export function EnrollScreen({
         plan: form.plan,
         termId: form.termId,
         schedule: form.schedule,
-        siblings: form.siblings,
-        legacyFamily: form.legacyFamily,
+        mode: form.mode,
+        moduleIds: form.moduleIds,
+        legacyScope: form.legacyScope,
       }),
     [form],
   );
@@ -73,6 +76,18 @@ export function EnrollScreen({
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function toggleModule(idx: number) {
+    setForm((prev) => {
+      const has = prev.moduleIds.includes(idx);
+      return {
+        ...prev,
+        moduleIds: has
+          ? prev.moduleIds.filter((i) => i !== idx)
+          : [...prev.moduleIds, idx].sort((a, b) => a - b),
+      };
+    });
   }
 
   const stepValid = [
@@ -151,20 +166,17 @@ export function EnrollScreen({
       )}
 
       <div className="mt-6">
-        {step === 0 && (
-          <StepStudent form={form} update={update} />
-        )}
+        {step === 0 && <StepStudent form={form} update={update} />}
         {step === 1 && (
           <StepPlan
             form={form}
             update={update}
+            toggleModule={toggleModule}
             phase={phase}
             onNavigate={onNavigate}
           />
         )}
-        {step === 2 && (
-          <StepPayment form={form} update={update} quote={quote} />
-        )}
+        {step === 2 && <StepPayment form={form} update={update} quote={quote} />}
         {step === 3 && <StepReview form={form} quote={quote} term={term} />}
       </div>
 
@@ -214,7 +226,7 @@ export function EnrollScreen({
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
           <div>
             <p className="text-xs text-zinc-500">
-              {quote.planLabel} · {quote.sessions} sessions
+              {quote.planLabel} · {quote.modeLabel} · {quote.sessions} sessions
             </p>
             <p className="text-lg font-bold text-zinc-900">{php(quote.total)}</p>
           </div>
@@ -283,11 +295,13 @@ function StepStudent({
 function StepPlan({
   form,
   update,
+  toggleModule,
   phase,
   onNavigate,
 }: {
   form: FormState;
   update: <K extends keyof FormState>(key: K, value: FormState[K]) => void;
+  toggleModule: (idx: number) => void;
   phase: ReturnType<typeof phaseForTerm>;
   onNavigate: (screen: Screen) => void;
 }) {
@@ -312,6 +326,30 @@ function StepPlan({
         </div>
       </Field>
 
+      {/* Delivery mode */}
+      <Field label="Delivery mode">
+        <div className="flex flex-wrap gap-2">
+          {MODES.map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => update("mode", mode.id)}
+              className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+                form.mode === mode.id
+                  ? "border-zinc-900 bg-zinc-900 text-white"
+                  : "border-zinc-300 text-zinc-600 hover:bg-zinc-100"
+              }`}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-zinc-500">
+          Online / after-office carries a +10% markup over the Face-to-Face base rate.
+        </p>
+      </Field>
+
+      {/* Plan */}
       <div>
         <p className="mb-2 text-sm font-semibold text-zinc-900">Plan</p>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -334,10 +372,6 @@ function StepPlan({
               >
                 <p className="text-sm font-semibold text-zinc-900">{plan.label}</p>
                 <p className="text-xs text-zinc-500">{plan.subtitle}</p>
-                <p className="mt-1 text-sm font-bold text-zinc-900">
-                  {php(plan.base)}
-                  {plan.adminFee ? ` + ${php(plan.adminFee)} admin` : ""}
-                </p>
               </button>
             );
           })}
@@ -353,6 +387,71 @@ function StepPlan({
         )}
       </div>
 
+      {/* Module picker (when modules plan) */}
+      {form.plan === "modules" && (
+        <div className="rounded-2xl border border-zinc-200 bg-white p-4">
+          <p className="mb-2 text-sm font-semibold text-zinc-900">Select modules</p>
+          <p className="mb-3 text-xs text-zinc-500">
+            Pick 2 or more to trigger the 10% module promo.
+          </p>
+          <div className="space-y-2">
+            {fees.modules.map((m) => {
+              const selected = form.moduleIds.includes(m.index);
+              return (
+                <button
+                  key={m.index}
+                  type="button"
+                  onClick={() => toggleModule(m.index)}
+                  className={`flex w-full items-center justify-between rounded-lg border p-3 text-left text-sm transition-colors ${
+                    selected
+                      ? "border-zinc-900 bg-zinc-50"
+                      : "border-zinc-200 hover:border-zinc-400"
+                  }`}
+                >
+                  <span className="font-medium text-zinc-900">{m.label}</span>
+                  <span className="text-xs text-zinc-500">
+                    {m.sessions} sessions · {php(form.mode === "online" ? m.online : m.f2f)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Legacy scope (when legacy plan) */}
+      {form.plan === "legacy" && (
+        <Field label="Legacy scope">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => update("legacyScope", "term")}
+              className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+                form.legacyScope === "term"
+                  ? "border-zinc-900 bg-zinc-900 text-white"
+                  : "border-zinc-300 text-zinc-600 hover:bg-zinc-100"
+              }`}
+            >
+              1 Term ({php(fees.bundles.legacyTerm.f2f)})
+            </button>
+            <button
+              type="button"
+              onClick={() => update("legacyScope", "fullYear")}
+              className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+                form.legacyScope === "fullYear"
+                  ? "border-zinc-900 bg-zinc-900 text-white"
+                  : "border-zinc-300 text-zinc-600 hover:bg-zinc-100"
+              }`}
+            >
+              Full Year ({php(fees.bundles.legacyFullYear.f2f)})
+            </button>
+          </div>
+          <p className="mt-1 text-xs text-zinc-500">
+            For past CSDA workshoppers, alumni, or immediate family.
+          </p>
+        </Field>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Payment schedule">
           <select
@@ -367,36 +466,11 @@ function StepPlan({
             ))}
           </select>
         </Field>
-        <Field label="Siblings (10% off each)">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => update("siblings", Math.max(0, form.siblings - 1))}
-              className="h-9 w-9 rounded-full border border-zinc-300 font-bold text-zinc-700 hover:bg-zinc-100"
-            >
-              –
-            </button>
-            <span className="text-lg font-bold tabular-nums">{form.siblings}</span>
-            <button
-              type="button"
-              onClick={() => update("siblings", Math.min(5, form.siblings + 1))}
-              className="h-9 w-9 rounded-full border border-zinc-300 font-bold text-zinc-700 hover:bg-zinc-100"
-            >
-              +
-            </button>
-          </div>
-        </Field>
       </div>
 
-      <label className="flex items-center gap-2 text-sm text-zinc-700">
-        <input
-          type="checkbox"
-          checked={form.legacyFamily}
-          onChange={(e) => update("legacyFamily", e.target.checked)}
-          className="h-4 w-4"
-        />
-        Legacy family (20% off)
-      </label>
+      <p className="rounded-lg bg-zinc-50 p-3 text-xs text-zinc-600">
+        Discounts are non-stackable — only one promotional tier applies per enrollee.
+      </p>
     </div>
   );
 }
@@ -483,6 +557,7 @@ function StepReview({
           <Row label="Student" value={form.student} />
           <Row label="Term" value={`Term — ${term.name}`} />
           <Row label="Plan" value={quote.planLabel} />
+          <Row label="Delivery" value={quote.modeLabel} />
           <Row label="Sessions" value={String(quote.sessions)} />
           <Row label="Parent" value={form.parentName} />
           <Row label="Email" value={form.parentEmail} />
@@ -494,13 +569,13 @@ function StepReview({
       <div className="rounded-2xl border border-zinc-200 bg-white p-5">
         <h3 className="font-semibold text-zinc-900">Amount</h3>
         <dl className="mt-3 space-y-2 text-sm">
-          <Row label="Plan" value={php(quote.planTotal)} />
-          {quote.discountAmount > 0 && (
-            <Row label="Discount" value={`– ${php(quote.discountAmount)}`} />
-          )}
-          {quote.adminFee > 0 && (
-            <Row label="Admin fee" value={php(quote.adminFee)} />
-          )}
+          {quote.lines.map((line, i) => (
+            <Row
+              key={i}
+              label={line.label}
+              value={line.amount < 0 ? `– ${php(-line.amount)}` : php(line.amount)}
+            />
+          ))}
           <div className="mt-2 flex items-center justify-between border-t border-zinc-100 pt-2">
             <dt className="font-bold text-zinc-900">Total</dt>
             <dd className="text-lg font-bold text-zinc-900">{php(quote.total)}</dd>
