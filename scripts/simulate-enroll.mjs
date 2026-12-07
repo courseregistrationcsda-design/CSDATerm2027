@@ -23,10 +23,10 @@ const PERSONAS = [
   { name: "Kenji Tan",           parent: "Mai Tan",         email: "mai.tan@example.com",       phone: "09171000003", plan: "combo",     mode: "online", schedule: "full",    term: "term-1", interest: "anime / 3D — 2-Term Combo online" },
   { name: "Rhoda Paluyan",       parent: "Dan Paluyan",     email: "dan.paluyan@example.com",   phone: "09171000004", plan: "modules",   mode: "f2f",    schedule: "full",    term: "term-1", interest: "working pro — pick 2 modules (10% promo)", modules: [1, 2] },
   { name: "Don Reyes",           parent: "Mila Reyes",      email: "mila.reyes@example.com",    phone: "09171000005", plan: "legacy",    mode: "f2f",    schedule: "full",    term: "term-1", legacyScope: "fullYear", interest: "CSDA alumni — Legacy Full-Year" },
-  { name: "Sara Villanueva",     parent: "Carmen Villanueva", email: "carmen.villanueva@example.com", phone: "09171000006", plan: "earlyBird", mode: "online", schedule: "perTerm", term: "term-1", interest: "HS senior — Early Bird, pay per term" },
+  { name: "Sara Villanueva",     parent: "Carmen Villanueva", email: "carmen.villanueva@example.com", phone: "09171000006", plan: "earlyBird", mode: "online", schedule: "installments", term: "term-1", interest: "HS senior — Early Bird, pay in 3 times" },
   { name: "Marco Santos",        parent: "Luis Santos",     email: "luis.santos@example.com",   phone: "09171000007", plan: "testDrive", mode: "online", schedule: "full",    term: "term-1", interest: "try-before-buy — Test Drive" },
   { name: "Lia Tandapoy",        parent: "Gina Tandapoy",    email: "gina.tandapoy@example.com",  phone: "09171000008", plan: "barkada",   mode: "f2f",    schedule: "full",    term: "term-1", interest: "barkada / sibling bundle" },
-  { name: "Elena Dulay",         parent: "Pong Dulay",      email: "pong.dulay@example.com",    phone: "09171000009", plan: "single",    mode: "f2f",    schedule: "perTerm", term: "term-2", interest: "parent on budget — Term 2, pay per term" },
+  { name: "Elena Dulay",         parent: "Pong Dulay",      email: "pong.dulay@example.com",    phone: "09171000009", plan: "single",    mode: "f2f",    schedule: "half", term: "term-2", interest: "parent on budget — Term 2, pay half" },
   { name: "Ben Castillo",        parent: "Tina Castillo",   email: "tina.castillo@example.com",  phone: "09171000100", plan: "single",    mode: "online", schedule: "full",    term: "term-3", interest: "parent enrolling child — Term 3 online" },
 ];
 
@@ -74,7 +74,7 @@ function helpers(doc, win) {
   };
   const findBtn = (text) => footBtns().find((b) => b.textContent === text);
   const continueBtn = () => footBtns().find((b) => b.textContent === "Continue");
-  const submitBtn = () => footBtns().find((b) => /Submit|Sending/.test(b.textContent));
+  const submitBtn = () => footBtns().find((b) => /Submit|Sending|Add to pool/.test(b.textContent));
   const setInput = (id, value) => {
     const el = doc.getElementById(id);
     el.value = value;

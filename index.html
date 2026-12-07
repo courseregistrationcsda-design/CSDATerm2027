@@ -411,7 +411,29 @@ const PLANS=[
   {id:"testDrive",label:"Test Drive",subtitle:"Week 1 · 3 online sessions",termsCovered:0,sessions:3,discount:0}
 ];
 const MODES=[{id:"f2f",label:"Face-to-Face (F2F)"},{id:"online",label:"Online / After-Office (+10%)"}];
-const SCHEDULES=[{id:"full",label:"Pay in full"},{id:"perTerm",label:"Per term"}];
+const SCHEDULES=[{id:"full",label:"Pay in full"},{id:"half",label:"Pay half — 50% now, 50% at term start"},{id:"installments",label:"Pay in 3 times"}];
+const PAYMENT_SCHEMES={full:"Pay in full",half:"Pay half — 50% now, 50% at term start",installments:"Pay in 3 times"};
+// Midpoint date between two ISO dates (calendar-based).
+const midpointDate=(startIso,endIso)=>{ const s=parseDate(startIso),e=parseDate(endIso); const days=Math.round((e-s)/86400000); return addDays(startIso,Math.floor(days/2)); };
+// Build an accurate payment schedule for a total, anchored to the term's
+// calendar dates. full = 1 payment (due at term start); half = 2 payments
+// (50% at enrollment, 50% at term start); installments = 3 equal payments
+// (at enrollment, term start, term midpoint). Amounts are rounded to ₱10 and
+// the final installment absorbs the rounding so the sum equals the total.
+function paymentSchedule(planTotal,schedule,term){
+  const total=round10(planTotal);
+  const tStart=term?term.startDate:null;
+  const tMid=term&&term.startDate&&term.endDate?midpointDate(term.startDate,term.endDate):null;
+  if(schedule==="half"){
+    const first=round10(total/2);
+    return [{label:"Enrollment (50%)",amount:first,dueOn:"at enrollment"},{label:"Term start (50%)",amount:round10(total-first),dueOn:tStart}];
+  }
+  if(schedule==="installments"){
+    const each=round10(total/3);
+    return [{label:"1st installment",amount:each,dueOn:"at enrollment"},{label:"2nd installment",amount:each,dueOn:tStart},{label:"3rd installment",amount:round10(total-2*each),dueOn:tMid}];
+  }
+  return [{label:"Full payment",amount:total,dueOn:tStart}];
+}
 const getPlan = id => PLANS.find(p=>p.id===id);
 const baseRate = mode => mode==="online"?FEES.termOnline:FEES.termF2F;
 function regularBase(plan,mode,legacyScope){
@@ -443,23 +465,7 @@ function buildQuote({plan,mode="f2f",termId,schedule,moduleIds=[],legacyScope="t
     termsCovered=plan==="legacy"?(legacyScope==="fullYear"?3:1):planDef.termsCovered;
   }
   const adminFee=plan==="testDrive"?FEES.testDriveAdminFee:0;
-  const coveredTerms=[];
-  if(termsCovered>0){
-    const ids=TERMS.map(t=>t.id);
-    const start=term?ids.indexOf(term.id):0;
-    for(let i=0;i<termsCovered;i++){ coveredTerms.push(TERMS[Math.min(start+i,ids.length-1)]); }
-  }
-  let payments;
-  if(schedule==="perTerm"&&coveredTerms.length>1){
-    const share=round10(planTotal/coveredTerms.length);
-    payments=coveredTerms.map((t,i)=>{
-      const last=i===coveredTerms.length-1;
-      return {label:coveredTerms.length>1?`Term ${i+1} (${t.name})`:t.name,
-        amount:last?round10(planTotal-share*(coveredTerms.length-1)):share, dueOn:t.startDate};
-    });
-  } else {
-    payments=[{label:"Full payment",amount:round10(planTotal),dueOn:null}];
-  }
+  const payments=paymentSchedule(planTotal,schedule,term);
   const lines=[];
   if(plan==="testDrive"){
     lines.push({label:`Test drive — ${FEES.testDriveSessions} sessions`,amount:FEES.testDriveAttended});
@@ -1112,15 +1118,17 @@ function renderEnroll(app){
 
   if(!phase.enrollable){
     const d=el("div"); d.className="card"; d.style.marginBottom="16px";
-    d.innerHTML=`<p class="muted" style="font-size:14px;margin:0">Enrollment is not open for ${term.name} yet. It opens on ${phase.publishedOn}. You can still submit below to join the pool.</p>`;
+    d.innerHTML=phase.poolOpen
+      ? `<p class="muted" style="font-size:14px;margin:0"><b>Add to pool —</b> ${term.name} opens for enrollment on ${phase.publishedOn}. Join the pool now to reserve your interest. No payment is due yet, and you'll automatically receive alerts for future updates and promos as the term approaches.</p>`
+      : `<p class="muted" style="font-size:14px;margin:0">Enrollment is not open for ${term.name} yet. It opens on ${phase.publishedOn}. You can still submit below to join the pool.</p>`;
     app.appendChild(d);
   }
 
   const stepBox=el("div");
   if(enroll.step===0) renderEnrollStudent(stepBox);
   else if(enroll.step===1) renderEnrollPlan(stepBox,term,phase);
-  else if(enroll.step===2) renderEnrollPayment(stepBox);
-  else if(enroll.step===3) renderEnrollReview(stepBox,term);
+  else if(enroll.step===2) renderEnrollPayment(stepBox,term,phase);
+  else if(enroll.step===3) renderEnrollReview(stepBox,term,phase);
   app.appendChild(stepBox);
 
   // Errors
@@ -1141,7 +1149,7 @@ function renderEnroll(app){
   } else {
     const sub=el("button"); sub.className="btn btn-dark";
     const valid=enroll.parentName.trim().length>1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enroll.parentEmail);
-    sub.textContent=enroll.submitting?"Sending…":"Submit enrollment"; sub.disabled=!valid||enroll.submitting;
+    sub.textContent=enroll.submitting?"Sending…":(phase.poolOpen?"Add to pool":"Submit enrollment"); sub.disabled=!valid||enroll.submitting;
     sub.onclick=()=>{ const v=enroll.parentName.trim().length>1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enroll.parentEmail); if(v) submitEnroll(); };
     foot.appendChild(sub);
   }
@@ -1160,7 +1168,7 @@ function refreshEnrollFoot(){
     const cont=btns.find(b=>b.textContent==="Continue");
     if(cont){ const valid=enroll.step===0?enroll.student.trim().length>1:true; cont.disabled=!valid; }
   } else {
-    const sub=btns.find(b=>/Submit|Sending/.test(b.textContent));
+    const sub=btns.find(b=>/Submit|Sending|Add to pool/.test(b.textContent));
     if(sub){ const valid=enroll.parentName.trim().length>1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enroll.parentEmail); sub.disabled=!valid||enroll.submitting; }
   }
 }
@@ -1221,7 +1229,7 @@ function renderEnrollPlan(box,term,phase){
     box.appendChild(F("Legacy scope", `<div class="opts"><button type="button" class="opt ${enroll.legacyScope==="term"?"active":""}" data-els="term">1 Term (${php(FEES.bundles.legacyTerm.f2f)})</button><button type="button" class="opt ${enroll.legacyScope==="fullYear"?"active":""}" data-els="fullYear">Full Year (${php(FEES.bundles.legacyFullYear.f2f)})</button></div><p class="xtiny muted" style="margin:8px 0 0">For past CSDA workshoppers, alumni, or immediate family.</p>`));
   }
   // Schedule
-  box.appendChild(F("Payment schedule", `<select id="e-sched"><option value="full" ${enroll.schedule==="full"?"selected":""}>Pay in full</option><option value="perTerm" ${enroll.schedule==="perTerm"?"selected":""}>Per term</option></select>`));
+  box.appendChild(F("Payment schedule", `<select id="e-sched">${SCHEDULES.map(s=>`<option value="${s.id}" ${enroll.schedule===s.id?"selected":""}>${s.label}</option>`).join("")}</select>`));
   const pn=el("p"); pn.className="xtiny muted"; pn.style.marginTop="10px"; pn.textContent="Discounts are non-stackable — only one promotional tier applies per enrollee."; box.appendChild(pn);
 
   // wire
@@ -1232,12 +1240,26 @@ function renderEnrollPlan(box,term,phase){
   box.querySelector("#e-sched").onchange=e=>{ enroll.schedule=e.target.value; render(); };
 }
 
-function renderEnrollPayment(box){
+function renderEnrollPayment(box,term,phase){
   box.className="card";
   let q; try{ q=buildQuote({plan:enroll.plan,mode:enroll.mode,termId:enroll.termId,schedule:enroll.schedule,moduleIds:enroll.moduleIds,legacyScope:enroll.legacyScope}); }catch(e){ q=null; }
+  // Value-added feature: free facility use during off-class hours.
+  const va=el("div"); va.className="card"; va.style.cssText="background:var(--surface);margin-bottom:14px;border:1px solid #16a34a44";
+  va.innerHTML=`<p style="font-weight:700;font-size:13px;margin:0;color:#16a34a">✓ Value-added — free facility use</p>
+    <p class="xtiny" style="margin:6px 0 0;color:var(--ink6)">As an enrollee you get <b>free use of the studio facility during off-class hours</b> — workstation and pen-display practice time at the Upper Bonifacio Studio Lab outside class blocks, valued at ₱80/hr. No extra fee, no hidden cost.</p>`;
+  box.appendChild(va);
+  // Pool mode: no payment due yet, show prospective schedule.
+  const poolMode=phase&&phase.poolOpen;
+  if(poolMode){
+    const pool=el("div"); pool.className="amber"; pool.style.marginTop="0";
+    pool.innerHTML=`<p style="font-weight:700;margin:0">Pool enrollment — no payment due yet</p>
+      <p class="xtiny" style="margin:6px 0 0">${term?term.name:""} opens for enrollment on ${phase.publishedOn}. The schedule below is your prospective plan; nothing is charged until the registrar confirms your seat when enrollment opens.</p>`;
+    box.appendChild(pool);
+  }
   if(q){
-    const d=el("div"); d.className="card"; d.style.cssText="background:var(--surface)";
-    d.innerHTML=`<p style="font-weight:700;font-size:14px;margin:0">Payment schedule</p><div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">`;
+    const d=el("div"); d.className="card"; d.style.cssText="background:var(--surface);"+(poolMode?"opacity:.7":"");
+    const title=poolMode?"Prospective payment schedule":"Payment schedule";
+    d.innerHTML=`<p style="font-weight:700;font-size:14px;margin:0">${title}</p><div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">`;
     q.payments.forEach(p=>{ const r=el("div"); r.style.cssText="display:flex;justify-content:space-between;background:var(--paper);border-radius:10px;padding:10px 12px;font-size:13px";
       r.innerHTML=`<span class="muted">${p.label}${p.dueOn?` · due ${p.dueOn}`:""}</span><b>${php(p.amount)}</b>`; d.appendChild(r); });
     d.innerHTML+=`</div>`;
@@ -1248,17 +1270,21 @@ function renderEnrollPayment(box){
     <ol style="margin:6px 0 0;padding-left:18px;font-size:13px">${PAYMENT.order.map(s=>`<li>${s}</li>`).join("")}</ol>
     <p class="xtiny" style="margin:8px 0 0">Bank: ${PAYMENT.bank} · ${PAYMENT.accountName} · acct <span style="font-family:ui-monospace,monospace">${PAYMENT.accountNumber}</span></p>`;
   box.appendChild(amber);
-  box.appendChild(F("Payment schedule", `<select id="e-sched2"><option value="full" ${enroll.schedule==="full"?"selected":""}>Pay in full</option><option value="perTerm" ${enroll.schedule==="perTerm"?"selected":""}>Per term</option></select>`));
+  box.appendChild(F("Payment schedule", `<select id="e-sched2">${SCHEDULES.map(s=>`<option value="${s.id}" ${enroll.schedule===s.id?"selected":""}>${s.label}</option>`).join("")}</select>`));
   box.querySelector("#e-sched2").onchange=e=>{ enroll.schedule=e.target.value; render(); };
 }
 
-function renderEnrollReview(box,term){
+function renderEnrollReview(box,term,phase){
   box.className="card";
   let q; try{ q=buildQuote({plan:enroll.plan,mode:enroll.mode,termId:enroll.termId,schedule:enroll.schedule,moduleIds:enroll.moduleIds,legacyScope:enroll.legacyScope}); }catch(e){ q=null; }
-  box.innerHTML=`<p style="font-weight:700;font-size:14px;margin:0">Review your enrollment</p>`;
+  const poolMode=phase&&phase.poolOpen;
+  box.innerHTML=`<p style="font-weight:700;font-size:14px;margin:0">${poolMode?"Review your pool request":"Review your enrollment"}</p>`;
   const dl=el("div"); dl.style.cssText="margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:14px";
   const row=(l,v)=>`<div style="display:flex;justify-content:space-between;gap:12px"><span class="muted">${l}</span><span style="font-weight:600;text-align:right">${v}</span></div>`;
-  dl.innerHTML=row("Student",esc(enroll.student))+row("Term",`Term — ${term.name}`)+row("Plan",q?q.planLabel:"")+row("Delivery",q?q.modeLabel:"")+row("Sessions",q?q.sessions:"")+row("Parent",esc(enroll.parentName))+row("Email",esc(enroll.parentEmail))+(enroll.parentPhone?row("Phone",esc(enroll.parentPhone)):"")+(q&&q.discountLabel?row("Discount",q.discountLabel):"");
+  let rr=row("Student",esc(enroll.student))+row("Term",`Term — ${term.name}`);
+  if(poolMode) rr+=row("Status","Pool / waitlist");
+  rr+=row("Plan",q?q.planLabel:"")+row("Delivery",q?q.modeLabel:"")+row("Sessions",q?q.sessions:"")+row("Payment",PAYMENT_SCHEMES[enroll.schedule]||"")+row("Parent",esc(enroll.parentName))+row("Email",esc(enroll.parentEmail))+(enroll.parentPhone?row("Phone",esc(enroll.parentPhone)):"")+(q&&q.discountLabel?row("Discount",q.discountLabel):"");
+  dl.innerHTML=rr;
   box.appendChild(dl);
   const amt=el("div"); amt.className="card"; amt.style.cssText="margin-top:14px;background:var(--surface)";
   amt.innerHTML=`<p style="font-weight:700;font-size:14px;margin:0">Amount</p>`;
@@ -1266,8 +1292,20 @@ function renderEnrollReview(box,term){
   if(q) q.lines.forEach(l=>{ a2.innerHTML+=`<div style="display:flex;justify-content:space-between"><span class="muted">${l.label}</span><b>${l.amount<0?"– "+php(-l.amount):php(l.amount)}</b></div>`; });
   if(q){ a2.innerHTML+=`<div style="display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:6px;padding-top:6px"><b>Total</b><b style="font-size:18px">${php(q.total)}</b></div>`; }
   amt.appendChild(a2); box.appendChild(amt);
+  if(q&&q.payments.length){
+    const ps=el("div"); ps.className="card"; ps.style.cssText="margin-top:14px;background:var(--surface)";
+    ps.innerHTML=`<p style="font-weight:700;font-size:14px;margin:0">Payment schedule</p><div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:13px">`;
+    q.payments.forEach(p=>{ ps.innerHTML+=`<div style="display:flex;justify-content:space-between"><span class="muted">${p.label}${p.dueOn?" · due "+p.dueOn:""}</span><b>${php(p.amount)}</b></div>`; });
+    ps.innerHTML+=`</div>`;
+    box.appendChild(ps);
+  }
+  const va=el("div"); va.className="card"; va.style.cssText="margin-top:14px;background:var(--surface);border:1px solid #16a34a44";
+  va.innerHTML=`<p style="font-weight:700;font-size:13px;margin:0;color:#16a34a">✓ Value-added — free facility use during off-class hours</p><p class="xtiny" style="margin:6px 0 0;color:var(--ink6)">Workstation and pen-display practice time at the Upper Bonifacio Studio Lab outside class blocks, valued at ₱80/hr — yours free as an enrollee.</p>`;
+  box.appendChild(va);
   const note=el("p"); note.className="xtiny muted"; note.style.marginTop="12px";
-  note.textContent="By submitting, you agree to the enrollment terms. A registrar will call you to confirm the seat before any payment. Your confirmation email goes to "+SCHOOL.enrollmentInbox+".";
+  note.textContent=poolMode
+    ?"By adding to the pool, you agree to be contacted when enrollment opens. You'll automatically receive alerts for future updates and promos. A registrar will email you when your seat can be confirmed."
+    :"By submitting, you agree to the enrollment terms. A registrar will call you to confirm the seat before any payment. Your confirmation email goes to "+SCHOOL.enrollmentInbox+".";
   box.appendChild(note);
 }
 

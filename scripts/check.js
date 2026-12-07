@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 import { terms, fees, school, payment, schedule, enrollmentNoticeWindow, faqs, faqCategories } from "../data/program.js";
-import { buildQuote, PLANS, round10, MODES } from "../lib/quote.js";
+import { buildQuote, PLANS, round10, MODES, SCHEDULES, midpointDate } from "../lib/quote.js";
 import {
   phaseForTerm,
   earlyBirdUntilOf,
@@ -236,24 +236,39 @@ section("§9 quote — early bird", () => {
   assert.equal(q.discountLabel, "15% off");
 });
 
-// §10 — Quote engine: combo & full-year schedules
-section("§10 quote — combo & full-year", () => {
+// §10 — Quote engine: payment schemes anchored to the term calendar
+section("§10 quote — payment schemes", () => {
   const combo = buildQuote({ plan: "combo", termId: "term-1", schedule: "full" });
   assert.equal(combo.total, fees.bundles.combo.f2f);
   assert.equal(combo.sessions, 84);
+  assert.equal(combo.payments.length, 1, "full = one payment");
+  assert.equal(combo.payments[0].dueOn, "2027-01-11", "full due at term start");
 
-  const comboSplit = buildQuote({ plan: "combo", termId: "term-1", schedule: "perTerm" });
-  assert.equal(comboSplit.payments.length, 2, "two term payments");
-  const sum = comboSplit.payments.reduce((a, p) => a + p.amount, 0);
-  assert.equal(round10(sum), comboSplit.total, "payment splits add up to the total");
-  assert.equal(comboSplit.payments[0].dueOn, "2027-01-11");
-  assert.equal(comboSplit.payments[1].dueOn, "2027-05-03");
+  // half — 2 payments: enrollment + term start
+  const comboHalf = buildQuote({ plan: "combo", termId: "term-1", schedule: "half" });
+  assert.equal(comboHalf.payments.length, 2, "half = two payments");
+  assert.equal(comboHalf.payments[0].dueOn, "at enrollment");
+  assert.equal(comboHalf.payments[1].dueOn, "2027-01-11");
+  const halfSum = comboHalf.payments.reduce((a, p) => a + p.amount, 0);
+  assert.equal(round10(halfSum), comboHalf.total, "half splits add up");
 
-  const fullYear = buildQuote({ plan: "fullYear", termId: "term-1", schedule: "perTerm" });
-  assert.equal(fullYear.payments.length, 3, "three term payments");
-  const sum3 = fullYear.payments.reduce((a, p) => a + p.amount, 0);
-  assert.equal(round10(sum3), fullYear.total, "full-year splits add up");
-  assert.equal(fullYear.payments[2].dueOn, "2027-08-23");
+  // installments — 3 payments: enrollment, term start, term midpoint
+  const comboInst = buildQuote({ plan: "combo", termId: "term-1", schedule: "installments" });
+  assert.equal(comboInst.payments.length, 3, "installments = three payments");
+  assert.equal(comboInst.payments[0].dueOn, "at enrollment");
+  assert.equal(comboInst.payments[1].dueOn, "2027-01-11");
+  assert.equal(
+    comboInst.payments[2].dueOn,
+    midpointDate("2027-01-11", "2027-04-17"),
+    "third due at term midpoint",
+  );
+  const instSum = comboInst.payments.reduce((a, p) => a + p.amount, 0);
+  assert.equal(round10(instSum), comboInst.total, "installments add up");
+
+  // All schedule ids are offered in the wizard.
+  assert.ok(SCHEDULES.some((s) => s.id === "full"));
+  assert.ok(SCHEDULES.some((s) => s.id === "half"));
+  assert.ok(SCHEDULES.some((s) => s.id === "installments"));
 
   // Online combo uses the Online base.
   const comboOnline = buildQuote({
@@ -283,11 +298,11 @@ section("§11 quote — barkada & legacy tiers", () => {
   const legacyFull = buildQuote({
     plan: "legacy",
     termId: "term-1",
-    schedule: "perTerm",
+    schedule: "full",
     legacyScope: "fullYear",
   });
   assert.equal(legacyFull.total, fees.bundles.legacyFullYear.f2f);
-  assert.equal(legacyFull.payments.length, 3, "legacy full-year splits into 3");
+  assert.equal(legacyFull.payments.length, 1, "legacy full-year full = one payment");
 });
 
 // §12 — Quote engine: individual modules & test drive
