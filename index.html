@@ -261,8 +261,22 @@
   .back-btn{display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:700;color:var(--ink);padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);cursor:pointer;transition:transform .15s ease,box-shadow .15s,border-color .15s}
   .back-btn:hover{transform:translateY(-2px);border-color:var(--brand);box-shadow:0 6px 16px var(--shadow)}
 
-  /* Milestones — 2 boxes side by side */
-  .milestones-row{display:flex;flex-direction:row;gap:10px;flex-wrap:wrap}
+  /* Term calendar — compact timeline with modules + milestones combined */
+  .cal-track{position:relative;display:flex;height:54px;border-radius:12px;overflow:hidden;margin-top:14px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .cal-seg{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:6px;min-width:0;gap:2px}
+  .cal-seg:not(:last-child){box-shadow:inset -2px 0 0 rgba(255,255,255,.5)}
+  .cal-idx{font:800 12px ui-monospace,Menlo,monospace;letter-spacing:.04em}
+  .cal-sess{font-size:10px;font-weight:700;opacity:.9}
+  .cal-ms{position:relative;height:0}
+  .cal-ms-dot{position:absolute;top:-12px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;white-space:nowrap}
+  .cal-ms-dot span{font-size:10px;font-weight:800;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:1px 7px;box-shadow:0 2px 6px var(--shadow)}
+  .cal-ms-dot b{font-size:10px;font-weight:700;color:var(--ink6);margin-top:3px;font-style:normal}
+  .cal-ms-dot::before{content:"";position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:2px;height:16px;background:var(--accent)}
+  .cal-cards{display:grid;grid-template-columns:1fr;gap:10px;margin-top:22px}
+  @media(min-width:600px){ .cal-cards{grid-template-columns:1fr 1fr} }
+  @media(min-width:900px){ .cal-cards{grid-template-columns:repeat(4,1fr)} }
+  .cal-card{padding:14px}
+  .cal-card-name{font-size:14px;font-weight:700;margin:8px 0 0;line-height:1.25}
 
   /* Pool announcement — sits just above the pinned footer */
   .pool-footer{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
@@ -890,31 +904,111 @@ function getPools(){ try{ return JSON.parse(localStorage.getItem(POOL_KEY))||[];
 function poolCard(termLabel, prefix){
   const c=el("div"); c.className="card";
   c.style.cssText="margin-top:14px;background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1px solid #bfdbfe";
-  c.innerHTML=`<p style="font-weight:800;font-size:15px;color:#1e3a8a;margin:0">Join the pool — automatic updates</p>
+  c.innerHTML=`<p style="font-weight:800;font-size:15px;color:#1e3a8a;margin:0">Join the pool - automatic updates</p>
     <p class="muted" style="font-size:13px;margin:6px 0 0">Drop your email and we'll notify you the moment ${termLabel} enrollment opens, plus any new term, class, or promo.</p>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <input type="email" id="${prefix}-email" placeholder="your email" style="flex:1;min-width:200px;padding:11px 12px;border:1px solid #bfdbfe;border-radius:12px;background:var(--paper);color:var(--ink)" />
       <button class="btn btn-dark" id="${prefix}-btn">Join pool</button>
     </div>
     <div id="${prefix}-msg"></div>`;
-  c.querySelector("#"+prefix+"-btn").onclick=()=>joinPool(c, termLabel, prefix);
+  c.querySelector("#"+prefix+"-btn").onclick=()=>joinPool(c, termLabel, prefix, "pool");
   return c;
 }
-async function joinPool(card, termLabel, prefix){
+/* Two-option pool card: Join the pool OR Reserve seat. Both send automatic
+   email updates (including 1 month before classes start) via /api/pool. */
+function poolCardTwo(termLabel, prefix){
+  const c=el("div"); c.className="card";
+  c.style.cssText="margin-top:14px;background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1px solid #bfdbfe";
+  c.innerHTML=`<p style="font-weight:800;font-size:15px;color:#1e3a8a;margin:0">Join ${termLabel}</p>
+    <p class="muted" style="font-size:13px;margin:6px 0 0">Pick how you'd like to stay in the loop. We'll email automatic updates - including 1 month before classes start.</p>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <input type="email" id="${prefix}-email" placeholder="your email" style="flex:1;min-width:200px;padding:11px 12px;border:1px solid #bfdbfe;border-radius:12px;background:var(--paper);color:var(--ink)" />
+      <button class="btn btn-dark" id="${prefix}-join">Join the pool</button>
+      <button class="btn" id="${prefix}-reserve">Reserve seat</button>
+    </div>
+    <div id="${prefix}-msg"></div>`;
+  c.querySelector("#"+prefix+"-join").onclick=()=>joinPool(c, termLabel, prefix, "pool");
+  c.querySelector("#"+prefix+"-reserve").onclick=()=>joinPool(c, termLabel, prefix, "reserve");
+  return c;
+}
+async function joinPool(card, termLabel, prefix, opt="pool"){
   const email=card.querySelector("#"+prefix+"-email").value.trim();
   const msg=card.querySelector("#"+prefix+"-msg");
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ msg.innerHTML=`<p class="err">Please enter a valid email.</p>`; return; }
-  const btn=card.querySelector("#"+prefix+"-btn");
-  btn.disabled=true; btn.textContent="Joining…";
+  const btnId = opt==="reserve" ? prefix+"-reserve" : prefix+"-join";
+  const btn=card.querySelector("#"+btnId) || card.querySelector("#"+prefix+"-btn");
+  btn.disabled=true; btn.textContent = opt==="reserve"?"Reserving…":"Joining…";
   let pools=getPools();
   if(!pools.includes(email)) pools.push(email);
   try{ localStorage.setItem(POOL_KEY, JSON.stringify(pools)); }catch(e){}
   let serverOk=false;
-  try{ const r=await fetch("/api/pool",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,term:termLabel})}); if(r.ok) serverOk=true; }catch(e){}
-  btn.disabled=false; btn.textContent="Joined ✓";
-  msg.innerHTML=`<p class="ok">You're on the list for ${termLabel}! We'll email you automatic updates whenever enrollment opens or a new promo launches.</p>`;
-  if(!serverOk){ msg.innerHTML+=`<p class="xtiny muted" style="margin-top:4px">(Saved on this device — on the live app this goes straight to our system.)</p>`; }
+  try{ const r=await fetch("/api/pool",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,term:termLabel,reserve:opt==="reserve"})}); if(r.ok) serverOk=true; }catch(e){}
+  btn.disabled=false; btn.textContent = opt==="reserve"?"Seat reserved ✓":"Joined ✓";
+  msg.innerHTML = opt==="reserve"
+    ? `<p class="ok">Seat reserved for ${termLabel}! We'll email you automatic updates, including 1 month before classes start.</p>`
+    : `<p class="ok">You're on the list for ${termLabel}! We'll email you automatic updates whenever enrollment opens or a new promo launches.</p>`;
+  if(!serverOk){ msg.innerHTML+=`<p class="xtiny muted" style="margin-top:4px">(Saved on this device - on the live app this goes straight to our system.)</p>`; }
   card.querySelector("#"+prefix+"-email").value="";
+}
+
+/* Term calendar — modules and milestones combined into one compact timeline.
+   Replaces the separate Modules list + Milestones section. */
+function renderTermCalendar(app,t){
+  const mods=moduleSchedule(t);
+  const sdIso=termSessionIso(t);
+  const midIso=sdIso[20];      // 21st session ~ Week 7 midterms
+  const finIso=sdIso[35];      // 36th session ~ Week 12 finals
+  const total=t.sessions;
+  const midPct=(21/total*100), finPct=(36/total*100);
+  const sec=el("section"); sec.className="section";
+  sec.innerHTML=`<h2>Term calendar</h2>
+    <p class="xtiny muted" style="margin:4px 0 0">Modules and milestones on one timeline. Dates are shifted for holidays.</p>`;
+
+  // Proportional track — each segment sized by its session count
+  const track=el("div"); track.className="cal-track";
+  mods.forEach((m,i)=>{
+    const seg=el("div"); seg.className="cal-seg";
+    seg.style.cssText=`flex-grow:${m.sessions};background:${t.color}`;
+    seg.innerHTML=`<span class="cal-idx">M${i+1}</span><span class="cal-sess">${m.sessions} sess</span>`;
+    track.appendChild(seg);
+  });
+  sec.appendChild(track);
+
+  // Milestone markers overlaid at their chronological positions
+  const msLayer=el("div"); msLayer.className="cal-ms";
+  msLayer.innerHTML=`
+    <div class="cal-ms-dot" style="left:${midPct}%"><span>Week 7 · Midterms</span><b>${fmtDate(midIso)}</b></div>
+    <div class="cal-ms-dot" style="left:${finPct}%"><span>Week 12 · Finals</span><b>${fmtDate(finIso)}</b></div>`;
+  sec.appendChild(msLayer);
+
+  // Compact module detail cards (date range shown without the word "Final")
+  const grid=el("div"); grid.className="cal-cards";
+  mods.forEach((m,i)=>{
+    const card=el("div"); card.className="card cal-card";
+    const modeCls=m.mode==="Online"?"sky":"";
+    card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <span style="font:700 11px ui-monospace,monospace;color:var(--ink5);letter-spacing:.06em">MODULE ${i+1}</span>
+        <span class="mtag ${modeCls}">${m.mode==="Online"?"Online":"Face-to-Face"}</span></div>
+      <p class="cal-card-name">${m.name}</p>
+      <div class="mtags">
+        <span class="mtag">MWF ${m.slot}</span>
+        <span class="mtag">${m.sessions} sessions</span>
+        <span class="mtag days">${fmtDate(m.firstIso)} – ${fmtDate(m.finalIso)} · ${m.days.join(" · ")}</span>
+      </div>`;
+    grid.appendChild(card);
+  });
+  sec.appendChild(grid);
+  app.appendChild(sec);
+}
+
+/* Two-option pool section for non-active terms: Join the pool + Reserve seat. */
+function poolSectionTwo(term, prefix){
+  const app=document.getElementById("app");
+  const sec=el("section"); sec.className="section";
+  sec.innerHTML=`<h2>Join ${term.name}</h2>
+    <p class="muted" style="margin:4px 0 0;font-size:14px">Enrollment isn't open yet. Pick how you'd like to stay in the loop - we'll email automatic updates, including 1 month before classes start.</p>`;
+  sec.appendChild(poolCardTwo(term.name, prefix));
+  app.appendChild(sec);
 }
 
 function renderTerms(app){
@@ -944,7 +1038,7 @@ function renderTerms(app){
   const poolSec=el("div"); poolSec.className="section pool-footer";
   poolSec.innerHTML=`<p class="xtiny" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--ink5);margin:0">Not ready yet?</p>
     <p class="muted" style="font-size:13px;margin:6px 0 0">Get automatic updates — join the pool and we'll email you the moment a new term, class, or promo opens.</p>`;
-  poolSec.appendChild(poolCard("all upcoming terms","pool-all"));
+  poolSec.appendChild(poolCardTwo("all upcoming terms","pool-all"));
   app.appendChild(poolSec);
 }
 
@@ -998,53 +1092,18 @@ function renderTermDetail(app,t){
   }
 
   // Modules — each with its final (holiday-adjusted) date and class days
-  const mods=moduleSchedule(t);
-  const mod=el("section"); mod.className="section"; mod.innerHTML=`<h2>Modules</h2>
-    <p class="xtiny muted" style="margin:4px 0 0">Dates below are shifted for holidays (no class on national holidays).</p>`;
-  const ul=el("ul"); ul.className="modules"; ul.style.marginTop="12px";
-  mods.forEach(m=>{
-    const li=el("li");
-    li.innerHTML=`<div class="mname">${m.name}</div>
-      <div class="mtags">
-        <span class="mtag ${m.mode==="Online"?"sky":""}">${m.mode==="Online"?"Online":"Face-to-Face"}</span>
-        <span class="mtag">MWF ${m.slot}</span>
-        <span class="mtag">${m.sessions} sessions</span>
-        <span class="mtag days">Final: ${fmtDate(m.finalIso)} · Days: ${m.days.join(" · ")}</span>
-      </div>`;
-    ul.appendChild(li);
-  });
-  mod.appendChild(ul);
-  app.appendChild(mod);
+  // Term calendar — modules + milestones combined into one timeline
+  renderTermCalendar(app, t);
 
-  // Milestones — 2 compact boxes, side by side, on the adjusted session calendar
-  const sdIso=termSessionIso(t);
-  const midIso=sdIso[20];     // 21st session ~ end of Week 7
-  const finIso=sdIso[35];     // 36th session ~ Week 12
-  const ms=el("section"); ms.className="section"; ms.innerHTML=`<h2>Term milestones</h2>`;
-  const msp=el("div"); msp.className="milestones-row"; msp.style.marginTop="12px";
-  msp.innerHTML=`<div class="card" style="padding:14px;flex:1;min-width:140px">
-      <p style="font-size:14px;font-weight:600">Week 7 — Midterms</p>
-      <p class="xtiny muted" style="margin:6px 0 0">${fmtDate(midIso)} · a mid-term checkpoint where students show their progress.</p>
-    </div>
-    <div class="card" style="padding:14px;flex:1;min-width:140px">
-      <p style="font-size:14px;font-weight:600">Week 12 — Final Projects</p>
-      <p class="xtiny muted" style="margin:6px 0 0">${fmtDate(finIso)} · the culmination — final projects and portfolio pieces are due.</p>
-    </div>`;
-  ms.appendChild(msp);
-  app.appendChild(ms);
-
-  // Pool signup — show for terms that aren't open for enrollment yet
+  // Fees, plans & promos are shown only when the term is actively taking
+  // enrollments. For non-active terms (Term 2/3 not yet open), show the
+  // 2-option pool (join pool / reserve seat) for automatic email updates.
   const ph=phaseForTerm(t,now);
-  if(!ph.enrollable){
-    const ps=el("section"); ps.className="section";
-    ps.innerHTML=`<h2>Join this term's pool</h2>
-      <p class="muted" style="margin:4px 0 0;font-size:14px">Enrollment for ${t.name} isn't open yet. Drop your email and we'll notify you the moment it opens — plus any new class or promo.</p>`;
-    ps.appendChild(poolCard(t.name,"pool-term-"+t.id));
-    app.appendChild(ps);
+  if(ph.enrollable){
+    renderTermFees(app, t);
+  } else {
+    poolSectionTwo(t, "pool-term-"+t.id);
   }
-
-  // Fees & promos embedded directly in this term's window
-  renderTermFees(app, t);
 }
 
 function tierRows(){

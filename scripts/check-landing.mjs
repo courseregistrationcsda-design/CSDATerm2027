@@ -161,9 +161,15 @@ await sleep(140);
 ok("term detail: fees & promos embedded (calculator present)", !!doc.querySelector("#app .calc"));
 ok("term detail: value-added perk placed at TOP of page (.perk-top)", !!doc.querySelector("#app .perk-top"));
 ok("term detail: perk text present (encourages enrollment)", /Free Off-Peak Studio Lab Access/.test(doc.querySelector("#app").textContent));
-ok("term detail: module final dates + days shown (holiday-adjusted)", /Final:/.test(doc.querySelector("#app").textContent) && /Days:/.test(doc.querySelector("#app").textContent));
+ok("term detail: module dates + days shown in calendar (no 'Final' word)", (() => {
+  const t = doc.querySelector("#app").textContent;
+  return !/Final:/.test(t) && /Term calendar/.test(t) && /Mon · Wed · Fri/.test(t);
+})());
 ok("term detail: modules show holiday note", /shifted for holidays/i.test(doc.querySelector("#app").textContent));
-ok("term detail: milestones are 2 side-by-side boxes (.milestones-row)", (() => { const r = doc.querySelector(".milestones-row"); return r && r.querySelectorAll(".card").length === 2; })());
+ok("term detail: calendar combines modules + milestones (4 module cards, 2 milestone dots)", (() => {
+  return doc.querySelectorAll(".cal-card").length === 4 && doc.querySelectorAll(".cal-ms-dot").length === 2;
+})());
+ok("term detail: no separate milestones section (milestones-row removed)", !doc.querySelector(".milestones-row"));
 ok("term detail: technical fees details collapsed by default (no open tier table)", !/Masterclass Bundle/.test(doc.querySelector("#app .acc.open")?.textContent || ""));
 ok("term detail: back button renamed to 'Back to term selection' with arrow", /← Back to term selection/.test(doc.querySelector(".back-btn")?.textContent || ""));
 ok("term detail: back button is larger/prominent (.back-btn, 16px)", /\.back-btn\{[^}]*font-size:16px/.test(HTML));
@@ -209,6 +215,20 @@ ok("terms: pool announcement just above the pinned footer", (() => {
 })());
 ok("terms: pool footer asks for automatic updates", /automatic updates/i.test(doc.querySelector(".pool-footer")?.textContent || ""));
 ok("terms: no old pipe-step markup", doc.querySelectorAll(".pipe-step").length === 0);
+
+// ======================= NON-ACTIVE TERM (Term 2) — fees hidden, 2-option pool =======================
+doc.querySelectorAll(".term-poster")[1].click(); // Term 2 (not yet open for enrollment)
+await sleep(140);
+ok("term2: non-active term hides course flow / fees (no .calc)", !doc.querySelector("#app .calc"));
+ok("term2: non-active term hides plan/discount/module-rate/test-drive/policies", (() => {
+  const t = doc.querySelector("#app").textContent;
+  return !/Masterclass Bundle|Individual Module Rates|Build your course flow|Policy rules/.test(t);
+})());
+ok("term2: retains term calendar (modules + milestones)", doc.querySelectorAll("#app .cal-card").length === 4 && doc.querySelectorAll("#app .cal-ms-dot").length === 2);
+ok("term2: 2-option pool shown (Join the pool + Reserve seat)", (() => {
+  const btns = Array.from(doc.querySelectorAll("#app button")).map((b) => b.textContent);
+  return btns.some((b) => /Join the pool/.test(b)) && btns.some((b) => /Reserve seat/.test(b));
+})());
 
 // ======================= SUBTLE HOVER ON EVERY INTERACTIVE ELEMENT =======================
 ok("hover: global subtle hover transition defined for interactive elements", /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn)\b[^}]*transition:transform .15s/.test(HTML) && /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn):hover\{[^}]*translateY\(-2px\)/.test(HTML));
