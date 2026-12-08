@@ -175,6 +175,27 @@ ok("taskJ faq: FAQ items are thin-divider details.faq-q (not boxed cards)", doc.
 ok("taskJ faq: no .contact-card boxes in the contact section", doc.querySelectorAll("#app .faq-block .contact-card").length === 0);
 const _ct = doc.querySelector("#app .faq-block").textContent;
 ok("taskJ faq: contact details retained (inbox, registrars, phone, socials)", /horizonenrollments\.csda@gmail\.com/.test(_ct) && /Noelle Quitos/.test(_ct) && /Jofel Valencia/.test(_ct) && /0956 5977 279/.test(_ct) && /Discord/.test(_ct));
+
+// Legal & Privacy — official terms/policies surfaced in the app.
+ok("legal: 'Legal & Privacy' link present in the contact section", !!doc.querySelector("#app .faq-block #legal-open-link"));
+doc.querySelector("#app .faq-block #legal-open-link")?.click();
+await sleep(120);
+ok("legal: clicking opens the Legal & Privacy modal (.legal-pop)", !!doc.querySelector(".legal-pop"));
+const _legalCard = doc.querySelector(".legal-pop .legal-card");
+ok("legal: modal lists all 5 documents as tabs", (() => {
+  const tabs = doc.querySelectorAll(".legal-pop .legal-tab");
+  const labels = Array.from(tabs).map((t) => t.textContent.trim());
+  return labels.length === 5 && labels.some((l) => /Terms of Service/.test(l)) && labels.some((l) => /Privacy Policy/.test(l)) && labels.some((l) => /Acceptable Use/.test(l)) && labels.some((l) => /Cookie Policy/.test(l)) && labels.some((l) => /Disclaimer/.test(l));
+})());
+ok("legal: modal shows Terms of Service content by default", /Terms of Service/.test(doc.querySelector(".legal-pop .legal-body")?.textContent || "") && /User Agreement/.test(doc.querySelector(".legal-pop .legal-body")?.textContent || ""));
+// switch to Privacy tab
+const _privTab = Array.from(doc.querySelectorAll(".legal-pop .legal-tab")).find((t) => /Privacy Policy/.test(t.textContent));
+_privTab?.click();
+await sleep(60);
+ok("legal: Privacy tab shows Privacy Policy content", /Privacy Policy/.test(doc.querySelector(".legal-pop .legal-body")?.textContent || "") && /Data Privacy Act/.test(doc.querySelector(".legal-pop .legal-body")?.textContent || ""));
+doc.querySelector(".legal-pop .pop-x")?.click();
+await sleep(80);
+ok("legal: close button removes the modal", !doc.querySelector(".legal-pop"));
 ok("chrome: home icon shows on a non-landing screen", doc.querySelector("#home-btn")?.classList.contains("show"));
 ok("terms: 3 term posters present", doc.querySelectorAll(".term-poster").length === 3);
 ok("terms: heading text removed (no 'The 2027 terms')", !/The 2027 terms/.test(doc.querySelector("#app").textContent));

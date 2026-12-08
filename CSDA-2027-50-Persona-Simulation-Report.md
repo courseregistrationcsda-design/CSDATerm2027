@@ -2,7 +2,8 @@
 
 **Generated:** 2026-12-07
 **Engine:** `lib/quote.js` — the same fee engine the live page and the `/api/enroll` serverless function use. Every price, savings figure and payment split below is the real output of `buildQuote()`, not a hand estimate.
-**Live app:** https://csda-term2027.vercel.app (commit `b9eeb0b`, deploy `dpl_BjEY7kBKfDkNc4SJvAiJmx8D25Be`)
+**Live app:** https://csda-term2027.vercel.app (commit `cf81156`, deploy `dpl_H49SUDF7RLorMjYMbhnpsmFbLds8`)
+**Round 3 (this run):** re-ran after the Warm Clay & Ink palette, course-workflow dropdowns, Reserve-seat form + `/api/pool` notifications, Individual-modules popup, and very-small-screen centering. Result unchanged: **50/50 priced, 0 errors** (fee engine untouched). Machine artifact `scripts/persona-results.json` regenerated.
 
 ---
 
@@ -213,9 +214,47 @@ The remaining recommendations (§6 #1, #2, #5, #7, #8, #9) were already satisfie
 
 **New in this round (layout, per the Domestika-inspired brief):** CTA + countdown left-aligned with the title; terms heading text removed; "All terms" back button enlarged and renamed to **"← Back to term selection"**; term boxes enlarged for emphasis; pool announcement placed just above the pinned footer; subtle hover lift on every interactive element; Domestika-style light, airy vertical rhythm throughout the terms/term-detail pages.
 
-## 8. Appendix — data sources
+## 8. Round 3 — pool notifications, audit & fresh UI/UX recommendations (2026-12-07)
+
+The 50-persona engine was re-run (`node scripts/simulate-personas.mjs`): **50/50 priced, 0 errors**. The fee engine is unchanged, so every price/savings figure in §3 holds. Plan mix across the 50 personas: **Full-Year 8, Individual Modules 9, Early Bird 7, 2-Term Combo 7, Single Term 6, Legacy 6, Test Drive 4, Barkada 3**; delivery mode **F2F 35 / Online 15**.
+
+### 8.1 Pool-notification simulation (automatic updates & alerts)
+
+The Reserve-seat / Join-the-pool flow and the automatic broadcast were simulated against the real `/api/pool` handler (`scripts/_pool_notify_test.mjs`, **26/26 checks passed**). Findings:
+
+- **Reservation → confirmation email**: every "Reserve seat" / "Join the pool" sign-up emails the client a confirmation that explicitly states they are on the notification list and will be **automatically emailed when a new update or promo is activated, when an Early Bird offer opens, and the moment the next term opens for enrollments**. A registrar copy is sent in parallel. ✅
+- **Broadcast → all participants**: the `action:"notify"` endpoint (secret-gated) emails **every** stored participant for each alert kind — `promo`, `earlyBird`, `termOpen`, `update`. Verified 3 participants each received all 4 alert types. ✅
+- **Safety**: unauthorized broadcast (wrong secret) → 403 with no emails; missing message → 400; GET → 405; invalid email / missing name / bad contact on reserve → 400 with clear errors. ✅
+- **Trigger model**: the broadcast is meant to be fired by a scheduled job (Vercel Cron) at the moment a term opens, an early-bird window goes live, or a promo/update is activated — see `docs/APP-AUDIT.md` §Notifications for the exact cron plan. ✅ (mechanism ready; scheduling is a deployment step)
+- **Limitation to address in production**: the participant list is in-memory per warm instance. For a multi-instance production deployment, move `POOL` to a persistent store so broadcasts reach everyone. Flagged in `docs/APP-AUDIT.md` §Storage with the recommended fix.
+
+**Verdict: automatic updates and alerts to pool participants are wired and verified end-to-end.** The only remaining step is (a) configuring `POOL_NOTIFY_SECRET` + a Vercel Cron, and (b) a persistent store if traffic grows.
+
+### 8.2 Fresh UI/UX recommendations (round 3)
+
+Grounded in the current app state (Warm Clay & Ink palette, collapsible course-workflow dropdowns, Reserve-seat form, Individual-modules popup, ≤480px centering) and the 50-persona mix:
+
+1. **Surface the pool/reserve CTA earlier in the funnel.** 9 of 50 personas pick Individual Modules and 7 pick Early Bird — both benefit from a visible "Join the pool" / "Reserve seat" entry on the term poster and the hero, not only on the terms page. The confirmation email already promises automatic alerts, so the CTA's value ("get notified") is easy to communicate in one line. *(High value, low effort.)*
+
+2. **Make the module-selection popup the primary path for the 9 module-pickers.** The new popup already updates tuition realtime on close. Ensure the enroll wizard's "Individual Modules" plan defaults to opening the popup (it does), and consider a one-line hint on the plan button ("Pick 2+ for 10% off") so the promo trigger is discovered before the popup opens. *(Improves the largest non-bundle segment.)*
+
+3. **Keep the Warm Clay & Ink palette discipline; add a contrast pass on small screens.** The palette is cohesive, but the ≤480px centering change means text now sits on the hero gradient in a tighter column. Periodically verify AA contrast for `--ink6` (muted) body text and `--accent-on-dark` on the hero at small sizes, since thinner columns change the visual weight. *(Accessibility hygiene.)*
+
+4. **Collapsible dropdowns → add a persisted "last opened" state.** The course-workflow modal's three dropdowns (Modules open, Plans/Rules collapsed) are good. Consider remembering the user's last-open section in `localStorage` so returning users land where they left off. *(Polish, low risk.)*
+
+5. **Reinforce the "no payment in-app" trust signal near the Reserve form.** The simulation confirms no persona needs bank details in-app. Add a one-line microcopy under the Reserve seat button ("No payment now — a registrar will confirm your seat by email/phone") to convert the 4 Test-Drive and 6 Single-Term cautious personas who worry about upfront cost. *(Trust conversion.)*
+
+6. **Keep the countdown + Early Bird as the urgency spine, but pair it with the broadcast.** 7 Early-Bird personas are price-urgent. The live countdown drives urgency; the new pool broadcast can be the channel that notifies them the moment a promo goes live. Document the cron trigger so the two systems act in concert, not in parallel silence. *(Engagement.)*
+
+7. **Mobile: verify the ≤480px centering against real device widths.** The centering rule is in place; test on 320px, 360px, and 390px widths to confirm the CTA and countdown don't overflow or crowd, and that the explore-fab (bottom-right) doesn't overlap the centered column. *(QA follow-up.)*
+
+8. **Add a legal/trust footer link to the new docs.** The app now ships Terms of Service, Privacy Policy, Acceptable Use, Cookie Policy, and Disclaimer (`docs/`). Surface a "Legal & Privacy" link in the footer/contact area so the app reads as legitimate to cautious parents (personas 7–12) and alumni (25–30). *(Legitimacy.)*
+
+## 9. Appendix — data sources
 
 - **Fee engine:** `lib/quote.js` — `buildQuote()`, `paymentSchedule()`, `PLANS`, `SCHEDULES`, `php()`.
 - **Program data:** `data/program.js` — `terms` (3 terms, 42 sessions each), `fees` (base rates, tiers, bundles, modules, testDrive), `payment`, `policies`, `faqs`.
 - **Simulation:** `scripts/simulate-personas.mjs` → outputs `scripts/persona-results.json` (50 priced personas).
-- **Live app:** https://csda-term2027.vercel.app — commit `b9eeb0b`, deploy `dpl_BjEY7kBKfDkNc4SJvAiJmx8D25Be`, verified READY/PROMOTED.
+- **Live app:** https://csda-term2027.vercel.app — commit `cf81156`, deploy `dpl_H49SUDF7RLorMjYMbhnpsmFbLds8`, verified READY/PROMOTED.
+- **Pool notifications:** `api/pool.js` — reservation + `action:"notify"` broadcast; simulated by `scripts/_pool_notify_test.mjs` (26/26).
+- **Legal & audit docs:** `docs/` — `APP-AUDIT.md`, `TERMS-OF-SERVICE.md`, `PRIVACY-POLICY.md`, `ACCEPTABLE-USE-POLICY.md`, `COOKIE-POLICY.md`, `DISCLAIMER.md`.
