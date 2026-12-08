@@ -114,20 +114,22 @@
   @media(min-width:768px){ .hero p{font-size:15px} }
   /* CTA — 25% larger */
   .hero .cta-box{
-    margin:18px auto 0;display:flex;width:100%;max-width:340px;align-items:center;justify-content:center;
+    margin:18px 0 0;display:flex;width:100%;max-width:340px;align-items:center;justify-content:center;
     background:var(--accent);color:#fff;border-radius:12px;padding:14px 28px;
     font-size:16px;font-weight:800;box-shadow:0 6px 18px rgba(194,54,10,.45);
-    transition:transform .08s ease,background .15s;
+    transition:transform .15s ease,background .15s,box-shadow .15s;
   }
   @media(min-width:768px){ .hero .cta-box{font-size:18px;padding:17px 36px} }
   .hero .cta-box:active{transform:scale(.97)}
-  /* Countdown label text — sits directly under the CTA, same width measure */
-  .hero .cd-label{margin:16px auto 0;width:100%;max-width:340px;font-size:12px;font-weight:700;color:#f3ece1;letter-spacing:.02em;text-align:center}
-  /* Countdown — under the label, same width measure as the CTA */
-  .hero .cd-big{margin:8px auto 0;width:100%;max-width:340px}
+  /* Countdown label text — sits directly under the CTA, left-aligned with the title */
+  .hero .cd-label{margin:16px 0 0;width:100%;max-width:340px;font-size:12px;font-weight:700;color:#f3ece1;letter-spacing:.02em}
+  /* Countdown — under the label, left-aligned, same width measure as the CTA */
+  .hero .cd-big{margin:8px 0 0;width:100%;max-width:340px}
   .hero .cd-big .u span{color:#c9bdb0}
-  /* Early-bird line — plain text, NOT in a box, same width measure */
-  .hero .eb-text{margin:14px auto 0;width:100%;max-width:340px;text-align:center;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f3ece1;opacity:.95}
+  /* Early-bird line — plain text, NOT in a box, left-aligned */
+  .hero .eb-text{margin:14px 0 0;width:100%;max-width:340px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f3ece1;opacity:.95}
+  /* Test-drive trial line — subtle, left-aligned */
+  .hero .td-link{margin:10px 0 0;width:100%;max-width:340px;font-size:12px;font-weight:700;color:#f3ece1;opacity:.92;background:none;border:none;padding:0;cursor:pointer;text-align:left}
   /* "Explore more term classes" link — lower-right corner of the hero box */
   .hero .explore-link{
     position:absolute;right:16px;bottom:16px;z-index:3;
@@ -200,17 +202,18 @@
   .chip.sky{border:1px solid var(--sky-line);background:var(--sky-bg);color:var(--sky-ink)}
 
   /* Terms */
-  .terms-grid{display:grid;gap:14px;grid-template-columns:1fr}
+  .terms-grid{display:grid;gap:18px;grid-template-columns:1fr}
   @media(min-width:600px){ .terms-grid{grid-template-columns:1fr 1fr} }
-  @media(min-width:900px){ .terms-grid{grid-template-columns:repeat(3,1fr)} }
-  .term-poster{position:relative;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);padding:18px;text-align:left;box-shadow:0 1px 3px var(--shadow);transition:box-shadow .15s}
-  .term-poster:hover{box-shadow:0 6px 18px var(--shadow-lg)}
-  .term-poster .bar{position:absolute;left:0;right:0;top:0;height:5px}
-  .term-poster .tid{font:700 11px ui-monospace,Menlo,monospace;color:var(--ink5)}
-  .term-poster h3{font-size:16px;font-weight:700;margin-top:6px}
-  .term-poster .dates{font-size:12px;color:var(--ink5);margin-top:4px}
-  .term-poster .meta{font-size:11px;color:var(--ink5);margin-top:10px}
-  .badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:600;background:var(--surface);color:var(--ink6)}
+  @media(min-width:900px){ .terms-grid{grid-template-columns:repeat(3,1fr);gap:22px} }
+  .term-poster{position:relative;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--paper);padding:24px;text-align:left;box-shadow:0 1px 3px var(--shadow);transition:transform .18s ease,box-shadow .18s ease,border-color .18s}
+  .term-poster:hover{transform:translateY(-3px);box-shadow:0 12px 26px var(--shadow-lg);border-color:var(--brand)}
+  .term-poster .bar{position:absolute;left:0;right:0;top:0;height:6px}
+  .term-poster .tid{font:700 12px ui-monospace,Menlo,monospace;color:var(--ink5);letter-spacing:.06em}
+  .term-poster h3{font-size:19px;font-weight:800;margin-top:8px;letter-spacing:-.01em;line-height:1.25}
+  .term-poster .dates{font-size:13px;color:var(--ink);margin-top:6px;font-weight:600}
+  .term-poster .meta{font-size:12px;color:var(--ink5);margin-top:8px}
+  .term-poster .meta.opens{color:var(--accent);font-weight:700;margin-top:10px}
+  .badge{display:inline-block;border-radius:999px;padding:3px 11px;font-size:11px;font-weight:700;background:var(--surface);color:var(--ink6)}
 
   /* Big countdown (landing early-bird, to official term start) */
   .cd-big{display:flex;align-items:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
@@ -254,12 +257,28 @@
   /* Value-added perk — top of the term page, compact enrollment nudge */
   .perk-top{margin-top:18px;border:1px solid #6ee7b7;border-radius:16px;background:linear-gradient(135deg,#ecfdf5,#d1fae5);padding:16px}
 
+  /* Back-to-selection button — larger, prominent (Domestika-style) */
+  .back-btn{display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:700;color:var(--ink);padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);cursor:pointer;transition:transform .15s ease,box-shadow .15s,border-color .15s}
+  .back-btn:hover{transform:translateY(-2px);border-color:var(--brand);box-shadow:0 6px 16px var(--shadow)}
+
   /* Milestones — 2 boxes side by side */
   .milestones-row{display:flex;flex-direction:row;gap:10px;flex-wrap:wrap}
 
-  /* Pool footer — small, below the 3 term boxes */
-  .pool-footer{padding-top:18px;border-top:1px solid var(--line)}
+  /* Pool announcement — sits just above the pinned footer */
+  .pool-footer{margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
   .pool-footer .card{padding:16px}
+
+  /* Subtle hover over every interactive element (consistent, light) */
+  .cta-box,.btn,.tab,.chip,.mtag,.acc>button,.explore-link,.fact,.opt,.back-btn,.td-link,.tbtn,.term-poster{
+    transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease,border-color .15s ease,color .15s ease;
+  }
+  .cta-box:hover,.btn:hover,.tab:hover,.chip:hover,.mtag:hover,.acc>button:hover,.explore-link:hover,.fact:hover,.opt:hover,.back-btn:hover,.td-link:hover{
+    transform:translateY(-2px);
+  }
+  .cta-box:hover{box-shadow:0 10px 24px rgba(194,54,10,.5)}
+  .btn:hover,.tab:hover{box-shadow:0 6px 16px var(--shadow)}
+  .explore-link:hover{background:rgba(255,255,255,.22)}
+  .td-link:hover{opacity:1;color:#fff}
 
   /* Accordion */
   .acc{border:1px solid var(--line);border-radius:var(--r);background:var(--paper);overflow:hidden}
@@ -816,9 +835,14 @@ function renderHome(app){
   const cd=el("div"); cd.className="cd-big"; cd.dataset.cdBig=ebTerm.startDate;
   cd.appendChild(cdUnitsBig(countdownParts(ebTerm.startDate,now)));
   inner.appendChild(cd);
-  // Plain-text early-bird line — NOT placed in a box
-  const eb=el("div"); eb.className="eb-text"; eb.textContent="EARLY BIRD . 15%OFF. LIVE NOW";
+  // Plain-text early-bird line — NOT placed in a box, left-aligned. Surface the
+  // absolute saving (recommendation #6) so value-seekers register it immediately.
+  const eb=el("div"); eb.className="eb-text"; eb.textContent=`EARLY BIRD . 15%OFF. LIVE NOW · SAVE ${php(FEES.bundles.earlyBird.save.f2f)}`;
   inner.appendChild(eb);
+  // Test-drive trial — headline no-risk entry for cautious explorers (recommendation #4)
+  const td=el("button"); td.className="td-link"; td.textContent=`Try Week 1 · ${php(FEES.testDrive)} →`;
+  td.onclick=()=>{ calc.plan="testDrive"; calc.termId=ebTerm.id; screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
+  inner.appendChild(td);
   hero.appendChild(inner);
   // "Explore more term classes" link — lower-right corner of the hero box
   const explore=el("a"); explore.className="explore-link"; explore.href="#"; explore.textContent="Explore more term classes";
@@ -894,17 +918,13 @@ async function joinPool(card, termLabel, prefix){
 }
 
 function renderTerms(app){
-  const head=el("div");
-  head.innerHTML=`<h1 style="font-size:22px;font-weight:800;letter-spacing:-.02em">The 2027 terms</h1>
-    <p class="muted" style="margin:4px 0 0;font-size:14px">Three 14-week terms · 42 sessions each · ${SCHEDULE.days.join(", ")} · ${SCHEDULE.format.toLowerCase()}</p>`;
-  app.appendChild(head);
-
   if(openTermId){ renderTermDetail(app, TERMS.find(t=>t.id===openTermId)); return; }
 
   const grid=el("div"); grid.className="terms-grid section";
   TERMS.forEach(t=>{
     const now=new Date();
     const pl=phaseLabel(t,now);
+    const upcoming = now < parseDate(t.enrollmentFrom);
     const b=el("button"); b.className="term-poster";
     b.innerHTML=`<span class="bar" style="background:${t.color}"></span>
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
@@ -913,7 +933,8 @@ function renderTerms(app){
       </div>
       <h3>${t.name}</h3>
       <p class="dates">${fmtDate(t.startDate)} – ${fmtDate(t.endDate)}</p>
-      <p class="meta">${t.weeks} weeks · ${t.sessions} sessions</p>`;
+      <p class="meta">${t.weeks} weeks · ${t.sessions} sessions</p>
+      ${upcoming?`<p class="meta opens">Enrollment opens ${fmtDate(t.enrollmentFrom)}</p>`:""}`;
     b.onclick=()=>{ openTermId=t.id; render(); window.scrollTo({top:0,behavior:"smooth"}); };
     grid.appendChild(b);
   });
@@ -930,7 +951,7 @@ function renderTerms(app){
 function renderTermDetail(app,t){
   const now=new Date();
   const pl=phaseLabel(t,now);
-  const back=el("button"); back.style.cssText="font-size:14px;font-weight:600;color:var(--ink6);margin-bottom:16px"; back.textContent="← All terms";
+  const back=el("button"); back.className="back-btn"; back.style.cssText="font-size:16px;font-weight:700;color:var(--ink);margin-bottom:18px"; back.textContent="← Back to term selection";
   back.onclick=()=>{ openTermId=null; render(); };
   app.appendChild(back);
 

@@ -191,7 +191,29 @@ These are prioritized, actionable, and grounded in the simulation:
 
 ---
 
-## 7. Appendix — data sources
+## 7. Re-run & adopted recommendations (round 2 — 2026-12-07)
+
+The 50-persona simulation was **re-run** (`node scripts/simulate-personas.mjs`) after the layout redesign. Result: **50/50 personas priced through the real `buildQuote()` engine, 0 errors** — the fee engine is unchanged, so every price/savings figure holds. The machine-readable artifact `scripts/persona-results.json` was regenerated.
+
+Of the 10 recommendations in §6, the following were **adopted in this round**:
+
+| # | Recommendation | Status | What was done |
+|---|---|---|---|
+| 3 | "Enrollment opens {date}" nudge on not-yet-open term posters | ✅ Adopted | Term 2 & 3 posters now show a highlighted **"Enrollment opens {April 18, 2027 / August 7, 2027}"** line, so future-term prospects know exactly when to return instead of bouncing. |
+| 4 | Make the Test Drive the headline trial for explorers | ✅ Adopted | Added a hero **"Try Week 1 · ₱1,500 →"** line that jumps straight into the enroll wizard with the Test Drive plan preselected — a no-risk first step for cautious prospects (personas 3, 10, 36, 45). |
+| 6 | Surface savings in pesos on the hero | ✅ Adopted | The hero early-bird line now reads **"EARLY BIRD . 15%OFF. LIVE NOW · SAVE ₱3,790"** so value-seekers register the concrete benefit on the first screen. |
+
+The remaining recommendations (§6 #1, #2, #5, #7, #8, #9) were already satisfied by the live app and were re-verified this round:
+- **#1** two-tab bar as the spine ✅
+- **#2** vertical rhythm enforced as a standing rule ✅ (header→hero→content→footer)
+- **#5** installments front-and-center in the wizard ✅
+- **#7** bank details in email only, never in-app ✅
+- **#8** dark by default, light toggle ✅
+- **#9** honest live countdown as the urgency driver ✅
+
+**New in this round (layout, per the Domestika-inspired brief):** CTA + countdown left-aligned with the title; terms heading text removed; "All terms" back button enlarged and renamed to **"← Back to term selection"**; term boxes enlarged for emphasis; pool announcement placed just above the pinned footer; subtle hover lift on every interactive element; Domestika-style light, airy vertical rhythm throughout the terms/term-detail pages.
+
+## 8. Appendix — data sources
 
 - **Fee engine:** `lib/quote.js` — `buildQuote()`, `paymentSchedule()`, `PLANS`, `SCHEDULES`, `php()`.
 - **Program data:** `data/program.js` — `terms` (3 terms, 42 sessions each), `fees` (base rates, tiers, bundles, modules, testDrive), `payment`, `policies`, `faqs`.

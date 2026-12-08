@@ -76,6 +76,15 @@ ok("explore link present", !!doc.querySelector(".hero .explore-link"));
 ok("explore link text is 'Explore more term classes'", doc.querySelector(".hero .explore-link")?.textContent === "Explore more term classes");
 ok("explore link is absolutely positioned lower-right", /explore-link\{[\s\S]*?right:16px;[\s\S]*?bottom:16px/.test(HTML));
 
+// CTA + countdown left-aligned with the title (not centered)
+ok("landing: CTA left-aligned (margin not auto, no center)", /hero \.cta-box\{[^}]*margin:18px 0 0/.test(HTML));
+ok("landing: countdown left-aligned (margin not auto)", /hero \.cd-big\{[^}]*margin:8px 0 0/.test(HTML));
+ok("landing: countdown label left-aligned (no text-align:center)", !/hero \.cd-label\{[^}]*text-align:center/.test(HTML));
+// Recommendation #6 — absolute saving surfaced on the hero
+ok("landing: early-bird absolute saving surfaced on hero", /EARLY BIRD . 15%OFF. LIVE NOW . SAVE/.test(doc.querySelector(".hero .eb-text")?.textContent || ""));
+// Recommendation #4 — Test Drive headline trial on the hero
+ok("landing: Test Drive trial mention on hero", /Try Week 1/.test(doc.querySelector(".hero")?.textContent || ""));
+
 // Footer pinned to bottom on every screen (flex column, dynamic viewport)
 ok("flex layout pins footer to bottom on every screen", /body\{[^}]*min-height:100dvh;display:flex;flex-direction:column/.test(HTML));
 ok("render() toggles screen-home body class", /classList\.toggle\("screen-home"/.test(HTML));
@@ -140,6 +149,9 @@ doc.querySelector(".hero .explore-link")?.click();
 await sleep(120);
 ok("terms: reached via hero Explore link (term posters shown)", doc.querySelectorAll(".term-poster").length === 3);
 ok("terms: 3 term posters present", doc.querySelectorAll(".term-poster").length === 3);
+ok("terms: heading text removed (no 'The 2027 terms')", !/The 2027 terms/.test(doc.querySelector("#app").textContent));
+ok("terms: enrollment-opens nudge on upcoming terms (recommendation #3)", /Enrollment opens/.test(doc.querySelector("#app").textContent));
+ok("terms: term boxes enlarged for emphasis (padding 24px, h3 19px)", /\.term-poster\{[^}]*padding:24px/.test(HTML) && /\.term-poster h3\{[^}]*font-size:19px/.test(HTML));
 ok("terms: poster shows readable date range (not ISO)", (() => {
   const d = doc.querySelector(".term-poster .dates")?.textContent || "";
   return /January|February|March|April|May|June|July|August|September|October|November|December/.test(d) && !/\d{4}-\d{2}-\d{2}/.test(d);
@@ -153,6 +165,8 @@ ok("term detail: module final dates + days shown (holiday-adjusted)", /Final:/.t
 ok("term detail: modules show holiday note", /shifted for holidays/i.test(doc.querySelector("#app").textContent));
 ok("term detail: milestones are 2 side-by-side boxes (.milestones-row)", (() => { const r = doc.querySelector(".milestones-row"); return r && r.querySelectorAll(".card").length === 2; })());
 ok("term detail: technical fees details collapsed by default (no open tier table)", !/Masterclass Bundle/.test(doc.querySelector("#app .acc.open")?.textContent || ""));
+ok("term detail: back button renamed to 'Back to term selection' with arrow", /← Back to term selection/.test(doc.querySelector(".back-btn")?.textContent || ""));
+ok("term detail: back button is larger/prominent (.back-btn, 16px)", /\.back-btn\{[^}]*font-size:16px/.test(HTML));
 ok("term detail: discount tiers / promos present", /OFF|Bundle|Discount|Early Bird|Full-Year/.test(doc.querySelector("#app").textContent));
 ok("term detail: 'Enroll in this term' CTA present", /Enroll in /.test(doc.querySelector("#app").textContent));
 ok("term detail: calculator term selector is buttons (data-term)", doc.querySelectorAll(".opt[data-term]").length >= 1);
@@ -188,9 +202,16 @@ await sleep(120);
 ok("terms: pipeline removed (no pipe-graph)", !doc.querySelector(".pipe-graph"));
 ok("terms: pipeline nodes removed (no pg-node)", doc.querySelectorAll(".pg-node").length === 0);
 ok("terms: still exactly 3 term boxes", doc.querySelectorAll(".term-poster").length === 3);
-ok("terms: small pool footer present below boxes", !!doc.querySelector(".pool-footer"));
+ok("terms: pool announcement just above the pinned footer", (() => {
+  const pf = doc.querySelector(".pool-footer");
+  const footer = doc.querySelector(".footer");
+  return pf && footer && (footer.compareDocumentPosition(pf) & win.Node.DOCUMENT_POSITION_PRECEDING);
+})());
 ok("terms: pool footer asks for automatic updates", /automatic updates/i.test(doc.querySelector(".pool-footer")?.textContent || ""));
 ok("terms: no old pipe-step markup", doc.querySelectorAll(".pipe-step").length === 0);
+
+// ======================= SUBTLE HOVER ON EVERY INTERACTIVE ELEMENT =======================
+ok("hover: global subtle hover transition defined for interactive elements", /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn)\b[^}]*transition:transform .15s/.test(HTML) && /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn):hover\{[^}]*translateY\(-2px\)/.test(HTML));
 
 // ======================= LANDING — CTA and countdown same width measure =======================
 ok("landing: CTA and countdown share the same max-width (340px)", (() => {
