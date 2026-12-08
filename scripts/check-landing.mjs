@@ -91,9 +91,10 @@ ok("landing: Test Drive trial mention on hero", /Try Week 1/.test(doc.querySelec
 ok("flex layout pins footer to bottom on every screen", /body\{[^}]*min-height:100dvh;display:flex;flex-direction:column/.test(HTML));
 ok("render() toggles screen-home body class", /classList\.toggle\("screen-home"/.test(HTML));
 
-// 4 info boxes — NO icons
+// 4 info boxes — now small accent chips (NO icons, no grid cards)
 ok("4 info boxes present (.facts)", doc.querySelectorAll(".facts .fact").length === 4);
 ok("boxes have no icon markup", doc.querySelectorAll(".fact .ico").length === 0);
+ok("accents: schedule/time/mode/program are small chips (flex row + pill)", /\.facts\{[^}]*display:flex/.test(HTML) && /\.fact\{[^}]*border-radius:999px/.test(HTML));
 const boxText = [...doc.querySelectorAll(".facts .fact")].map((n) => n.textContent).join(" | ");
 ok("box 1: schedule", /Monday · Wednesday · Friday/.test(boxText));
 ok("box 2: time", /9:00 AM/.test(boxText));
@@ -119,7 +120,10 @@ ok("fullscreen: auto-fullscreen called on launch", /render\(\);\s*\ntryAutoFulls
 ok("responsive: body fills viewport with flex column", /body\{[^}]*min-height:100dvh;display:flex;flex-direction:column/.test(HTML));
 ok("responsive: footer pinned to bottom on every screen", /^\s*\.footer\{border-top:1px solid var\(--line\);background:var\(--footer-bg\);margin-top:0/.test(HTML) || /\.footer\{margin-top:0;flex:0 0 auto\}/.test(HTML));
 ok("responsive: hero is fixed full-bleed background", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML));
-ok("responsive: landing content on left, browse on right, hero only on landing", /body\.screen-home \.hero-text[^}]*margin:0 0 0 16px/.test(HTML) && /\.explore-fab\{[^}]*right:22px/.test(HTML) && /body:not\(.screen-home\) \.hero\{display:none\}/.test(HTML));
+// Landing: title/counter column centered vertically, still left-aligned
+ok("landing: title/counter column vertically centered (justify-content:center)", /body\.screen-home #app\{[^}]*justify-content:center/.test(HTML));
+ok("landing: column left-aligned (align-items:flex-start)", /body\.screen-home #app\{[^}]*align-items:flex-start/.test(HTML));
+ok("responsive: landing content on left, browse on right, hero only on landing", /body\.screen-home \.hero-text[^}]*margin:0/.test(HTML) && /\.explore-fab\{[^}]*right:22px/.test(HTML) && /body:not\(.screen-home\) \.hero\{display:none\}/.test(HTML));
 
 // ======================= NEW — fullscreen square icon, dark default, spacing =======================
 ok("fullscreen: square corner-bracket icon SVG (fsIcon, not the old corner glyphs)", /function fsIcon/.test(HTML) && /viewBox="0 0 24 24"/.test(HTML) && !/textContent="?\\u2921/.test(HTML));

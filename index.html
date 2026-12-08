@@ -52,12 +52,14 @@
   .tabbar{flex:0 0 auto}
   .footer{margin-top:0;flex:0 0 auto}
   /* Landing: hero text (countdown, title, etc.) on the LEFT, browse-term-classes on the RIGHT. */
-  body.screen-home #app{display:flex;flex-direction:column}
-  body.screen-home .wrap{max-width:none;margin:0;padding:18px 16px 110px}
-  body.screen-home .hero-text{max-width:min(540px,48vw);margin:0 0 0 16px}
-  body.screen-home .facts-section{max-width:min(540px,48vw);margin:28px 0 0 16px}
+  /* Landing: the title/counter column sits on the vertical center of the
+     window, all left-aligned. The 4 info boxes are small accent chips. */
+  body.screen-home #app{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:20px;padding:0 16px 96px}
+  body.screen-home .wrap{max-width:none;margin:0;padding:0}
+  body.screen-home .hero-text{max-width:min(540px,48vw);margin:0}
+  body.screen-home .facts-section{max-width:min(540px,48vw);margin:0}
   @media(max-width:720px){
-    body.screen-home .hero-text,body.screen-home .facts-section{max-width:94%;margin-left:16px}
+    body.screen-home .hero-text,body.screen-home .facts-section{max-width:94%}
   }
   /* Hero images stick on the landing page only — hidden on terms/enroll/FAQ */
   body:not(.screen-home) .hero{display:none}
@@ -209,12 +211,12 @@
   .eb .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px}
 
   /* Key facts — 4 icon-less info boxes, with breathing room */
-  .facts-section{margin-top:22px}
-  .facts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  @media(min-width:600px){ .facts{grid-template-columns:repeat(4,1fr);gap:14px} }
-  .fact{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 14px;text-align:center;box-shadow:0 2px 8px var(--shadow)}
-  .fact .lab{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--accent-ink)}
-  .fact .val{font-size:12.5px;font-weight:600;margin-top:4px;line-height:1.3}
+  /* The 4 info boxes are small accent chips on the landing screen. */
+  .facts-section{margin:0}
+  .facts{display:flex;flex-wrap:wrap;gap:8px}
+  .fact{display:inline-flex;align-items:baseline;gap:7px;max-width:100%;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:6px 13px;box-shadow:0 1px 4px rgba(0,0,0,.22);backdrop-filter:blur(2px)}
+  .fact .lab{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--accent-on-dark);opacity:.92;white-space:nowrap}
+  .fact .val{font-size:11px;font-weight:600;line-height:1.25;color:var(--hero-fg)}
 
   /* Table */
   .tbl{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;font-size:13px}
