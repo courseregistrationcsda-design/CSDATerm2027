@@ -351,6 +351,13 @@
   .cf-quote{margin-top:18px}
   .cf-sec{margin-top:26px}
   .cf-sh{font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ink5);margin:0 0 10px}
+  .cf-dd{border:1px solid var(--line);border-radius:12px;margin-top:12px;background:var(--paper);overflow:hidden}
+  .cf-dd-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;cursor:pointer;font-size:14px;font-weight:800;color:var(--ink);list-style:none;user-select:none;transition:background .15s}
+  .cf-dd-h::-webkit-details-marker{display:none}
+  .cf-dd-h:hover{background:var(--surface)}
+  .cf-dd-chev{color:var(--ink5);font-size:12px;transition:transform .2s ease}
+  details[open] .cf-dd-chev{transform:rotate(180deg)}
+  .cf-dd-b{padding:14px 15px;border-top:1px solid var(--line)}
   .cf-rules{margin:0;padding-left:18px;font-size:13px;color:var(--ink6);line-height:1.7}
   .cf-rules b{color:var(--ink)}
   /* Test Drive promo (prominent) */
@@ -1308,17 +1315,17 @@ function buildWfPop(){
   const card=el("div"); card.className="wf-card";
   card.innerHTML=`<div class="wf-head"><h2>Build your course flow</h2><button type="button" class="pop-x" aria-label="Close">\u00d7</button></div>
     <p class="wf-sub">Module rates, plan tiers, and promo rules — then pick your modules. Your price updates live in the Tuition Summary.</p>`;
-  // Modules — each opens the module-options popup
-  const mf=el("div"); mf.className="wf-sec";
-  mf.innerHTML=`<h3 class="cf-sh">Modules</h3>`;
-  const list=el("div"); mf.appendChild(list); card.appendChild(mf);
+  // Modules — dropdown (open by default): module list + module rates
+  const mf=cfDropdown("Modules", "", true);
+  const mBody=mf.querySelector(".cf-dd-b");
+  const list=el("div"); mBody.appendChild(list);
   wfModulesList=list; rebuildWfModules(list);
-  // Rates
-  card.appendChild(cfSection("Module rates", `<p class="muted" style="font-size:13px;margin:0 0 10px">Identical across all 3 terms. The 10% promo applies when 2+ modules are taken.</p>`+moduleRatesTable()));
-  // Plans
-  card.appendChild(cfSection("Plans & discounts", `<p class="muted" style="font-size:13px;margin:0 0 10px">Base rate (42 sessions): <b>${php(FEES.termF2F)}</b> F2F \u00b7 <b>${php(FEES.termOnline)}</b> Online (+10%).</p>`+tierTable()));
-  // Rules
-  card.appendChild(cfSection("Promo rules", `<ul class="cf-rules"><li><b>Non-stackable:</b> only one promotional discount tier applies per enrollee \u2014 tiers do not stack.</li><li><b>Early Bird:</b> 15% off Term 1, live until 15 days before the term starts.</li><li><b>Module promo:</b> 10% off applies automatically when you pick 2+ modules.</li></ul>`));
+  mBody.insertAdjacentHTML("beforeend", `<h4 class="cf-sh" style="margin-top:16px">Module rates</h4><p class="muted" style="font-size:13px;margin:0 0 10px">Identical across all 3 terms. The 10% promo applies when 2+ modules are taken.</p>`+moduleRatesTable());
+  card.appendChild(mf);
+  // Plans — dropdown (collapsed)
+  card.appendChild(cfDropdown("Plans & discounts", `<p class="muted" style="font-size:13px;margin:0 0 10px">Base rate (42 sessions): <b>${php(FEES.termF2F)}</b> F2F \u00b7 <b>${php(FEES.termOnline)}</b> Online (+10%).</p>`+tierTable(), false));
+  // Rules — dropdown (collapsed)
+  card.appendChild(cfDropdown("Promo rules", `<ul class="cf-rules"><li><b>Non-stackable:</b> only one promotional discount tier applies per enrollee \u2014 tiers do not stack.</li><li><b>Early Bird:</b> 15% off Term 1, live until 15 days before the term starts.</li><li><b>Module promo:</b> 10% off applies automatically when you pick 2+ modules.</li></ul>`, false));
   // Test Drive
   const td=testDrivePanel(); card.appendChild(td);
   td.querySelector("[data-td]").onclick=()=>{
@@ -1374,7 +1381,12 @@ function refreshTuitionPrice(){
     ${q&&q.savings>0?`<span class="tc-save">Save ${php(q.savings)}</span>`:""}`;
 }
 
-function cfSection(title, innerHtml){ const d=el("div"); d.className="cf-sec"; d.innerHTML=`<h3 class="cf-sh">${title}</h3>${innerHtml}`; return d; }
+// Collapsible dropdown section for the course-workflow modal.
+function cfDropdown(title, innerHtml, open){
+  const d=el("details"); d.className="cf-dd"; if(open) d.setAttribute("open","");
+  d.innerHTML=`<summary class="cf-dd-h">${title}<span class="cf-dd-chev">\u25BE</span></summary><div class="cf-dd-b">${innerHtml}</div>`;
+  return d;
+}
 
 function moduleRatesTable(){
   return `<table class="tbl compact"><thead><tr><th>Module</th><th class="r">F2F</th><th class="r">F2F 10%</th><th class="r">Online</th><th class="r">Online 10%</th></tr></thead><tbody>${FEES.modules.map(m=>`<tr><td><span style="font-weight:600">${m.label}</span><span class="xtiny muted" style="display:block">${m.sessions} sessions</span></td><td class="r muted">${php(m.f2f)}</td><td class="r" style="color:#059669">${php(m.f2fPromo)}</td><td class="r" style="color:#075985">${php(m.online)}</td><td class="r" style="color:#075985">${php(m.onlinePromo)}</td></tr>`).join("")}</tbody></table>`;

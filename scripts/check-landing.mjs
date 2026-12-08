@@ -184,6 +184,13 @@ ok("term detail: 'Build course workflow' button in Tuition Summary", !!doc.query
 doc.querySelector("#app .term-side .btn-wf")?.click();
 await sleep(120);
 ok("course workflow: modal opens (.wf-pop)", !!doc.querySelector(".wf-pop"));
+ok("course workflow: Modules/Plans/Rules are dropdowns (3 <details>)", doc.querySelectorAll(".wf-pop details.cf-dd").length === 3);
+ok("course workflow: Modules dropdown open by default", !!doc.querySelector(".wf-pop details.cf-dd[open]"));
+ok("course workflow: Plans & Rules collapsed by default", doc.querySelectorAll(".wf-pop details.cf-dd:not([open])").length === 2);
+ok("course workflow: dropdown headers labeled Modules / Plans & discounts / Promo rules", (() => {
+  const hs = [...doc.querySelectorAll(".wf-pop .cf-dd-h")].map((h) => h.textContent.replace(/[\u25BE\u25BC\u25B6\u25C0\u25B8\u25BE]/g, "").trim());
+  return hs.includes("Modules") && hs.includes("Plans & discounts") && hs.includes("Promo rules");
+})());
 ok("course workflow: module rates shown (table)", !!doc.querySelector(".wf-pop .tbl"));
 ok("course workflow: promo rules visible (non-stackable, early bird)", (() => {
   const t = doc.querySelector(".wf-pop").textContent;
