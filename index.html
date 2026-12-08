@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>CSDA 2027 Term Calendar — Term Classes in Baguio</title>
+<title>CSDA 2027 Term Class — Creative Digital Arts in Baguio</title>
 <meta name="description" content="Three 14-week terms of creative digital arts in Baguio. MWF schedule, transparent fees, live Early Bird promo, and an easy enrollment wizard." />
 <style>  :root{
     --bg:#f7f5f0; --paper:#ffffff; --paper-2:#fafaf9; --surface:#f5f5f4;
@@ -156,22 +156,34 @@
   .term-poster .meta{font-size:11px;color:var(--ink5);margin-top:10px}
   .badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:600;background:var(--surface);color:var(--ink6)}
 
-  /* Term pipeline */
-  .pipe{display:flex;flex-direction:column;gap:0;margin-top:14px}
-  .pipe-step{position:relative;display:flex;gap:14px;padding-bottom:22px}
-  .pipe-step:last-child{padding-bottom:0}
-  .pipe-num{flex:0 0 auto;width:40px;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#fff;box-shadow:0 3px 10px var(--shadow-lg)}
-  .pipe-body{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-  .pipe-body h3{font-size:15px;font-weight:800}
-  .pipe-body .pgoal{font-size:13px;color:var(--ink6);margin:5px 0 0}
-  .pipe-body .pout{font-size:12px;font-weight:600;color:var(--ink);margin:6px 0 0;padding-top:6px;border-top:1px dashed var(--line)}
-  .pipe-step:not(:last-child)::before{content:"";position:absolute;left:19px;top:40px;bottom:2px;width:2px;background:var(--line2)}
+  /* Big countdown (landing early-bird, to official term start) */
+  .cd-big{display:flex;align-items:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .cd-big .lbl{font-size:12px;font-weight:800;color:var(--emerald-ink);align-self:center;margin-right:6px}
+  .cd-big .u{display:flex;flex-direction:column;align-items:center;min-width:54px}
+  .cd-big .u b{display:inline-block;background:#fff;color:#0a1230;border-radius:12px;padding:10px 8px;font:800 28px/1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;min-width:54px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+  .cd-big .u span{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#16a34a;margin-top:6px}
+  @media(max-width:420px){ .cd-big .u{min-width:46px} .cd-big .u b{font-size:20px;padding:8px 6px;min-width:46px} }
+
+  /* Compressed term calendar table */
+  .tbl.compact th{padding:7px 10px}
+  .tbl.compact td{padding:8px 10px;font-size:12px}
+
+  /* Graphic term pipeline (terms tab) */
+  .pipe-graph{display:flex;flex-direction:column;gap:12px;margin-top:18px}
+  .pg-node{position:relative;border-radius:16px;padding:16px 16px 16px 54px;color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.16);display:flex;flex-direction:column;gap:6px;min-width:0;overflow:hidden}
+  .pg-node .pg-dot{position:absolute;left:18px;top:18px;width:26px;height:26px;border-radius:999px;background:#fff;color:#0a1230;display:flex;align-items:center;justify-content:center;font:800 13px/1 ui-monospace,Menlo,monospace}
+  .pg-node::before{content:"";position:absolute;left:29px;top:50px;bottom:-14px;width:2px;background:var(--line2)}
+  .pipe-graph .pg-node:last-child::before{display:none}
+  .pg-node .pg-t{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+  .pg-node h3{font-size:15px;font-weight:800;margin:2px 0 0;line-height:1.25}
+  .pg-node .pg-out{font-size:12px;line-height:1.45;background:rgba(255,255,255,.16);border-radius:10px;padding:8px 10px;margin-top:4px}
   @media(min-width:760px){
-    .pipe{flex-direction:row;align-items:stretch;gap:10px;overflow-x:auto}
-    .pipe-step{flex:1;min-width:220px;flex-direction:column;gap:10px;padding-bottom:0}
-    .pipe-step:not(:last-child)::before{display:none}
-    .pipe-step:not(:last-child)::after{content:"→";position:absolute;right:-16px;top:14px;font-size:20px;font-weight:800;color:var(--ink5)}
-    .pipe-body{margin-top:0}
+    .pipe-graph{flex-direction:row;align-items:stretch;gap:0}
+    .pg-node{flex:1;min-width:0;padding:16px}
+    .pg-node .pg-dot{position:static;margin-bottom:10px;width:40px;height:40px;font-size:17px}
+    .pg-node::before{display:none}
+    .pg-node::after{content:"→";position:absolute;right:-17px;top:50%;transform:translateY(-50%);font-size:26px;font-weight:800;color:var(--ink5);z-index:1}
+    .pipe-graph .pg-node:last-child::after{display:none}
   }
 
   .modules{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
@@ -260,7 +272,7 @@
    ============================================================ */
 const SCHOOL = {
   name:"Cordillera School of Digital Arts", shortName:"CSDA",
-  program:"CSDA 2027 Term Classes", edition:"2027 Term Calendar",
+  program:"CSDA 2027 Term Classes", edition:"CSDA 2027 Term Class",
   address:"3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio 2600",
   facebook:"https://facebook.com/CordilleraSchoolofDigitalArts",
   messenger:"https://m.me/CordilleraSchoolofDigitalArts",
@@ -561,6 +573,16 @@ function cdUnits(parts){
   });
   return div;
 }
+function cdUnitsBig(parts){
+  const div=el("div"); div.className="cd-units";
+  [["d",parts.days],["h",parts.hours],["m",parts.minutes],["s",parts.seconds]].forEach(([l,v])=>{
+    const u=el("div"); u.className="u";
+    const b=el("b"); b.textContent=String(v).padStart(2,"0");
+    const s=el("span"); s.textContent=l;
+    u.appendChild(b); u.appendChild(s); div.appendChild(u);
+  });
+  return div;
+}
 
 function renderTabbar(){
   const tabs=[["home","Home"],["terms","Terms"],["fees","Fees"],["enroll","Enroll"],["questions","Questions"]];
@@ -625,8 +647,8 @@ function renderHome(app){
   const ebTerm=activeEarlyBirdTerm(now);
 
   const banner=el("div"); banner.className="banner";
-  banner.innerHTML=`<div class="kicker">${SCHOOL.program}</div>
-    <h1>${SCHOOL.edition}</h1>
+  banner.innerHTML=`<div class="kicker">Cordillera School of Digital Arts · Baguio</div>
+    <h1>CSDA 2027 Term Class</h1>
     <p>Three 14-week terms of creative digital arts — ${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio. One seat at a time.</p>`;
   if(next){
     const pill=cdSpan(next.startDate,`${next.name} starts in`);
@@ -634,26 +656,29 @@ function renderHome(app){
   } else {
     const pill=el("div"); pill.className="pill"; pill.textContent="All three terms are now underway — see the Terms tab."; banner.appendChild(pill);
   }
-  const enrollBtn=el("button"); enrollBtn.className="btn btn-xl-light"; enrollBtn.style.marginTop="22px"; enrollBtn.textContent="Enroll now & save 15%";
-  enrollBtn.onclick=()=>{ screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
-  banner.appendChild(enrollBtn);
   app.appendChild(banner);
 
-  // Early bird CTA
+  // Early bird — countdown to the official term start + single CTA
   if(ebTerm){
     const eb=el("div"); eb.className="eb";
-    const end=earlyBirdUntilOf(ebTerm);
-    const d=countdownParts(end,now);
+    const start=ebTerm.startDate;
+    const d=countdownParts(start,now);
     eb.innerHTML=`<div class="tag">Early Bird · 15% OFF · Live now</div>
-      <h2>Lock in ${ebTerm.name} before it's gone</h2>
-      <p>Early Bird ends in <strong data-cd-inline="${end}">${d.days}d ${d.hours}h ${d.minutes}m ${d.seconds}s</strong> — ${ebTerm.startDate} start.</p>`;
+      <h2>Term 1 starts ${start} — lock in 15% off</h2>
+      <p>The countdown to the official start of Term 1. Enroll during Early Bird and pay 15% less.</p>`;
+    const cdBig=el("div"); cdBig.className="cd-big"; cdBig.dataset.cdBig=start;
+    const lbl=el("span"); lbl.className="lbl"; lbl.textContent="Starts in";
+    cdBig.appendChild(lbl);
+    cdBig.appendChild(cdUnitsBig(countdownParts(start,now)));
+    eb.appendChild(cdBig);
     const row=el("div"); row.className="row"; row.style.marginTop="14px";
     const price=el("div"); price.className="price";
     price.innerHTML=`<div class="lab">From</div><div class="amt">${php(FEES.bundles.earlyBird.f2f)}</div><div class="was">was ${php(FEES.termF2F)} F2F</div>`;
     row.appendChild(price);
-    const cb=el("button"); cb.className="btn btn-xl-emerald btn-block"; cb.style.marginTop="16px"; cb.textContent="Claim Early Bird 15%";
+    eb.appendChild(row);
+    const cb=el("button"); cb.className="btn btn-xl-emerald btn-block"; cb.style.marginTop="16px"; cb.textContent="Start Term 1 for 15% less—build your portfolio piece by piece!";
     cb.onclick=()=>{ screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
-    eb.appendChild(row); eb.appendChild(cb);
+    eb.appendChild(cb);
     app.appendChild(eb);
   }
 
@@ -677,14 +702,14 @@ function renderHome(app){
   KEY_FACTS.forEach(f=>{ const d=el("div"); d.className="fact"; d.textContent=f; facts.appendChild(d); });
   app.appendChild(facts);
 
-  // 2027 Term Calendar table
+  // Term calendar — compact table
   const cal=el("section"); cal.className="section";
   const head=el("div"); head.style.cssText="display:flex;align-items:center;justify-content:space-between";
-  head.innerHTML=`<h2>2027 Term Calendar</h2>`;
+  head.innerHTML=`<h2>The year at a glance</h2>`;
   const see=el("button"); see.className="tiny"; see.style.cssText="font-weight:600;color:var(--ink6)"; see.textContent="See terms →";
   see.onclick=()=>{ screen="terms"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
   head.appendChild(see); cal.appendChild(head);
-  const tbl=el("table"); tbl.className="tbl"; tbl.style.marginTop="12px";
+  const tbl=el("table"); tbl.className="tbl compact"; tbl.style.marginTop="10px";
   tbl.innerHTML=`<thead><tr><th>Phase</th><th>Dates</th><th>Focus</th></tr></thead><tbody></tbody>`;
   const tb=tbl.querySelector("tbody");
   PHASES.forEach((p,i)=>{
@@ -760,18 +785,19 @@ function renderTerms(app){
   });
   app.appendChild(grid);
 
-  // Term pipeline — a clear, easy-to-follow path of each term's goal
+  // Term pipeline — graphic flow: each term builds on the last
   const pl=el("section"); pl.className="section";
   pl.innerHTML=`<h2>The term pipeline</h2>
     <p class="muted" style="margin:4px 0 0;font-size:14px">A clear path — each term builds on the last, ending in real portfolio work.</p>`;
-  const pipe=el("div"); pipe.className="pipe";
+  const pipe=el("div"); pipe.className="pipe-graph";
   TERM_GOALS.forEach(g=>{
-    const step=el("div"); step.className="pipe-step";
-    const num=el("div"); num.className="pipe-num"; num.textContent=g.index; num.style.background=g.color;
-    const body=el("div"); body.className="pipe-body";
-    body.innerHTML=`<h3>${g.name}</h3><p class="pgoal">${g.goal}</p><p class="pout">${g.output}</p>`;
-    step.appendChild(num); step.appendChild(body);
-    pipe.appendChild(step);
+    const node=el("div"); node.className="pg-node"; node.style.background=`linear-gradient(135deg, ${g.color}, ${g.color}dd)`;
+    const dot=el("div"); dot.className="pg-dot"; dot.textContent=g.index;
+    const t=el("div"); t.className="pg-t"; t.textContent=`Term ${g.index} of 3`;
+    const h=el("h3"); h.textContent=g.name.replace(/^Term \d · /,"");
+    const out=el("div"); out.className="pg-out"; out.textContent=g.output;
+    node.appendChild(dot); node.appendChild(t); node.appendChild(h); node.appendChild(out);
+    pipe.appendChild(node);
   });
   pl.appendChild(pipe);
   app.appendChild(pl);
@@ -798,7 +824,7 @@ function renderTermDetail(app,t){
     <p style="font-size:14px;color:rgba(255,255,255,.85);margin:8px 0 0">${t.startDate} – ${t.endDate} · ${t.weeks} weeks · ${t.sessions} sessions</p>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
       <span class="badge" style="background:rgba(255,255,255,.2);color:#fff">${pl.l}</span>
-      ${cd.future?`<span class="badge" style="background:rgba(255,255,255,.2);color:#fff;font-variant-numeric:tabular-nums">Starts in ${cd.days}d ${cd.hours}h</span>`:""}
+      ${cd.future?`<span class="badge" style="background:rgba(255,255,255,.2);color:#fff;font-variant-numeric:tabular-nums">Starts in ${cd.days}d ${cd.hours}h ${cd.minutes}m</span>`:""}
     </div>`;
   app.appendChild(hero);
 
@@ -1405,6 +1431,14 @@ function tickCountdowns(){
     if(!parts.future){ node.remove(); return; }
     node.innerHTML="";
     node.appendChild(cdUnits(parts));
+  });
+  document.querySelectorAll("[data-cd-big]").forEach(node=>{
+    const parts=countdownParts(node.dataset.cdBig,now);
+    // Keep the leading label, refresh the units only.
+    const lbl=node.querySelector(".lbl");
+    node.innerHTML="";
+    if(lbl) node.appendChild(lbl);
+    if(parts.future) node.appendChild(cdUnitsBig(parts));
   });
   document.querySelectorAll("[data-cd-inline]").forEach(node=>{
     const parts=countdownParts(node.dataset.cdInline,now);
