@@ -158,31 +158,37 @@ ok("terms: poster shows readable date range (not ISO)", (() => {
 })());
 doc.querySelector(".term-poster").click();
 await sleep(140);
-ok("term detail: fees & promos embedded (calculator present)", !!doc.querySelector("#app .calc"));
-ok("term detail: value-added perk placed at TOP of page (.perk-top)", !!doc.querySelector("#app .perk-top"));
-ok("term detail: perk text present (encourages enrollment)", /Free Off-Peak Studio Lab Access/.test(doc.querySelector("#app").textContent));
-ok("term detail: module dates + days shown in calendar (no 'Final' word)", (() => {
+ok("term detail: two-column layout (term-layout with main + side)", !!doc.querySelector("#app .term-layout") && !!doc.querySelector("#app .term-main") && !!doc.querySelector("#app .term-side"));
+ok("term detail: sticky sidebar with Tuition Summary", /Tuition Summary/.test(doc.querySelector("#app .term-side")?.textContent || ""));
+ok("term detail: Plan pills in sidebar (6+)", doc.querySelectorAll("#app .term-side [data-plan]").length >= 6);
+ok("term detail: Delivery pills in sidebar (2)", doc.querySelectorAll("#app .term-side [data-mode]").length === 2);
+ok("term detail: large price display (.tc-price-amt)", !!doc.querySelector("#app .tc-price-amt"));
+ok("term detail: 'Enroll in Course' CTA present", /Enroll in Course/.test(doc.querySelector("#app .term-side")?.textContent || ""));
+ok("term detail: perk pill badge in header (studio lab access)", /Free Off-Peak Studio Lab Access at Upper Bonifacio Studio/.test(doc.querySelector("#app").textContent));
+ok("term detail: curriculum flow — 4 rows + 4 thumbnails", doc.querySelectorAll("#app .curr-row").length === 4 && doc.querySelectorAll("#app .curr-thumb svg").length === 4);
+ok("term detail: curriculum module dates + days (no 'Final' word)", (() => {
   const t = doc.querySelector("#app").textContent;
-  return !/Final:/.test(t) && /Term calendar/.test(t) && /Mon · Wed · Fri/.test(t);
+  return !/Final:/.test(t) && /Curriculum/.test(t) && /Mon · Wed · Fri/.test(t);
 })());
-ok("term detail: modules show holiday note", /shifted for holidays/i.test(doc.querySelector("#app").textContent));
-ok("term detail: calendar combines modules + milestones (4 module cards, 2 milestone dots)", (() => {
-  return doc.querySelectorAll(".cal-card").length === 4 && doc.querySelectorAll(".cal-ms-dot").length === 2;
-})());
+ok("term detail: timeline — 2 milestone markers", doc.querySelectorAll("#app .tl-dot").length === 2 && /Week 7 · Midterms/.test(doc.querySelector("#app").textContent) && /Week 12 · Final Projects/.test(doc.querySelector("#app").textContent));
 ok("term detail: no separate milestones section (milestones-row removed)", !doc.querySelector(".milestones-row"));
-ok("term detail: technical fees details collapsed by default (no open tier table)", !/Masterclass Bundle/.test(doc.querySelector("#app .acc.open")?.textContent || ""));
+ok("term detail: course-flow box merged (Build your course flow)", !!doc.querySelector("#app .course-flow"));
+ok("term detail: module rates merged into course flow", !!doc.querySelector("#app .course-flow .tbl"));
+ok("term detail: promo rules visible (non-stackable, early bird)", (() => {
+  const t = doc.querySelector("#app .course-flow").textContent;
+  return /Non-stackable/.test(t) && /Early Bird/.test(t);
+})());
+ok("term detail: Test Drive promo prominent", !!doc.querySelector("#app .cf-testdrive") && /Test Drive/.test(doc.querySelector("#app .cf-testdrive").textContent));
+ok("term detail: NO 'Where to read policies' pointer", !/Where to read policies/.test(doc.querySelector("#app").textContent));
 ok("term detail: back button renamed to 'Back to term selection' with arrow", /← Back to term selection/.test(doc.querySelector(".back-btn")?.textContent || ""));
 ok("term detail: back button is larger/prominent (.back-btn, 16px)", /\.back-btn\{[^}]*font-size:16px/.test(HTML));
 ok("term detail: discount tiers / promos present", /OFF|Bundle|Discount|Early Bird|Full-Year/.test(doc.querySelector("#app").textContent));
-ok("term detail: 'Enroll in this term' CTA present", /Enroll in /.test(doc.querySelector("#app").textContent));
-ok("term detail: calculator term selector is buttons (data-term)", doc.querySelectorAll(".opt[data-term]").length >= 1);
-ok("term detail: NO native <select> in calculator", doc.querySelectorAll(".calc select").length === 0);
-ok("term detail: accordion collapse CSS rule present", HTML.includes(".acc:not(.open) .body"));
+ok("term detail: course-flow term selector is buttons (data-term)", doc.querySelectorAll("#app .course-flow [data-term]").length >= 1);
+ok("term detail: NO native <select> in course flow", doc.querySelectorAll("#app .course-flow select").length === 0);
 ok("term detail: policies & payment NOT shown here (only in enroll)", (() => {
   const t = doc.querySelector("#app").textContent;
-  return !/Non-stackable|Withdrawal|Payment order|Do not send money|Security Bank|0000007820893/.test(t);
+  return !/Withdrawal|Payment order|Do not send money|Security Bank|0000007820893/.test(t);
 })());
-ok("term detail: benefits-first strip present (What you'll get)", /What you.ll get/.test(doc.querySelector("#app").textContent) && !!doc.querySelector("#app .benefit-chip"));
 ok("term detail: live countdown badge (data-cd-inline, ticks d/h/m/s)", !!doc.querySelector("[data-cd-inline]"));
 ok("term detail: readable start–end dates (no raw ISO)", (() => {
   const t = doc.querySelector("#app").textContent;
@@ -250,7 +256,7 @@ ok("term2: non-active term hides plan/discount/module-rate/test-drive/policies",
   const t = doc.querySelector("#app").textContent;
   return !/Masterclass Bundle|Individual Module Rates|Build your course flow|Policy rules/.test(t);
 })());
-ok("term2: retains term calendar (modules + milestones)", doc.querySelectorAll("#app .cal-card").length === 4 && doc.querySelectorAll("#app .cal-ms-dot").length === 2);
+ok("term2: retains curriculum flow + timeline (4 rows, 2 milestones)", doc.querySelectorAll("#app .curr-row").length === 4 && doc.querySelectorAll("#app .tl-dot").length === 2);
 ok("term2: 2-option pool shown (Join the pool + Reserve seat)", (() => {
   const btns = Array.from(doc.querySelectorAll("#app button")).map((b) => b.textContent);
   return btns.some((b) => /Join the pool/.test(b)) && btns.some((b) => /Reserve seat/.test(b));
