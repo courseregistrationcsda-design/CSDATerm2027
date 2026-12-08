@@ -78,33 +78,45 @@
   .tiny{font-size:12px}
   .xtiny{font-size:11px}
 
-  /* Hero — full-bleed banner, NOT clipped inside a box. Spans edge to edge. */
+  /* Hero — clipped box. Stacked images crossfade/blend every 5s, full-detail centered. */
   .hero{
     position:relative;overflow:hidden;color:var(--on-dark);
-    min-height:34vh;display:flex;align-items:flex-end;
-    margin:0 -16px;border-radius:0;
-    background-size:cover;background-position:center;
+    min-height:42vh;display:flex;align-items:flex-end;
+    border-radius:22px;
     background-color:var(--charcoal-2);
+    box-shadow:0 10px 30px var(--shadow-lg);
   }
-  @media(min-width:880px){ .hero{min-height:40vh} }
-  .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(33,29,26,.30) 0%,rgba(33,29,26,.60) 55%,rgba(33,29,26,.92) 100%);z-index:1}
-  .hero .hero-inner{position:relative;z-index:2;width:100%;padding:20px 20px 20px}
-  @media(min-width:768px){ .hero .hero-inner{padding:24px 36px 24px} }
+  @media(min-width:880px){ .hero{min-height:50vh} }
+  .hero-imgs{position:absolute;inset:0;z-index:0}
+  .hero-img{
+    position:absolute;inset:0;
+    background-size:contain;background-position:center;background-repeat:no-repeat;
+    background-color:var(--charcoal-2);
+    opacity:0;transition:opacity 1.4s ease;
+  }
+  .hero-img.active{opacity:1}
+  .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(33,29,26,.30) 0%,rgba(33,29,26,.55) 50%,rgba(33,29,26,.92) 100%);z-index:1}
+  .hero .hero-inner{position:relative;z-index:2;width:100%;padding:24px 22px 22px}
+  @media(min-width:768px){ .hero .hero-inner{padding:34px 40px 30px} }
   .hero .kicker{font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--accent-on-dark)}
-  .hero h1{font-size:26px;font-weight:900;margin-top:6px;letter-spacing:-.02em;color:#fff;line-height:1.08}
-  @media(min-width:768px){ .hero h1{font-size:38px} }
+  .hero h1{font-size:28px;font-weight:900;margin-top:6px;letter-spacing:-.02em;color:#fff;line-height:1.08}
+  @media(min-width:768px){ .hero h1{font-size:40px} }
   .hero p{margin:8px 0 0;font-size:13px;color:#f3ece1;max-width:460px;line-height:1.5}
   @media(min-width:768px){ .hero p{font-size:15px} }
   .hero .cta-box{
-    margin-top:12px;display:inline-flex;align-items:center;justify-content:center;
-    background:var(--accent);color:#fff;border-radius:10px;padding:10px 20px;
+    margin-top:14px;display:inline-flex;align-items:center;justify-content:center;
+    background:var(--accent);color:#fff;border-radius:10px;padding:11px 22px;
     font-size:13px;font-weight:800;box-shadow:0 4px 14px rgba(194,54,10,.45);
     transition:transform .08s ease,background .15s;
   }
-  @media(min-width:768px){ .hero .cta-box{font-size:14px;padding:12px 26px} }
+  @media(min-width:768px){ .hero .cta-box{font-size:14px;padding:13px 28px} }
   .hero .cta-box:active{transform:scale(.97)}
-  /* Early-bird tag — placed BELOW the CTA */
-  .hero .tag{display:inline-block;margin-top:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:3px 11px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fff}
+  /* Realtime countdown under the CTA — locked to the term-class calendar */
+  .hero .cd-big{margin-top:16px}
+  .hero .cd-big .lbl{color:#f3ece1}
+  .hero .cd-big .u span{color:#c9bdb0}
+  /* Early-bird line — plain text, NOT in a box */
+  .hero .eb-text{margin-top:12px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f3ece1;opacity:.95}
   .pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:11px 16px;font-size:14px;margin-top:18px;flex-wrap:wrap;color:#f4f7ff}
   .pill .u b{background:#fff;color:#0a1230}
   .btn{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:12px 22px;font-size:14px;font-weight:700;transition:transform .08s ease,background .15s}
@@ -671,9 +683,13 @@ function cdSpan(targetIso, label){
 
 function renderHome(app){
   app.style.paddingBottom="14px"; // compact so footer is always visible on one screen
+  const now=new Date();
+  const ebTerm=activeEarlyBirdTerm(now)||TERMS[0];
   const hero=el("section"); hero.className="hero";
-  hero.dataset.heroImgs=HERO_IMAGES.length;
-  setHeroImage(hero, 0);
+  // Stacked image layers — each shown in full (contain/center), crossfaded every 5s
+  const imgs=el("div"); imgs.className="hero-imgs";
+  HERO_IMAGES.forEach((src,i)=>{ const im=el("div"); im.className="hero-img"+(i===0?" active":""); im.style.backgroundImage=`url("${src}")`; imgs.appendChild(im); });
+  hero.appendChild(imgs);
   const inner=el("div"); inner.className="hero-inner";
   inner.innerHTML=`<div class="kicker">Cordillera School of Digital Arts · Baguio</div>
     <h1>CSDA 2027 Term Class</h1>
@@ -682,8 +698,15 @@ function renderHome(app){
   cta.textContent="Enroll now";
   cta.onclick=()=>{ screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
   inner.appendChild(cta);
-  const tag=el("span"); tag.className="tag"; tag.textContent="Early Bird · 15% OFF · Live now";
-  inner.appendChild(tag);
+  // Realtime countdown locked to the term-class calendar (Term 1 start), d/h/m/s
+  const cd=el("div"); cd.className="cd-big"; cd.dataset.cdBig=ebTerm.startDate;
+  const lbl=el("span"); lbl.className="lbl"; lbl.textContent="Term 1 starts in";
+  cd.appendChild(lbl);
+  cd.appendChild(cdUnitsBig(countdownParts(ebTerm.startDate,now)));
+  inner.appendChild(cd);
+  // Plain-text early-bird line — NOT placed in a box
+  const eb=el("div"); eb.className="eb-text"; eb.textContent="EARLY BIRD . 15%OFF. LIVE NOW";
+  inner.appendChild(eb);
   hero.appendChild(inner);
   app.appendChild(hero);
 
@@ -705,22 +728,17 @@ function renderHome(app){
   app.appendChild(facts);
 }
 
-// Cycle the hero background through the uploaded images every 3 seconds
+// Crossfade/blend the hero images every 5 seconds (subtle fade, full-detail)
 let heroIdx=0;
-function setHeroImage(hero, i){
-  if(!HERO_IMAGES.length) return;
-  heroIdx=i;
-  hero.style.backgroundImage=`url("${HERO_IMAGES[i]}")`;
-}
 function startHeroRotation(){
   setInterval(()=>{
-    const hero=document.querySelector(".hero");
-    if(!hero) return;
-    if(hero.dataset.heroImgs && Number(hero.dataset.heroImgs)>1){
-      heroIdx=(heroIdx+1)%HERO_IMAGES.length;
-      setHeroImage(hero, heroIdx);
-    }
-  }, 3000);
+    const imgs=document.querySelector(".hero .hero-imgs");
+    if(!imgs) return;
+    const layers=imgs.querySelectorAll(".hero-img");
+    if(layers.length<2) return;
+    heroIdx=(heroIdx+1)%layers.length;
+    layers.forEach((l,i)=>l.classList.toggle("active", i===heroIdx));
+  }, 5000);
 }
 
 /* ============================================================

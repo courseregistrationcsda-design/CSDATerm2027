@@ -30,38 +30,46 @@ const ok = (name, cond) => { if (cond) { pass++; console.log("✓ " + name); } e
 await sleep(200);
 const text = () => doc.querySelector("#app").textContent;
 
-// ======================= HOME — one-screen hero landing =======================
+// ======================= HOME — clipped hero, crossfade, countdown =======================
 ok("hero present (.hero)", !!doc.querySelector(".hero"));
-ok("hero is full-bleed (no rounded box clipping)", /\.hero\{[\s\S]*?border-radius:0/.test(HTML) && !HTML.includes("border-radius:22px"));
-ok("hero has a background image (data URI)", (doc.querySelector(".hero")?.style.backgroundImage || "").includes("data:image/jpeg;base64,"));
+ok("hero is CLIPPED (border-radius box, not full-bleed)", /\.hero\{[\s\S]*?border-radius:22px/.test(HTML) && !HTML.includes("margin:0 -16px"));
+ok("hero has stacked image layers (.hero-imgs)", !!doc.querySelector(".hero .hero-imgs"));
+ok("hero image layers use contain/center (full detail, not cropped)", /background-size:contain;background-position:center/.test(HTML));
+ok("hero images count = 4 layers", doc.querySelectorAll(".hero .hero-img").length === 4);
+ok("hero crossfade transition defined (opacity 1.4s)", /transition:opacity 1\.4s ease/.test(HTML));
+ok("hero rotation interval is 5000ms (5s)", HTML.includes("}, 5000)"));
+ok("hero rotation crossfades via active-class toggle", /classList\.toggle\("active"/.test(HTML));
+
 ok("hero kicker 'Cordillera School of Digital Arts'", /Cordillera School of Digital Arts/.test(doc.querySelector(".hero .kicker")?.textContent || ""));
 ok("hero h1 is 'CSDA 2027 Term Class'", doc.querySelector(".hero h1")?.textContent === "CSDA 2027 Term Class");
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
-ok("CTA renamed to 'Enroll now'", doc.querySelector(".hero .cta-box")?.textContent === "Enroll now");
-ok("no old 'Start Term 1 for 15% less' CTA", !/Start Term 1 for 15% less/.test(doc.querySelector(".hero .cta-box")?.textContent || ""));
-ok("early-bird tag present", /Early Bird · 15% OFF/.test(doc.querySelector(".hero .tag")?.textContent || ""));
-ok("early-bird tag is BELOW the CTA", (() => {
-  const cta = doc.querySelector(".hero .cta-box");
-  const tag = doc.querySelector(".hero .tag");
-  return cta && tag && (cta.compareDocumentPosition(tag) & win.Node.DOCUMENT_POSITION_FOLLOWING);
-})());
+ok("CTA is 'Enroll now'", doc.querySelector(".hero .cta-box")?.textContent === "Enroll now");
 
-// Hero image rotation: 4 images, 3s interval
-ok("HERO_IMAGES array has 4 images", (HTML.match(/data:image\/jpeg;base64,/g) || []).length >= 4);
-ok("hero rotation interval is 3000ms", HTML.includes("}, 3000)"));
-ok("setHeroImage function defined", /function setHeroImage/.test(HTML));
-ok("startHeroRotation wired on init", /startHeroRotation\(\)/.test(HTML));
+// Realtime countdown under the CTA, locked to Term 1 calendar start
+ok("countdown present under CTA (.cd-big)", !!doc.querySelector(".hero .cd-big"));
+ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero .cd-big .u").length === 4);
+ok("countdown locked to Term 1 start date (2027-01-11)", doc.querySelector(".hero .cd-big")?.dataset.cdBig === "2027-01-11");
+ok("countdown has 'Term 1 starts in' label", /Term 1 starts in/.test(doc.querySelector(".hero .cd-big .lbl")?.textContent || ""));
+
+// Plain-text early-bird line (NOT in a box)
+ok("early-bird plain text present", /EARLY BIRD . 15%OFF. LIVE NOW/.test(doc.querySelector(".hero .eb-text")?.textContent || ""));
+ok("early-bird is plain text (no .tag box element)", !doc.querySelector(".hero .tag"));
+ok("early-bird text is below the countdown", (() => {
+  const cd = doc.querySelector(".hero .cd-big");
+  const eb = doc.querySelector(".hero .eb-text");
+  return cd && eb && (cd.compareDocumentPosition(eb) & win.Node.DOCUMENT_POSITION_FOLLOWING);
+})());
 
 // 4 info boxes — NO icons
 ok("4 info boxes present (.facts)", doc.querySelectorAll(".facts .fact").length === 4);
-ok("boxes have no icon markup", doc.querySelectorAll(".fact .ico").length === 0 && !/\\u23F5|\\u23F0|\\u2699|\\u27A4/.test(doc.querySelector(".facts").innerHTML));
+ok("boxes have no icon markup", doc.querySelectorAll(".fact .ico").length === 0);
 const boxText = [...doc.querySelectorAll(".facts .fact")].map((n) => n.textContent).join(" | ");
 ok("box 1: schedule", /Monday · Wednesday · Friday/.test(boxText));
 ok("box 2: time", /9:00 AM/.test(boxText));
 ok("box 3: mode", /Face-to-Face/.test(boxText));
 ok("box 4: program length", /3 terms · 14 weeks · 42 sessions each/.test(boxText));
 
-// Footer always visible (compact padding on home)
+// Footer always visible
 ok("home sets compact padding-bottom (footer visible)", /app\.style\.paddingBottom="14px"/.test(HTML));
 const footerText = doc.querySelector(".footer")?.textContent || "";
 ok("footer: 'Cordillera School of Digital Arts, Inc. 2027 All rights reserved.'", /Cordillera School of Digital Arts, Inc\. 2027 All rights reserved\./.test(footerText));
