@@ -57,9 +57,8 @@
   body.screen-home #app{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:20px;padding:0 16px 96px}
   body.screen-home .wrap{max-width:none;margin:0;padding:0}
   body.screen-home .hero-text{max-width:min(540px,48vw);margin:0}
-  body.screen-home .facts-section{max-width:min(540px,48vw);margin:0}
   @media(max-width:720px){
-    body.screen-home .hero-text,body.screen-home .facts-section{max-width:94%}
+    body.screen-home .hero-text{max-width:94%}
   }
   /* Hero images stick on the landing page only — hidden on terms/enroll/FAQ */
   body:not(.screen-home) .hero{display:none}
@@ -79,7 +78,7 @@
   .corner-btn{position:fixed;right:20px;z-index:40;width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--paper);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px var(--shadow);transition:background .15s,border-color .15s,transform .08s}
   .corner-btn:hover{border-color:var(--brand);transform:translateY(-2px)}
   .corner-btn:active{transform:scale(.94)}
-  #fs-btn{bottom:56px}
+  #fs-btn{bottom:72px}
   #theme-btn{bottom:20px}
   .tbtn{
     width:38px;height:38px;flex:0 0 auto;border-radius:10px;border:1px solid var(--line);
@@ -131,11 +130,13 @@
   .hero-text .cd-big{margin:6px 0 0;width:100%;max-width:320px}
   .hero-text .cd-big .u span{color:var(--hero-fg);opacity:.8}
   .hero-text .eb-text{margin:10px 0 0;width:100%;max-width:320px;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.95;text-shadow:0 1px 5px rgba(0,0,0,.5)}
-  .hero-text .td-link{margin:8px 0 0;width:100%;max-width:320px;font-size:11px;font-weight:700;background:none;border:none;padding:0;cursor:pointer;text-align:left;text-shadow:0 1px 5px rgba(0,0,0,.5)}
-  .hero-text .td-link:hover{opacity:1}
+  /* "Try Week 1" — a prominent, larger note so users see it at a glance. */
+  .hero-text .td-link{margin:14px 0 0;display:inline-flex;align-items:center;justify-content:center;width:auto;max-width:none;font-size:15px;font-weight:800;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.55);border-radius:999px;padding:11px 22px;cursor:pointer;text-align:center;color:var(--hero-fg);text-shadow:0 1px 6px rgba(0,0,0,.55);backdrop-filter:blur(2px);transition:transform .15s ease,background .15s,border-color .15s}
+  .hero-text .td-link:hover{background:rgba(255,255,255,.26);border-color:rgba(255,255,255,.8);transform:translateY(-2px)}
+  .hero-text .td-link:active{transform:scale(.97)}
   /* "Explore more term classes" — circle with a plus sign, always findable. */
   .explore-fab{
-    position:fixed;left:auto;right:22px;bottom:96px;z-index:7;width:56px;height:56px;border-radius:50%;
+    position:fixed;left:auto;right:20px;bottom:124px;z-index:7;width:56px;height:56px;border-radius:50%;
     background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;
     font-size:30px;font-weight:900;line-height:1;box-shadow:0 8px 22px rgba(0,0,0,.4);
     cursor:pointer;animation:fabpulse 2.4s ease-in-out infinite;transition:transform .15s ease,background .15s;
@@ -144,7 +145,7 @@
   .explore-fab:hover{background:var(--accent-ink);transform:scale(1.06)}
   .explore-fab:active{transform:scale(.94)}
   .explore-pop{
-    position:fixed;left:auto;right:22px;bottom:160px;z-index:8;width:280px;max-width:calc(100vw - 44px);
+    position:fixed;left:auto;right:20px;bottom:196px;z-index:8;width:280px;max-width:calc(100vw - 44px);
     background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;
     box-shadow:0 12px 32px var(--shadow-lg);opacity:0;visibility:hidden;transform:translateY(8px);
     transition:opacity .18s ease,transform .18s ease,visibility .18s;
@@ -211,12 +212,6 @@
   .eb .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px}
 
   /* Key facts — 4 icon-less info boxes, with breathing room */
-  /* The 4 info boxes are small accent chips on the landing screen. */
-  .facts-section{margin:0}
-  .facts{display:flex;flex-wrap:wrap;gap:8px}
-  .fact{display:inline-flex;align-items:baseline;gap:7px;max-width:100%;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:6px 13px;box-shadow:0 1px 4px rgba(0,0,0,.22);backdrop-filter:blur(2px)}
-  .fact .lab{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--accent-on-dark);opacity:.92;white-space:nowrap}
-  .fact .val{font-size:11px;font-weight:600;line-height:1.25;color:var(--hero-fg)}
 
   /* Table */
   .tbl{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;font-size:13px}
@@ -405,10 +400,10 @@
   .pool-footer .card{padding:16px}
 
   /* Subtle hover over every interactive element (consistent, light) */
-  .cta-box,.btn,.tab,.chip,.mtag,.acc>button,.explore-fab,.fact,.opt,.back-btn,.td-link,.tbtn,.term-poster{
+  .cta-box,.btn,.tab,.chip,.mtag,.acc>button,.explore-fab,.opt,.back-btn,.td-link,.tbtn,.term-poster{
     transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease,border-color .15s ease,color .15s ease;
   }
-  .cta-box:hover,.btn:hover,.tab:hover,.chip:hover,.mtag:hover,.acc>button:hover,.explore-fab:hover,.fact:hover,.opt:hover,.back-btn:hover,.td-link:hover{
+  .cta-box:hover,.btn:hover,.tab:hover,.chip:hover,.mtag:hover,.acc>button:hover,.explore-fab:hover,.opt:hover,.back-btn:hover,.td-link:hover{
     transform:translateY(-2px);
   }
   .cta-box:hover{box-shadow:0 10px 24px rgba(165,64,85,.5)}
@@ -954,6 +949,13 @@ function cdSpan(targetIso, label){
   return wrap;
 }
 
+// Best promotional plan available on the program — the highest-discount promo
+// a general enrollee can pick (legacy is excluded; it needs alumni status).
+function bestPromoPlan(){
+  const promos=PLANS.filter(p=>p.discount>0 && p.id!=="legacy");
+  const best=promos.reduce((a,b)=>b.discount>a.discount?b:a, promos[0]);
+  return best?best.id:"single";
+}
 function renderHome(app){
   const now=new Date();
   const ebTerm=activeEarlyBirdTerm(now)||TERMS[0];
@@ -964,7 +966,7 @@ function renderHome(app){
     <p>Three 14-week terms of creative digital arts — ${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio. One seat at a time.</p>`;
   const cta=el("button"); cta.className="cta-box";
   cta.textContent="Enroll now";
-  cta.onclick=()=>{ screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
+  cta.onclick=()=>{ calc.termId=ebTerm.id; calc.plan=bestPromoPlan(); enroll={step:0,termId:calc.termId,plan:calc.plan,mode:calc.mode,schedule:calc.schedule,moduleIds:[...calc.moduleIds],legacyScope:calc.legacyScope,student:"",parentName:"",parentPhone:"",parentEmail:"",policiesAgreed:false}; screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
   ht.appendChild(cta);
   const cdLabel=el("div"); cdLabel.className="cd-label"; cdLabel.textContent="Term 1 starts in";
   ht.appendChild(cdLabel);
@@ -974,7 +976,7 @@ function renderHome(app){
   const eb=el("div"); eb.className="eb-text"; eb.textContent=`EARLY BIRD . 15%OFF. LIVE NOW · SAVE ${php(FEES.bundles.earlyBird.save.f2f)}`;
   ht.appendChild(eb);
   const td=el("button"); td.className="td-link"; td.textContent=`Try Week 1 · ${php(FEES.testDrive)} →`;
-  td.onclick=()=>{ calc.plan="testDrive"; calc.termId=ebTerm.id; screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
+  td.onclick=()=>{ calc.termId=ebTerm.id; calc.plan=activeEarlyBirdTerm(now)?"earlyBird":bestPromoPlan(); openTermId=ebTerm.id; screen="terms"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
   ht.appendChild(td);
   app.appendChild(ht);
   // "Explore more term classes" — circle with a plus sign + info popup
@@ -985,22 +987,6 @@ function renderHome(app){
   fab.onclick=()=>{ pop.classList.toggle("open"); };
   app.appendChild(fab);
   app.appendChild(pop);
-  // The 4 info boxes — schedule, time, mode, program length — no icons
-  const facts=el("section"); facts.className="facts-section";
-  const grid=el("div"); grid.className="facts";
-  const BOXES=[
-    {lab:"Schedule", val:SCHEDULE.days.join(" · ")},
-    {lab:"Time", val:SCHEDULE.timeSlots.map(t=>t.label).join(" / ")},
-    {lab:"Mode", val:SCHEDULE.format},
-    {lab:"Program", val:"3 terms · 14 weeks · 42 sessions each"}
-  ];
-  BOXES.forEach(b=>{
-    const d=el("div"); d.className="fact";
-    d.innerHTML=`<div class="lab">${b.lab}</div><div class="val">${b.val}</div>`;
-    grid.appendChild(d);
-  });
-  facts.appendChild(grid);
-  app.appendChild(facts);
 }
 
 // Crossfade/blend the hero images every 5 seconds (subtle fade, full-detail)

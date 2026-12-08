@@ -85,21 +85,20 @@ ok("landing: countdown label left-aligned (no text-align:center)", !/hero-text \
 // Recommendation #6 — absolute saving surfaced on the hero
 ok("landing: early-bird absolute saving surfaced on hero", /EARLY BIRD . 15%OFF. LIVE NOW . SAVE/.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
 // Recommendation #4 — Test Drive headline trial on the hero
-ok("landing: Test Drive trial mention on hero", /Try Week 1/.test(doc.querySelector(".hero-text")?.textContent || ""));
+ok("landing: Try Week 1 note on hero", /Try Week 1/.test(doc.querySelector(".hero-text")?.textContent || ""));
 
 // Footer pinned to bottom on every screen (flex column, dynamic viewport)
 ok("flex layout pins footer to bottom on every screen", /body\{[^}]*min-height:100dvh;display:flex;flex-direction:column/.test(HTML));
 ok("render() toggles screen-home body class", /classList\.toggle\("screen-home"/.test(HTML));
 
-// 4 info boxes — now small accent chips (NO icons, no grid cards)
-ok("4 info boxes present (.facts)", doc.querySelectorAll(".facts .fact").length === 4);
-ok("boxes have no icon markup", doc.querySelectorAll(".fact .ico").length === 0);
-ok("accents: schedule/time/mode/program are small chips (flex row + pill)", /\.facts\{[^}]*display:flex/.test(HTML) && /\.fact\{[^}]*border-radius:999px/.test(HTML));
-const boxText = [...doc.querySelectorAll(".facts .fact")].map((n) => n.textContent).join(" | ");
-ok("box 1: schedule", /Monday · Wednesday · Friday/.test(boxText));
-ok("box 2: time", /9:00 AM/.test(boxText));
-ok("box 3: mode", /Face-to-Face/.test(boxText));
-ok("box 4: program length", /3 terms · 14 weeks · 42 sessions each/.test(boxText));
+// Schedule/Time/Mode/Program removed from the landing
+ok("landing: schedule/time/mode/program boxes removed", doc.querySelectorAll(".facts .fact").length === 0 && !doc.querySelector(".facts-section"));
+// Try Week 1 — a larger, prominent note
+ok("landing: Try Week 1 is a larger prominent note (pill, 15px)", /\.hero-text \.td-link\{[^}]*font-size:15px/.test(HTML) && /\.hero-text \.td-link\{[^}]*border-radius:999px/.test(HTML));
+// Try Week 1 clicks launch the active term with the promo pre-selected
+ok("landing: Try Week 1 launches active term with promo pre-selected", /td\.onclick=\(\)=>\{[^}]*openTermId=ebTerm\.id/.test(HTML) && /td\.onclick=\(\)=>\{[^}]*calc\.plan=activeEarlyBirdTerm\(now\)\?"earlyBird":bestPromoPlan\(\)/.test(HTML));
+// Enroll now pre-selects the best promo available on the program
+ok("landing: Enroll now pre-selects the best promo (bestPromoPlan)", /cta\.onclick=\(\)=>\{[^}]*calc\.plan=bestPromoPlan\(\)/.test(HTML) && /function bestPromoPlan\(\)/.test(HTML));
 
 // Footer always visible
 ok("footer is fixed, transparent, directly over the hero (no box)", /\.footer\{position:fixed/.test(HTML) && /\.footer\{[^}]*border:none/.test(HTML) && /\.wrap\{[^}]*padding:18px 16px 110px/.test(HTML));
@@ -123,7 +122,7 @@ ok("responsive: hero is fixed full-bleed background", /\.hero\{[^}]*position:fix
 // Landing: title/counter column centered vertically, still left-aligned
 ok("landing: title/counter column vertically centered (justify-content:center)", /body\.screen-home #app\{[^}]*justify-content:center/.test(HTML));
 ok("landing: column left-aligned (align-items:flex-start)", /body\.screen-home #app\{[^}]*align-items:flex-start/.test(HTML));
-ok("responsive: landing content on left, browse on right, hero only on landing", /body\.screen-home \.hero-text[^}]*margin:0/.test(HTML) && /\.explore-fab\{[^}]*right:22px/.test(HTML) && /body:not\(.screen-home\) \.hero\{display:none\}/.test(HTML));
+ok("responsive: landing content on left, browse on right, hero only on landing", /body\.screen-home \.hero-text[^}]*margin:0/.test(HTML) && /\.explore-fab\{[^}]*right:20px/.test(HTML) && /body:not\(.screen-home\) \.hero\{display:none\}/.test(HTML));
 
 // ======================= NEW — fullscreen square icon, dark default, spacing =======================
 ok("fullscreen: square corner-bracket icon SVG (fsIcon, not the old corner glyphs)", /function fsIcon/.test(HTML) && /viewBox="0 0 24 24"/.test(HTML) && !/textContent="?\\u2921/.test(HTML));
@@ -137,7 +136,8 @@ ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.w
 ok("header bar removed (no .tabbar)", !doc.querySelector(".tabbar"));
 ok("chrome: home icon present", !!doc.querySelector("#home-btn"));
 ok("chrome: fullscreen + theme buttons present", !!doc.querySelector("#fs-btn") && !!doc.querySelector("#theme-btn"));
-ok("chrome: fullscreen + theme sit below the plus icon (bottom-right)", /\.corner-btn\{[^}]*position:fixed/.test(HTML) && /#fs-btn\{bottom:56px\}/.test(HTML) && /#theme-btn\{bottom:20px\}/.test(HTML) && /\.explore-fab\{[^}]*bottom:96px/.test(HTML));
+ok("chrome: fullscreen + theme sit below the plus icon (bottom-right)", /\.corner-btn\{[^}]*position:fixed/.test(HTML) && /#fs-btn\{bottom:72px\}/.test(HTML) && /#theme-btn\{bottom:20px\}/.test(HTML) && /\.explore-fab\{[^}]*bottom:124px/.test(HTML));
+ok("chrome: plus, fullscreen, theme all aligned to right:20px", /\.explore-fab\{[^}]*right:20px/.test(HTML) && /\.explore-pop\{[^}]*right:20px/.test(HTML) && /\.corner-btn\{[^}]*right:20px/.test(HTML));
 ok("chrome: home icon hidden on the landing (shows beyond it)", !doc.querySelector("#home-btn")?.classList.contains("show"));
 ok("landing: plus-icon popup open by default", doc.querySelector(".explore-pop")?.classList.contains("open"));
 
