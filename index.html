@@ -60,6 +60,15 @@
   @media(max-width:720px){
     body.screen-home .hero-text{max-width:94%}
   }
+  /* Very small phones (≤480px): center the title, CTA, countdown column
+     so it reads cleanly on a narrow screen instead of hugging the left. */
+  @media(max-width:480px){
+    body.screen-home #app{align-items:center}
+    body.screen-home .hero-text{max-width:92%;text-align:center}
+    .hero-text .kicker,.hero-text h1,.hero-text p{text-align:center}
+    .hero-text .cta-box,.hero-text .cd-label,.hero-text .cd-big,.hero-text .eb-text{margin-left:auto;margin-right:auto}
+    .hero-text .td-link{margin-left:auto;margin-right:auto}
+  }
   /* Hero images stick on the landing page only — hidden on terms/enroll/FAQ */
   body:not(.screen-home) .hero{display:none}
   h1,h2,h3{margin:0;line-height:1.2}

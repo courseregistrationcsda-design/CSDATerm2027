@@ -82,6 +82,21 @@ ok("explore FAB has pulse animation (draws the eye)", /fabpulse/.test(HTML));
 ok("landing: CTA left-aligned (margin not auto, no center)", /hero-text \.cta-box\{[^}]*margin:14px 0 0/.test(HTML));
 ok("landing: countdown left-aligned (margin not auto)", /hero-text \.cd-big\{[^}]*margin:6px 0 0/.test(HTML));
 ok("landing: countdown label left-aligned (no text-align:center)", !/hero-text \.cd-label\{[^}]*text-align:center/.test(HTML));
+// Very small phones (≤480px): title + CTA + countdown column centered.
+ok("mobile-small: ≤480px centers the title/CTA column", (() => {
+  const i = HTML.indexOf("@media(max-width:480px){");
+  if (i < 0) return false;
+  let depth = 0, j = i, end = -1;
+  for (; j < HTML.length; j++) {
+    if (HTML[j] === "{") depth++;
+    else if (HTML[j] === "}") { depth--; if (depth === 0) { end = j; break; } }
+  }
+  if (end < 0) return false;
+  const block = HTML.slice(i, end + 1);
+  return /align-items:center/.test(block)
+    && /body\.screen-home \.hero-text\{[^}]*text-align:center/.test(block)
+    && /\.cta-box/.test(block) && /\.cd-big/.test(block) && /\.td-link/.test(block);
+})());
 // Recommendation #6 — absolute saving surfaced on the hero
 ok("landing: early-bird absolute saving surfaced on hero", /EARLY BIRD . 15%OFF. LIVE NOW . SAVE/.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
 // Recommendation #4 — Test Drive headline trial on the hero
