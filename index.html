@@ -114,20 +114,20 @@
   @media(min-width:768px){ .hero p{font-size:15px} }
   /* CTA — 25% larger */
   .hero .cta-box{
-    margin-top:18px;display:inline-flex;align-items:center;justify-content:center;
+    margin:18px auto 0;display:flex;width:100%;max-width:340px;align-items:center;justify-content:center;
     background:var(--accent);color:#fff;border-radius:12px;padding:14px 28px;
     font-size:16px;font-weight:800;box-shadow:0 6px 18px rgba(194,54,10,.45);
     transition:transform .08s ease,background .15s;
   }
   @media(min-width:768px){ .hero .cta-box{font-size:18px;padding:17px 36px} }
   .hero .cta-box:active{transform:scale(.97)}
-  /* Countdown label text — sits directly under the CTA */
-  .hero .cd-label{margin-top:16px;font-size:12px;font-weight:700;color:#f3ece1;letter-spacing:.02em}
-  /* Countdown — under the label */
-  .hero .cd-big{margin-top:8px}
+  /* Countdown label text — sits directly under the CTA, same width measure */
+  .hero .cd-label{margin:16px auto 0;width:100%;max-width:340px;font-size:12px;font-weight:700;color:#f3ece1;letter-spacing:.02em;text-align:center}
+  /* Countdown — under the label, same width measure as the CTA */
+  .hero .cd-big{margin:8px auto 0;width:100%;max-width:340px}
   .hero .cd-big .u span{color:#c9bdb0}
-  /* Early-bird line — plain text, NOT in a box */
-  .hero .eb-text{margin-top:14px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f3ece1;opacity:.95}
+  /* Early-bird line — plain text, NOT in a box, same width measure */
+  .hero .eb-text{margin:14px auto 0;width:100%;max-width:340px;text-align:center;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f3ece1;opacity:.95}
   /* "Explore more term classes" link — lower-right corner of the hero box */
   .hero .explore-link{
     position:absolute;right:16px;bottom:16px;z-index:3;
@@ -249,6 +249,17 @@
   .modules .mtags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
   .mtag{font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--surface);color:var(--ink6)}
   .mtag.sky{background:var(--sky-bg);color:var(--sky-ink)}
+  .mtag.days{background:#ecfdf5;color:#047857;border:1px solid #6ee7b7}
+
+  /* Value-added perk — top of the term page, compact enrollment nudge */
+  .perk-top{margin-top:18px;border:1px solid #6ee7b7;border-radius:16px;background:linear-gradient(135deg,#ecfdf5,#d1fae5);padding:16px}
+
+  /* Milestones — 2 boxes side by side */
+  .milestones-row{display:flex;flex-direction:row;gap:10px;flex-wrap:wrap}
+
+  /* Pool footer — small, below the 3 term boxes */
+  .pool-footer{padding-top:18px;border-top:1px solid var(--line)}
+  .pool-footer .card{padding:16px}
 
   /* Accordion */
   .acc{border:1px solid var(--line);border-radius:var(--r);background:var(--paper);overflow:hidden}
@@ -565,6 +576,48 @@ function todayIso(){ const d=new Date(); return toIso(d); }
 // Human-readable date, e.g. "February 22, 2027" — used for every date display.
 function fmtDate(iso){ if(!iso) return ""; const d=parseDate(iso); return d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}); }
 function earlyBirdUntilOf(term){ return term.startDate?addDays(term.startDate,-15):null; }
+
+/* ============================================================
+   HOLIDAY-ADJUSTED SESSION CALENDAR
+   Class days are Monday / Wednesday / Friday. National holidays that fall
+   on a class day are skipped (no class), so every session — and therefore
+   every module's final date and milestone — is shifted forward. Adjust
+   HOLIDAYS here when the official 2027 list changes.
+   ============================================================ */
+// Philippine national holidays on class days during the 2027 term windows.
+// (Easter 2027 = March 28, so Maundy Thursday = Mar 25, Good Friday = Mar 26.)
+const HOLIDAYS = new Set([
+  "2027-01-01", // New Year's Day
+  "2027-03-26", // Good Friday
+  "2027-04-09", // Araw ng Kagitingan
+  "2027-08-30", // National Heroes Day (last Monday of August)
+  "2027-11-01", // All Saints' Day
+  "2027-11-30", // Bonifacio Day
+  "2027-12-25", // Christmas Day
+]);
+function isClassDay(d){ const g=d.getDay(); return g===1||g===3||g===5; } // Mon/Wed/Fri
+function isHoliday(d){ return HOLIDAYS.has(d.toISOString().slice(0,10)); }
+/** Walk MWF days from `startIso`, skipping holidays, returning N session Dates. */
+function sessionDates(startIso, n){
+  const out=[]; let d=parseDate(startIso);
+  while(out.length<n){ if(isClassDay(d)&&!isHoliday(d)) out.push(new Date(d)); d.setDate(d.getDate()+1); }
+  return out;
+}
+/** The 42 holiday-adjusted session dates for a term, as ISO strings. */
+function termSessionIso(term){ return sessionDates(term.startDate, term.sessions).map(toIso); }
+/** Build per-module schedules: { name, sessions, finalIso, firstIso, days }. */
+function moduleSchedule(term){
+  const sd=termSessionIso(term);
+  const days=["Mon","Wed","Fri"];
+  const out=[]; let i=0;
+  for(const m of term.modules){
+    const firstIso=sd[i];
+    const finalIso=sd[i+m.sessions-1];
+    out.push({ name:m.name, sessions:m.sessions, mode:m.mode, slot:m.slot, firstIso, finalIso, days });
+    i+=m.sessions;
+  }
+  return out;
+}
 function effectivePublishedOn(term){
   if(term.publishedOn) return term.publishedOn;
   const idx=TERMS.findIndex(t=>t.id===term.id);
@@ -866,27 +919,10 @@ function renderTerms(app){
   });
   app.appendChild(grid);
 
-  // Term pipeline — graphic flow: each term builds on the last
-  const pl=el("section"); pl.className="section";
-  pl.innerHTML=`<h2>The term pipeline</h2>
-    <p class="muted" style="margin:4px 0 0;font-size:14px">A clear path — each term builds on the last, ending in real portfolio work.</p>`;
-  const pipe=el("div"); pipe.className="pipe-graph";
-  TERM_GOALS.forEach(g=>{
-    const node=el("div"); node.className="pg-node"; node.style.background=`linear-gradient(135deg, ${g.color}, ${g.color}dd)`;
-    const dot=el("div"); dot.className="pg-dot"; dot.textContent=g.index;
-    const t=el("div"); t.className="pg-t"; t.textContent=`Term ${g.index} of 3`;
-    const h=el("h3"); h.textContent=g.name.replace(/^Term \d · /,"");
-    const out=el("div"); out.className="pg-out"; out.textContent=g.output;
-    node.appendChild(dot); node.appendChild(t); node.appendChild(h); node.appendChild(out);
-    pipe.appendChild(node);
-  });
-  pl.appendChild(pipe);
-  app.appendChild(pl);
-
-  // Pool — automatic updates for new terms, classes, and promos
-  const poolSec=el("section"); poolSec.className="section";
-  poolSec.innerHTML=`<h2>Get automatic updates</h2>
-    <p class="muted" style="margin:4px 0 0;font-size:14px">Not ready to enroll yet? Join the pool — we'll email you the moment a new term, class, or promo opens.</p>`;
+  // Small footer — automatic updates via the pool. Minimal, below the 3 boxes.
+  const poolSec=el("div"); poolSec.className="section pool-footer";
+  poolSec.innerHTML=`<p class="xtiny" style="font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--ink5);margin:0">Not ready yet?</p>
+    <p class="muted" style="font-size:13px;margin:6px 0 0">Get automatic updates — join the pool and we'll email you the moment a new term, class, or promo opens.</p>`;
   poolSec.appendChild(poolCard("all upcoming terms","pool-all"));
   app.appendChild(poolSec);
 }
@@ -909,6 +945,16 @@ function renderTermDetail(app,t){
     </div>`;
   app.appendChild(hero);
 
+  // Value-added perk - placed at the TOP of the term page to encourage enrollments
+  const perk=el("div"); perk.className="perk-top";
+  perk.innerHTML=`<div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#047857">INCLUDED AT NO EXTRA COST</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <p style="font-size:16px;font-weight:800;color:#064e3b;margin:8px 0 2px;letter-spacing:-.01em">Free Off-Peak Studio Lab Access</p>
+      <span class="badge" style="background:#ecfdf5;color:#047857;border:1px solid #6ee7b7">Enrollee perk</span>
+    </div>
+    <p style="font-size:13px;color:#065f46;margin:0;line-height:1.5">Workstation & pen-display practice hours at the Upper Bonifacio Studio Lab outside class blocks - valued at ₱80/hr, yours <b>free</b> as an enrollee. No extra fee, no hidden cost.</p>`;
+  app.appendChild(perk);
+
   // Schedule
   const sch=el("section"); sch.className="section"; sch.innerHTML=`<h2>Class schedule</h2>`;
   const c1=el("div"); c1.className="chips"; c1.style.marginTop="12px";
@@ -930,28 +976,39 @@ function renderTermDetail(app,t){
     app.appendChild(co);
   }
 
-  // Modules
-  const mod=el("section"); mod.className="section"; mod.innerHTML=`<h2>Modules</h2>`;
+  // Modules — each with its final (holiday-adjusted) date and class days
+  const mods=moduleSchedule(t);
+  const mod=el("section"); mod.className="section"; mod.innerHTML=`<h2>Modules</h2>
+    <p class="xtiny muted" style="margin:4px 0 0">Dates below are shifted for holidays (no class on national holidays).</p>`;
   const ul=el("ul"); ul.className="modules"; ul.style.marginTop="12px";
-  t.modules.forEach(m=>{
+  mods.forEach(m=>{
     const li=el("li");
     li.innerHTML=`<div class="mname">${m.name}</div>
       <div class="mtags">
         <span class="mtag ${m.mode==="Online"?"sky":""}">${m.mode==="Online"?"Online":"Face-to-Face"}</span>
         <span class="mtag">MWF ${m.slot}</span>
         <span class="mtag">${m.sessions} sessions</span>
+        <span class="mtag days">Final: ${fmtDate(m.finalIso)} · Days: ${m.days.join(" · ")}</span>
       </div>`;
     ul.appendChild(li);
   });
   mod.appendChild(ul);
   app.appendChild(mod);
 
-  // Milestones
-  const w7=addDays(t.startDate,42), w12=addDays(t.startDate,77);
+  // Milestones — 2 compact boxes, side by side, on the adjusted session calendar
+  const sdIso=termSessionIso(t);
+  const midIso=sdIso[20];     // 21st session ~ end of Week 7
+  const finIso=sdIso[35];     // 36th session ~ Week 12
   const ms=el("section"); ms.className="section"; ms.innerHTML=`<h2>Term milestones</h2>`;
-  const msp=el("div"); msp.style.cssText="margin-top:12px;display:flex;flex-direction:column;gap:10px";
-  msp.innerHTML=`<div class="card" style="padding:14px"><p style="font-size:14px;font-weight:600">Week 7 — Midterms</p><p class="xtiny muted" style="margin:6px 0 0">Around ${fmtDate(w7)}. A checkpoint where students show their progress mid-term.</p></div>
-    <div class="card" style="padding:14px"><p style="font-size:14px;font-weight:600">Week 12 — Final Projects</p><p class="xtiny muted" style="margin:6px 0 0">Around ${fmtDate(w12)}. The culmination of the term — final projects and portfolio pieces are due.</p></div>`;
+  const msp=el("div"); msp.className="milestones-row"; msp.style.marginTop="12px";
+  msp.innerHTML=`<div class="card" style="padding:14px;flex:1;min-width:140px">
+      <p style="font-size:14px;font-weight:600">Week 7 — Midterms</p>
+      <p class="xtiny muted" style="margin:6px 0 0">${fmtDate(midIso)} · a mid-term checkpoint where students show their progress.</p>
+    </div>
+    <div class="card" style="padding:14px;flex:1;min-width:140px">
+      <p style="font-size:14px;font-weight:600">Week 12 — Final Projects</p>
+      <p class="xtiny muted" style="margin:6px 0 0">${fmtDate(finIso)} · the culmination — final projects and portfolio pieces are due.</p>
+    </div>`;
   ms.appendChild(msp);
   app.appendChild(ms);
 
@@ -986,44 +1043,27 @@ function renderTermFees(app, term){
   const tName = term ? term.name : "this term";
   // Default the calculator to the opened term so prices are scoped to it.
   if(term && (!calc.termId || TERMS.every(x=>x.id!==calc.termId))) calc.termId = term.id;
-  // Embedded section: append a heading (do NOT wipe app — the term detail
-  // hero/schedule/modules above must be preserved).
+  // Embedded section: append a compact heading (do NOT wipe app - the term
+  // detail hero/schedule/modules/perk above must be preserved).
   const head=el("div");
-  head.innerHTML=`<h1 style="font-size:22px;font-weight:800;letter-spacing:-.02em">Fees &amp; promos — ${esc(tName)}</h1>
-    <p class="muted" style="margin:4px 0 0;font-size:14px">All prices in PHP. No payments online — a registrar confirms your seat first.</p>`;
+  head.innerHTML=`<h2 style="font-size:16px;font-weight:800;letter-spacing:-.01em;margin:0">Fees &amp; promos` + (tName?` - ${esc(tName)}`:"") + `</h2>
+    <p class="muted" style="margin:4px 0 0;font-size:13px">Pick a plan in the calculator below - your exact price updates in real time.</p>`;
   app.appendChild(head);
 
-  // Value-added perk — prominent CTA at the top of fees
-  const perk=el("div"); perk.className="section"; perk.style.marginTop="20px";
-  perk.innerHTML=`<div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #6ee7b7;border-radius:16px;padding:20px">
-      <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#047857">✓ Included at no extra cost</div>
-      <p style="font-size:20px;font-weight:800;color:#064e3b;margin:8px 0 6px;letter-spacing:-.01em">Free Off-Peak Studio Lab Access!</p>
-      <p style="font-size:14px;color:#065f46;margin:0;line-height:1.55">Workstation and pen-display practice hours at the Upper Bonifacio Studio Lab outside class blocks — valued at ₱80/hr, yours <b>free</b> as an enrollee. No extra fee, no hidden cost.</p>
-    </div>`;
-  app.appendChild(perk);
-
-  // Calculator
-  const calcBox=el("div"); calcBox.className="calc"; calcBox.style.marginTop="24px";
-  calcBox.innerHTML=`<h2>Build your own course flow</h2>
-    <p class="lead">Pick your plan, delivery mode, and schedule — your exact price updates in real time. For every visitor, free to use.</p>`;
+  // Calculator - the minimal, interactive core. Everything technical is collapsed below.
+  const calcBox=el("div"); calcBox.className="calc"; calcBox.style.marginTop="14px";
+  calcBox.innerHTML=`<h2 style="font-size:15px">Build your course flow</h2>
+    <p class="lead">Choose plan, mode and schedule - the price updates live.</p>`;
   app.appendChild(calcBox);
   buildCalculator(calcBox);
 
-  // Base rate
-  const br=el("div"); br.className="card section";
-  br.innerHTML=`<div class="tiny" style="font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ink5)">Base rate (42 sessions)</div>
-    <div style="display:grid;gap:12px;margin-top:12px">
-      <div class="card" style="background:var(--surface)"><p class="xtiny muted">Face-to-Face (Regular Blocks)</p><p style="font-size:20px;font-weight:800;margin-top:4px">${php(FEES.termF2F)}</p></div>
-      <div class="card" style="background:var(--sky-bg)"><p class="xtiny" style="color:var(--sky-ink)">Online / After-Office (+10%)</p><p style="font-size:20px;font-weight:800;margin-top:4px;color:var(--sky-ink)">${php(FEES.termOnline)}</p></div>
-    </div>`;
-  app.appendChild(br);
-
+  // All technical details collapsed by default so the page stays minimal.
   const accs=el("div"); accs.className="section";
 
-  // Tier matrix
-  accs.appendChild(makeAcc("Masterclass Bundle & Discount Matrix", true, ()=>{
+  // Base rate + tier matrix
+  accs.appendChild(makeAcc("Plans & discounts", false, ()=>{
     const d=el("div");
-    d.innerHTML=`<p class="muted" style="font-size:13px;margin:0 0 12px">Discounts are non-stackable — pick one tier per enrollee.</p>`;
+    d.innerHTML=`<p class="muted" style="font-size:13px;margin:0 0 10px">Base rate (42 sessions): <b>${php(FEES.termF2F)}</b> F2F - <b>${php(FEES.termOnline)}</b> Online (+10%). Discounts are non-stackable - pick one tier per enrollee.</p>`;
     const t=el("table"); t.className="tbl";
     t.innerHTML=`<thead><tr><th>Tier</th><th>Discount</th><th class="r">F2F</th><th class="r">Online</th></tr></thead><tbody></tbody>`;
     const tb=t.querySelector("tbody");
@@ -1039,10 +1079,10 @@ function renderTermFees(app, term){
     return d;
   }));
 
-  // Module rates
-  accs.appendChild(makeAcc("Individual Module Rates", false, ()=>{
+  // Module rates + test drive
+  accs.appendChild(makeAcc("Module rates & test drive", false, ()=>{
     const d=el("div");
-    d.innerHTML=`<p class="muted" style="font-size:13px;margin:0 0 12px">Identical across all 3 terms. The 10% promo applies when 2+ modules are taken.</p>`;
+    d.innerHTML=`<p class="muted" style="font-size:13px;margin:0 0 10px">Identical across all 3 terms. The 10% promo applies when 2+ modules are taken.</p>`;
     const t=el("table"); t.className="tbl";
     t.innerHTML=`<thead><tr><th>Module</th><th class="r">F2F</th><th class="r">F2F 10%</th><th class="r">Online</th><th class="r">Online 10%</th></tr></thead><tbody></tbody>`;
     const tb=t.querySelector("tbody");
@@ -1054,52 +1094,30 @@ function renderTermFees(app, term){
       tb.appendChild(tr);
     });
     d.appendChild(t);
+    d.insertAdjacentHTML("beforeend",`<p class="xtiny" style="margin:12px 0 4px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ink5)">Test drive</p>
+      <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--ink6);line-height:1.7">
+        <li><span style="font-weight:600">${php(FEES.testDrive)}</span> reservation - covers the first <span style="font-weight:600">${FEES.testDriveSessions} online sessions</span> of Module 1.</li>
+        <li>If the student continues into a full term, the entire <span style="font-weight:600">${php(FEES.testDrive)}</span> is deducted from their tuition balance.</li>
+        <li>If opting out after Session 3, <span style="font-weight:600">${php(FEES.testDriveAttended)}</span> covers attended sessions and <span style="font-weight:600">${php(FEES.testDriveAdminFee)}</span> is the admin fee.</li></ul>`);
     return d;
   }));
 
-  // Test drive
-  accs.appendChild(makeAcc("Week 1 Online Test Drive", false, ()=>{
-    const d=el("div");
-    d.innerHTML=`<ul style="margin:0;padding-left:18px;font-size:13px;color:var(--ink6);line-height:1.7">
-      <li><span style="font-weight:600">${php(FEES.testDrive)}</span> reservation — covers the first <span style="font-weight:600">${FEES.testDriveSessions} online sessions</span> of Module 1.</li>
-      <li>If the student continues into a full term, the entire <span style="font-weight:600">${php(FEES.testDrive)}</span> is deducted from their tuition balance.</li>
-      <li>If opting out after Session 3, <span style="font-weight:600">${php(FEES.testDriveAttended)}</span> covers attended sessions and <span style="font-weight:600">${php(FEES.testDriveAdminFee)}</span> is the admin fee.</li></ul>`;
-    return d;
-  }));
-
-  // Perks — make the offer irresistible
-  accs.appendChild(makeAcc("Value-added perks", false, ()=>{
-    const d=el("div");
-    d.innerHTML=`<div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #6ee7b7;border-radius:16px;padding:20px">
-        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#047857">Included at no extra cost</div>
-        <p style="font-size:22px;font-weight:800;color:#064e3b;margin:10px 0 6px;letter-spacing:-.01em">FREE Off-Peak Studio Lab Access!</p>
-        <p style="font-size:14px;color:#065f46;margin:0;line-height:1.55">Workstation and pen-display practice hours at the Upper Bonifacio Studio Lab outside class blocks — valued at ₱80/hr, yours <b>free</b> as an enrollee. No extra fee, no hidden cost.</p>
-      </div>`;
-    return d;
-  }));
-
-  // Policies
-  accs.appendChild(makeAcc("Policy rules", false, ()=>{
+  // Policies + payment
+  accs.appendChild(makeAcc("Policies & payment", false, ()=>{
     const d=el("div"); d.style.cssText="font-size:13px;color:var(--ink6);line-height:1.6";
     d.innerHTML=`<p style="font-weight:700;color:var(--ink)">Non-stackable</p><p>${POLICIES.nonStackable}</p>
-      <p style="font-weight:700;color:var(--ink);margin-top:10px">Withdrawal &amp; refunds</p><p>${POLICIES.withdrawal}</p><p>${POLICIES.refund}</p>`;
-    return d;
-  }));
-
-  // Payment
-  accs.appendChild(makeAcc("Enrollment terms & payment", false, ()=>{
-    const d=el("div"); d.style.cssText="font-size:13px;color:var(--ink6);line-height:1.6";
-    d.innerHTML=`<p style="font-weight:700;color:var(--ink)">The payment order</p>
+      <p style="font-weight:700;color:var(--ink);margin-top:8px">Withdrawal &amp; refunds</p><p>${POLICIES.withdrawal}</p><p>${POLICIES.refund}</p>
+      <p style="font-weight:700;color:var(--ink);margin-top:8px">Payment order</p>
       <ol style="margin:6px 0 0;padding-left:20px">${PAYMENT.order.map(s=>`<li>${s}.</li>`).join("")}</ol>
-      <p class="amber" style="margin-top:10px">${PAYMENT.notice}</p>
-      <p style="margin-top:10px">Bank transfer details are sent by email once a registrar confirms your seat — they're never shown on the app.</p>`;
+      <p class="amber" style="margin-top:8px">${PAYMENT.notice}</p>
+      <p style="margin-top:8px">Bank transfer details are sent by email once a registrar confirms your seat - they're never shown on the app.</p>`;
     return d;
   }));
 
   app.appendChild(accs);
 
-  // Enroll-in-this-term CTA — fees are embedded here, so enroll straight from this window.
-  const enrollBtn=el("button"); enrollBtn.className="btn btn-dark btn-block"; enrollBtn.style.marginTop="18px";
+  // Enroll-in-this-term CTA
+  const enrollBtn=el("button"); enrollBtn.className="btn btn-dark btn-block"; enrollBtn.style.marginTop="14px";
   enrollBtn.textContent=`Enroll in ${tName}`;
   enrollBtn.onclick=()=>{ enroll={step:0,termId:term?term.id:calc.termId,plan:calc.plan,mode:calc.mode,schedule:calc.schedule,moduleIds:[...calc.moduleIds],legacyScope:calc.legacyScope,student:"",parentName:"",parentPhone:"",parentEmail:""}; screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
   app.appendChild(enrollBtn);

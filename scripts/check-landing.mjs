@@ -147,7 +147,12 @@ ok("terms: poster shows readable date range (not ISO)", (() => {
 doc.querySelector(".term-poster").click();
 await sleep(140);
 ok("term detail: fees & promos embedded (calculator present)", !!doc.querySelector("#app .calc"));
-ok("term detail: value-added perk CTA embedded", /Free Off-Peak Studio Lab Access!/.test(doc.querySelector("#app").textContent));
+ok("term detail: value-added perk placed at TOP of page (.perk-top)", !!doc.querySelector("#app .perk-top"));
+ok("term detail: perk text present (encourages enrollment)", /Free Off-Peak Studio Lab Access/.test(doc.querySelector("#app").textContent));
+ok("term detail: module final dates + days shown (holiday-adjusted)", /Final:/.test(doc.querySelector("#app").textContent) && /Days:/.test(doc.querySelector("#app").textContent));
+ok("term detail: modules show holiday note", /shifted for holidays/i.test(doc.querySelector("#app").textContent));
+ok("term detail: milestones are 2 side-by-side boxes (.milestones-row)", (() => { const r = doc.querySelector(".milestones-row"); return r && r.querySelectorAll(".card").length === 2; })());
+ok("term detail: technical fees details collapsed by default (no open tier table)", !/Masterclass Bundle/.test(doc.querySelector("#app .acc.open")?.textContent || ""));
 ok("term detail: discount tiers / promos present", /OFF|Bundle|Discount|Early Bird|Full-Year/.test(doc.querySelector("#app").textContent));
 ok("term detail: 'Enroll in this term' CTA present", /Enroll in /.test(doc.querySelector("#app").textContent));
 ok("term detail: calculator term selector is buttons (data-term)", doc.querySelectorAll(".opt[data-term]").length >= 1);
@@ -175,14 +180,23 @@ ok("enroll payment: no bank name in app", !/Security Bank/.test(doc.querySelecto
 ok("enroll payment: no account number in app", !/0000007820893/.test(doc.querySelector("#app").textContent));
 ok("enroll payment: value-added perk shown", /free facility use|Value-added/.test(doc.querySelector("#app").textContent));
 
-// ======================= TERMS GRAPHIC (reached again via Explore link) =======================
+// ======================= TERMS WINDOW — minimal: 3 boxes + small pool footer =======================
 Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Home").click();
 await sleep(120);
 doc.querySelector(".hero .explore-link")?.click();
 await sleep(120);
-ok("terms tab: graphic pipeline (pipe-graph)", !!doc.querySelector(".pipe-graph"));
-ok("terms tab: graphic nodes (pg-node)", doc.querySelectorAll(".pg-node").length === 3);
-ok("terms tab: no old pipe-step markup", doc.querySelectorAll(".pipe-step").length === 0);
+ok("terms: pipeline removed (no pipe-graph)", !doc.querySelector(".pipe-graph"));
+ok("terms: pipeline nodes removed (no pg-node)", doc.querySelectorAll(".pg-node").length === 0);
+ok("terms: still exactly 3 term boxes", doc.querySelectorAll(".term-poster").length === 3);
+ok("terms: small pool footer present below boxes", !!doc.querySelector(".pool-footer"));
+ok("terms: pool footer asks for automatic updates", /automatic updates/i.test(doc.querySelector(".pool-footer")?.textContent || ""));
+ok("terms: no old pipe-step markup", doc.querySelectorAll(".pipe-step").length === 0);
+
+// ======================= LANDING — CTA and countdown same width measure =======================
+ok("landing: CTA and countdown share the same max-width (340px)", (() => {
+  const cta = [...doc.querySelectorAll("style")].map((s) => s.textContent).join("");
+  return /\.hero \.cta-box\{[^}]*max-width:340px/.test(cta) && /\.hero \.cd-big\{[^}]*max-width:340px/.test(cta);
+})());
 
 console.log(`\n${pass}/${pass + fail} landing/fees/enroll render checks passed`);
 if (errors.length) { console.log("JS errors:", errors); }
