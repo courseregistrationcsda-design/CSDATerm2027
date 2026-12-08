@@ -109,10 +109,20 @@ ok("responsive: body fills viewport with flex column", /body\{[^}]*min-height:10
 ok("responsive: footer pinned to bottom on every screen", /^\s*\.footer\{border-top:1px solid var\(--line\);background:var\(--footer-bg\);margin-top:0/.test(HTML) || /\.footer\{margin-top:0;flex:0 0 auto\}/.test(HTML));
 ok("responsive: hero height uses dynamic viewport (dvh)", /min-height:48dvh/.test(HTML));
 
-// ======================= TABS — Fees removed, Contact and FAQ =======================
+// ======================= NEW — fullscreen square icon, dark default, spacing =======================
+ok("fullscreen: square corner-bracket icon SVG (fsIcon, not the old corner glyphs)", /function fsIcon/.test(HTML) && /viewBox="0 0 24 24"/.test(HTML) && !/textContent="?\\u2921/.test(HTML));
+ok("fullscreen: fs-btn uses innerHTML (fsIcon) not textContent glyph", /fsBtn\.innerHTML=fsIcon/.test(HTML));
+ok("fullscreen: onFsChange also swaps innerHTML", /onFsChange\(\)\{[^}]*fsIcon/.test(HTML));
+ok("theme: ALWAYS starts in dark — initTheme forces dark", /function initTheme\(\)\{[^}]*setAttribute\("data-theme","dark"\)/.test(HTML));
+ok("theme: no hardcoded 'light' default fallback in theme()", !/localStorage\.getItem\(THEME_KEY\)\|\|"light"/.test(HTML));
+ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.wrap\{[^}]*padding:18px 16px 96px/.test(HTML));
+
+// ======================= TABS — Terms & Enroll removed, Contact and FAQ =======================
 const tabLabels = Array.from(doc.querySelectorAll("#tabbar .tab")).map((t) => t.textContent);
-ok("tabs: exactly 4 tabs", tabLabels.length === 4);
+ok("tabs: exactly 2 tabs (Home + Contact and FAQ)", tabLabels.length === 2);
 ok("tabs: 'Fees' tab removed entirely", !tabLabels.includes("Fees"));
+ok("tabs: 'Terms' tab removed", !tabLabels.includes("Terms"));
+ok("tabs: 'Enroll' tab removed", !tabLabels.includes("Enroll"));
 ok("tabs: 'Contact and FAQ' tab present", tabLabels.includes("Contact and FAQ"));
 ok("tabs: 'Questions' tab renamed (no longer labeled Questions)", !tabLabels.includes("Questions"));
 
@@ -123,9 +133,12 @@ ok("contact-faq: heading is 'Contact and FAQ'", /Contact and FAQ/.test(doc.query
 ok("contact-faq: FAQ accordion items present", doc.querySelectorAll("#app details").length >= 5);
 ok("contact-faq: contact section present", /Contact/.test(doc.querySelector("#app").textContent));
 
-// ======================= TERMS — fees & promos embedded per term =======================
-Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Terms").click();
-await sleep(100);
+// ======================= TERMS — reached via hero "Explore more term classes" link =======================
+Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Home").click();
+await sleep(120);
+doc.querySelector(".hero .explore-link")?.click();
+await sleep(120);
+ok("terms: reached via hero Explore link (term posters shown)", doc.querySelectorAll(".term-poster").length === 3);
 ok("terms: 3 term posters present", doc.querySelectorAll(".term-poster").length === 3);
 ok("terms: poster shows readable date range (not ISO)", (() => {
   const d = doc.querySelector(".term-poster .dates")?.textContent || "";
@@ -148,8 +161,8 @@ ok("term detail: readable start–end dates (no raw ISO)", (() => {
 ok("term detail: no bank name shown in app", !/Security Bank/.test(doc.querySelector("#app").textContent));
 ok("term detail: no account number shown in app", !/0000007820893/.test(doc.querySelector("#app").textContent));
 
-// ======================= ENROLL → PAYMENT (no bank) =======================
-Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Enroll").click();
+// ======================= ENROLL — reached via "Enroll in this term" CTA (no bank) =======================
+Array.from(doc.querySelectorAll("#app button")).find((b) => /^Enroll in /.test(b.textContent))?.click(); // "Enroll in this term" CTA
 await sleep(100);
 const setVal = (id, v) => { const n = doc.getElementById(id); if (!n) return; n.value = v; n.dispatchEvent(new win.Event("input", { bubbles: true })); };
 setVal("e-student", "Test Student");
@@ -162,9 +175,11 @@ ok("enroll payment: no bank name in app", !/Security Bank/.test(doc.querySelecto
 ok("enroll payment: no account number in app", !/0000007820893/.test(doc.querySelector("#app").textContent));
 ok("enroll payment: value-added perk shown", /free facility use|Value-added/.test(doc.querySelector("#app").textContent));
 
-// ======================= TERMS =======================
-Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Terms").click();
-await sleep(100);
+// ======================= TERMS GRAPHIC (reached again via Explore link) =======================
+Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Home").click();
+await sleep(120);
+doc.querySelector(".hero .explore-link")?.click();
+await sleep(120);
 ok("terms tab: graphic pipeline (pipe-graph)", !!doc.querySelector(".pipe-graph"));
 ok("terms tab: graphic nodes (pg-node)", doc.querySelectorAll(".pg-node").length === 3);
 ok("terms tab: no old pipe-step markup", doc.querySelectorAll(".pipe-step").length === 0);

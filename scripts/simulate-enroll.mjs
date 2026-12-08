@@ -92,9 +92,11 @@ async function runPersona(p) {
   const trace = [];
   const step = () => H.curStep();
 
-  // 1. Go to Enroll tab
-  Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Enroll").click();
-  trace.push(`enroll tab -> step ${step()}`);
+  // 1. Enter Enroll via the hero "Enroll now" CTA (Enroll tab removed)
+  const heroCta = doc.querySelector(".hero .cta-box");
+  if (!heroCta) return { ok: false, error: "hero Enroll-now CTA not found", trace, errors };
+  heroCta.click();
+  trace.push(`hero Enroll CTA -> step ${step()}`);
   if (step() !== 0) return { ok: false, error: `expected step 0, got ${step()}`, trace, errors };
 
   // 2. Step 0 — Student + parent info
@@ -235,7 +237,7 @@ async function runStuckServerTest() {
   const doc = win.document;
   await sleep(300);
   const H = helpers(doc, win);
-  Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Enroll").click();
+  doc.querySelector(".hero .cta-box")?.click(); // enter Enroll via hero CTA (tab removed)
   H.setInput("e-student", "Stuck Tester");
   H.setInput("e-parent", "Parent of Stuck");
   H.setInput("e-email", "stuck@example.com");
