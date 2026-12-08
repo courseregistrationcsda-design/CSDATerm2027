@@ -76,8 +76,8 @@ ok("explore link present", !!doc.querySelector(".hero .explore-link"));
 ok("explore link text is 'Explore more term classes'", doc.querySelector(".hero .explore-link")?.textContent === "Explore more term classes");
 ok("explore link is absolutely positioned lower-right", /explore-link\{[\s\S]*?right:16px;[\s\S]*?bottom:16px/.test(HTML));
 
-// Footer pinned to bottom on home (flex layout)
-ok("screen-home flex layout pins footer to bottom", /body\.screen-home\{display:flex;flex-direction:column;min-height:100vh/.test(HTML));
+// Footer pinned to bottom on every screen (flex column, dynamic viewport)
+ok("flex layout pins footer to bottom on every screen", /body\{[^}]*min-height:100dvh;display:flex;flex-direction:column/.test(HTML));
 ok("render() toggles screen-home body class", /classList\.toggle\("screen-home"/.test(HTML));
 
 // 4 info boxes — NO icons
@@ -98,21 +98,55 @@ ok("footer: 'Cordillera School of Digital Arts, Inc. 2027 All rights reserved.'"
 ok("theme: charcoal-brown token (#2b2622) in :root", /--charcoal:#2b2622/.test(HTML));
 ok("theme: accent orange token (#c2360a) in :root", /--accent:#c2360a/.test(HTML));
 
-// ======================= FEES =======================
-Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Fees").click();
+// ======================= CORE FEATURES — live countdown, readable dates, fullscreen, responsive =======================
+ok("countdown: counts against REAL current time (live d/h/m/s ticking)", /target\.getTime\(\)-now\.getTime\(\)/.test(HTML));
+ok("countdown: no midnight-of-today reference (would freeze h/m/s at 00)", !/midnight=new Date\(now\.getFullYear/.test(HTML));
+ok("dates: fmtDate readable-format helper present", /function fmtDate\(iso\)/.test(HTML));
+ok("dates: helper produces 'Month D, YYYY' (en-US long month)", /month:"long",day:"numeric",year:"numeric"/.test(HTML));
+ok("fullscreen: auto-fullscreen function defined", /function tryAutoFullscreen/.test(HTML));
+ok("fullscreen: auto-fullscreen called on launch", /render\(\);\s*\ntryAutoFullscreen\(\);/.test(HTML));
+ok("responsive: body fills viewport with flex column", /body\{[^}]*min-height:100dvh;display:flex;flex-direction:column/.test(HTML));
+ok("responsive: footer pinned to bottom on every screen", /^\s*\.footer\{border-top:1px solid var\(--line\);background:var\(--footer-bg\);margin-top:0/.test(HTML) || /\.footer\{margin-top:0;flex:0 0 auto\}/.test(HTML));
+ok("responsive: hero height uses dynamic viewport (dvh)", /min-height:48dvh/.test(HTML));
+
+// ======================= TABS — Fees removed, Contact and FAQ =======================
+const tabLabels = Array.from(doc.querySelectorAll("#tabbar .tab")).map((t) => t.textContent);
+ok("tabs: exactly 4 tabs", tabLabels.length === 4);
+ok("tabs: 'Fees' tab removed entirely", !tabLabels.includes("Fees"));
+ok("tabs: 'Contact and FAQ' tab present", tabLabels.includes("Contact and FAQ"));
+ok("tabs: 'Questions' tab renamed (no longer labeled Questions)", !tabLabels.includes("Questions"));
+
+// Contact and FAQ screen
+Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Contact and FAQ").click();
 await sleep(100);
-ok("fees: value-added perk CTA at top", /Free Off-Peak Studio Lab Access!/.test(doc.querySelector("#app").textContent));
-ok("fees: perk CTA appears before calculator", (() => {
-  const app = doc.querySelector("#app");
-  const perk = [...app.children].find((n) => /Free Off-Peak Studio Lab Access/.test(n.textContent));
-  const calc = app.querySelector(".calc");
-  return perk && calc && (perk.compareDocumentPosition(calc) & win.Node.DOCUMENT_POSITION_FOLLOWING);
+ok("contact-faq: heading is 'Contact and FAQ'", /Contact and FAQ/.test(doc.querySelector("#app h1")?.textContent || ""));
+ok("contact-faq: FAQ accordion items present", doc.querySelectorAll("#app details").length >= 5);
+ok("contact-faq: contact section present", /Contact/.test(doc.querySelector("#app").textContent));
+
+// ======================= TERMS — fees & promos embedded per term =======================
+Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Terms").click();
+await sleep(100);
+ok("terms: 3 term posters present", doc.querySelectorAll(".term-poster").length === 3);
+ok("terms: poster shows readable date range (not ISO)", (() => {
+  const d = doc.querySelector(".term-poster .dates")?.textContent || "";
+  return /January|February|March|April|May|June|July|August|September|October|November|December/.test(d) && !/\d{4}-\d{2}-\d{2}/.test(d);
 })());
-ok("fees: term selector is buttons (data-term)", doc.querySelectorAll(".opt[data-term]").length >= 1);
-ok("fees: NO native <select> in calculator", doc.querySelectorAll(".calc select").length === 0);
-ok("fees: accordion collapse CSS rule present", HTML.includes(".acc:not(.open) .body"));
-ok("fees: no bank name shown in app", !/Security Bank/.test(doc.querySelector("#app").textContent));
-ok("fees: no account number shown in app", !/0000007820893/.test(doc.querySelector("#app").textContent));
+doc.querySelector(".term-poster").click();
+await sleep(140);
+ok("term detail: fees & promos embedded (calculator present)", !!doc.querySelector("#app .calc"));
+ok("term detail: value-added perk CTA embedded", /Free Off-Peak Studio Lab Access!/.test(doc.querySelector("#app").textContent));
+ok("term detail: discount tiers / promos present", /OFF|Bundle|Discount|Early Bird|Full-Year/.test(doc.querySelector("#app").textContent));
+ok("term detail: 'Enroll in this term' CTA present", /Enroll in /.test(doc.querySelector("#app").textContent));
+ok("term detail: calculator term selector is buttons (data-term)", doc.querySelectorAll(".opt[data-term]").length >= 1);
+ok("term detail: NO native <select> in calculator", doc.querySelectorAll(".calc select").length === 0);
+ok("term detail: accordion collapse CSS rule present", HTML.includes(".acc:not(.open) .body"));
+ok("term detail: live countdown badge (data-cd-inline, ticks d/h/m/s)", !!doc.querySelector("[data-cd-inline]"));
+ok("term detail: readable start–end dates (no raw ISO)", (() => {
+  const t = doc.querySelector("#app").textContent;
+  return /January|February|March|April|May|June|July|August|September|October|November|December/.test(t) && !/\d{4}-\d{2}-\d{2}/.test(t);
+})());
+ok("term detail: no bank name shown in app", !/Security Bank/.test(doc.querySelector("#app").textContent));
+ok("term detail: no account number shown in app", !/0000007820893/.test(doc.querySelector("#app").textContent));
 
 // ======================= ENROLL → PAYMENT (no bank) =======================
 Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Enroll").click();

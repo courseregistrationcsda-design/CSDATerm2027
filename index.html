@@ -34,20 +34,23 @@
     --amber:#fbbf24; --amber-bg:#2a2110; --amber-line:#5a4416; --amber-ink:#fde68a;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;padding:0}
+  html,body{margin:0;padding:0;height:100%}
   body{
     background:var(--bg); color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     -webkit-font-smoothing:antialiased; line-height:1.5;
+    /* True responsive fill: the app fills the viewport on phone/tablet/desktop.
+       Dynamic viewport height (dvh) tracks mobile browser chrome. */
+    min-height:100dvh;display:flex;flex-direction:column;
     transition:background .2s ease,color .2s ease;
   }
-  .wrap{max-width:560px;margin:0 auto;padding:0 16px 96px}
+  .wrap{max-width:560px;margin:0 auto;padding:0 16px 96px;width:100%;flex:1 0 auto}
   @media(min-width:880px){ .wrap{max-width:960px} }
-  /* Home screen: fill the viewport and pin the footer to the bottom */
-  body.screen-home{display:flex;flex-direction:column;min-height:100vh}
-  body.screen-home #app{flex:1 0 auto;display:flex;flex-direction:column}
+  .tabbar{flex:0 0 auto}
+  .footer{margin-top:0;flex:0 0 auto}
+  /* Home screen: hero grows to fill the viewport */
+  body.screen-home #app{display:flex;flex-direction:column}
   body.screen-home .hero{flex:1 0 auto}
-  body.screen-home .footer{margin-top:0;flex:0 0 auto}
   h1,h2,h3{margin:0;line-height:1.2}
   a{color:inherit}
   button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
@@ -86,12 +89,12 @@
   /* Hero — clipped box. Images zoom to fill (cover). Content in bottom third. */
   .hero{
     position:relative;overflow:hidden;color:var(--on-dark);
-    min-height:48vh;max-height:62vh;display:flex;align-items:flex-end;
+    min-height:48dvh;max-height:62dvh;display:flex;align-items:flex-end;
     border-radius:22px;
     background-color:var(--charcoal-2);
     box-shadow:0 10px 30px var(--shadow-lg);
   }
-  @media(min-width:880px){ .hero{min-height:56vh;max-height:66vh} }
+  @media(min-width:880px){ .hero{min-height:56dvh;max-height:66dvh} }
   .hero-imgs{position:absolute;inset:0;z-index:0}
   .hero-img{
     position:absolute;inset:0;
@@ -307,7 +310,7 @@
   [data-theme="dark"] .ok{color:var(--emerald-ink)}
   .contact-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:18px}
   .contact-card h3{font-size:14px;font-weight:700}
-  .footer{border-top:1px solid var(--line);background:var(--footer-bg);margin-top:32px;padding:24px 0;text-align:center;font-size:11px;color:var(--ink5)}
+  .footer{border-top:1px solid var(--line);background:var(--footer-bg);margin-top:0;padding:24px 0;text-align:center;font-size:11px;color:var(--ink5)}
   .footer p{margin:2px 0}
   .hidden{display:none!important}
 </style>
@@ -389,13 +392,14 @@ const TERMS=[
      {name:"3D Animation",sessions:15,mode:"F2F",slot:"9:00 AM – 12:00 NN"}
    ]}
 ];
+const YE_END = TERMS[2].endDate.slice(0,4)+"-12-31";
 const PHASES=[
-  {name:"Term 1",period:"Jan 11 – Apr 17",activity:"Character Concept Design to 3D",milestone:""},
-  {name:"Term Break 1",period:"Apr 18 – May 2",activity:"Term Break",milestone:""},
-  {name:"Term 2",period:"May 3 – Aug 6",activity:"Original Content Production and Worldbuilding",milestone:""},
-  {name:"Term Break 2",period:"Aug 7 – Aug 22",activity:"Term Break",milestone:""},
-  {name:"Term 3",period:"Aug 23 – Nov 27",activity:"Animation Production: 2D to 3D",milestone:""},
-  {name:"Year-End",period:"Nov 28 – Dec 31",activity:"Year-End Showcase",milestone:""}
+  {name:"Term 1",period:`${fmtDate(TERMS[0].startDate)} – ${fmtDate(TERMS[0].endDate)}`,activity:"Character Concept Design to 3D",milestone:""},
+  {name:"Term Break 1",period:`${fmtDate(addDays(TERMS[0].endDate,1))} – ${fmtDate(addDays(TERMS[1].startDate,-1))}`,activity:"Term Break",milestone:""},
+  {name:"Term 2",period:`${fmtDate(TERMS[1].startDate)} – ${fmtDate(TERMS[1].endDate)}`,activity:"Original Content Production and Worldbuilding",milestone:""},
+  {name:"Term Break 2",period:`${fmtDate(addDays(TERMS[1].endDate,1))} – ${fmtDate(addDays(TERMS[2].startDate,-1))}`,activity:"Term Break",milestone:""},
+  {name:"Term 3",period:`${fmtDate(TERMS[2].startDate)} – ${fmtDate(TERMS[2].endDate)}`,activity:"Animation Production: 2D to 3D",milestone:""},
+  {name:"Year-End",period:`${fmtDate(addDays(TERMS[2].endDate,1))} – ${fmtDate(YE_END)}`,activity:"Year-End Showcase",milestone:""}
 ];
 const KEY_FACTS=[
   SCHEDULE.days.join(" · "),
@@ -551,10 +555,14 @@ function buildQuote({plan,mode="f2f",termId,schedule,moduleIds=[],legacyScope="t
     adminFee,total:round10(planTotal),savings:round10(planSavings),payments};
 }
 
-const parseDate = iso => { const [y,m,d]=iso.split("-").map(Number); return new Date(y,m-1,d,0,0,0,0); };
-const toIso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-const addDays = (iso,n) => { const d=parseDate(iso); d.setDate(d.getDate()+n); return toIso(d); };
-const todayIso = () => { const d=new Date(); return toIso(d); };
+// Date helpers (function declarations so they are hoisted and available to
+// the data constants above, e.g. PHASES which builds readable period strings).
+function parseDate(iso){ const [y,m,d]=iso.split("-").map(Number); return new Date(y,m-1,d,0,0,0,0); }
+function toIso(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function addDays(iso,n){ const d=parseDate(iso); d.setDate(d.getDate()+n); return toIso(d); }
+function todayIso(){ const d=new Date(); return toIso(d); }
+// Human-readable date, e.g. "February 22, 2027" — used for every date display.
+function fmtDate(iso){ if(!iso) return ""; const d=parseDate(iso); return d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}); }
 function earlyBirdUntilOf(term){ return term.startDate?addDays(term.startDate,-15):null; }
 function effectivePublishedOn(term){
   if(term.publishedOn) return term.publishedOn;
@@ -576,9 +584,10 @@ function phaseForTerm(term,now){
   return {phase:running?"active":"closed",enrollable:false,poolOpen:false,earlyBird:false,publishedOn:published,earlyBirdUntil:ebEnd,closesOn:enrollTo};
 }
 function countdownParts(iso,now){
+  // Reference to the REAL current time (not midnight) so days/hours/minutes/seconds
+  // all tick live, linked to the actual clock and the calendar target date.
   const target=parseDate(iso);
-  const midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate(),0,0,0,0);
-  const ms=target.getTime()-midnight.getTime();
+  const ms=target.getTime()-now.getTime();
   const future=ms>0;
   const totalSeconds=Math.max(0,Math.floor(ms/1000));
   return {future,days:Math.floor(totalSeconds/86400),hours:Math.floor(totalSeconds%86400/3600),
@@ -642,7 +651,7 @@ function cdUnitsBig(parts){
 }
 
 function renderTabbar(){
-  const tabs=[["home","Home"],["terms","Terms"],["fees","Fees"],["enroll","Enroll"],["questions","Questions"]];
+  const tabs=[["home","Home"],["terms","Terms"],["enroll","Enroll"],["questions","Contact and FAQ"]];
   const bar=$("tabbar"); bar.innerHTML="";
   tabs.forEach(([id,label])=>{
     const b=el("button"); b.className="tab"; b.textContent=label;
@@ -679,14 +688,32 @@ function onFsChange(){ const b=$("fs-btn"); if(b) b.textContent=isFullscreen()?"
 document.addEventListener("fullscreenchange",onFsChange);
 document.addEventListener("webkitfullscreenchange",onFsChange);
 
+/* ---- Auto fullscreen: enter fullscreen every time the app launches ---- */
+function tryAutoFullscreen(){
+  const root=document.documentElement;
+  const req=root.requestFullscreen||root.webkitRequestFullscreen||root.msRequestFullscreen;
+  if(!req) return; // unsupported (e.g. iOS Safari) — graceful no-op
+  if(isFullscreen()) return;
+  try{ const p=req.call(root); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
+  // Browsers block fullscreen on load without a user gesture; retry once on
+  // the first real interaction so it still engages at launch.
+  if(!window.__csdaFsRetried){
+    window.__csdaFsRetried=true;
+    const retry=()=>{ if(!isFullscreen()){ try{ (root.requestFullscreen||root.webkitRequestFullscreen||function(){}).call(root); }catch(_){} } };
+    window.addEventListener("pointerdown",retry,{once:true});
+    window.addEventListener("keydown",retry,{once:true});
+    window.addEventListener("touchstart",retry,{once:true});
+  }
+}
+
 function render(){
   renderTabbar();
   const app=$("app"); app.innerHTML="";
   app.style.paddingBottom="";
   document.body.classList.toggle("screen-home", screen==="home");
+  if(screen==="fees") screen="terms"; // Fees tab removed — fees now live on each term window
   if(screen==="home") renderHome(app);
   else if(screen==="terms") renderTerms(app);
-  else if(screen==="fees") renderFees(app);
   else if(screen==="enroll") renderEnroll(app);
   else if(screen==="questions") renderQuestions(app);
   tickCountdowns();
@@ -820,7 +847,7 @@ function renderTerms(app){
         <span class="badge">${pl.l}</span>
       </div>
       <h3>${t.name}</h3>
-      <p class="dates">${t.startDate} – ${t.endDate}</p>
+      <p class="dates">${fmtDate(t.startDate)} – ${fmtDate(t.endDate)}</p>
       <p class="meta">${t.weeks} weeks · ${t.sessions} sessions</p>`;
     b.onclick=()=>{ openTermId=t.id; render(); window.scrollTo({top:0,behavior:"smooth"}); };
     grid.appendChild(b);
@@ -863,10 +890,10 @@ function renderTermDetail(app,t){
   const cd=countdownParts(t.startDate,now);
   hero.innerHTML=`<div style="font:700 11px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.7)">Term ${t.index}</div>
     <h1 style="font-size:26px;font-weight:800;margin-top:4px">${t.name}</h1>
-    <p style="font-size:14px;color:rgba(255,255,255,.85);margin:8px 0 0">${t.startDate} – ${t.endDate} · ${t.weeks} weeks · ${t.sessions} sessions</p>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">
+    <p style="font-size:14px;color:rgba(255,255,255,.85);margin:8px 0 0">${fmtDate(t.startDate)} – ${fmtDate(t.endDate)} · ${t.weeks} weeks · ${t.sessions} sessions</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center">
       <span class="badge" style="background:rgba(255,255,255,.2);color:#fff">${pl.l}</span>
-      ${cd.future?`<span class="badge" style="background:rgba(255,255,255,.2);color:#fff;font-variant-numeric:tabular-nums">Starts in ${cd.days}d ${cd.hours}h ${cd.minutes}m</span>`:""}
+      ${cd.future?`<span class="badge" style="background:rgba(255,255,255,.2);color:#fff;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px">Starts in <b data-cd-inline="${t.startDate}" style="font:800 13px ui-monospace,monospace"></b></span>`:"<span class='badge' style='background:rgba(255,255,255,.2);color:#fff'>Term in progress</span>"}
     </div>`;
   app.appendChild(hero);
 
@@ -911,8 +938,8 @@ function renderTermDetail(app,t){
   const w7=addDays(t.startDate,42), w12=addDays(t.startDate,77);
   const ms=el("section"); ms.className="section"; ms.innerHTML=`<h2>Term milestones</h2>`;
   const msp=el("div"); msp.style.cssText="margin-top:12px;display:flex;flex-direction:column;gap:10px";
-  msp.innerHTML=`<div class="card" style="padding:14px"><p style="font-size:14px;font-weight:600">Week 7 — Midterms</p><p class="xtiny muted" style="margin:6px 0 0">Around ${w7}. A checkpoint where students show their progress mid-term.</p></div>
-    <div class="card" style="padding:14px"><p style="font-size:14px;font-weight:600">Week 12 — Final Projects</p><p class="xtiny muted" style="margin:6px 0 0">Around ${w12}. The culmination of the term — final projects and portfolio pieces are due.</p></div>`;
+  msp.innerHTML=`<div class="card" style="padding:14px"><p style="font-size:14px;font-weight:600">Week 7 — Midterms</p><p class="xtiny muted" style="margin:6px 0 0">Around ${fmtDate(w7)}. A checkpoint where students show their progress mid-term.</p></div>
+    <div class="card" style="padding:14px"><p style="font-size:14px;font-weight:600">Week 12 — Final Projects</p><p class="xtiny muted" style="margin:6px 0 0">Around ${fmtDate(w12)}. The culmination of the term — final projects and portfolio pieces are due.</p></div>`;
   ms.appendChild(msp);
   app.appendChild(ms);
 
@@ -925,6 +952,9 @@ function renderTermDetail(app,t){
     ps.appendChild(poolCard(t.name,"pool-term-"+t.id));
     app.appendChild(ps);
   }
+
+  // Fees & promos embedded directly in this term's window
+  renderTermFees(app, t);
 }
 
 function tierRows(){
@@ -934,15 +964,22 @@ function tierRows(){
     [t1, "—", FEES.bundles.single.f2f, FEES.bundles.single.online, "Standard rate for Term 1, 2, or 3 (42 sessions)"],
     [tb, "10% OFF", FEES.bundles.barkada.f2f, FEES.bundles.barkada.online, `Per head — save ${php(FEES.bundles.barkada.save.f2f)} F2F / ${php(FEES.bundles.barkada.save.online)} Online`],
     [tc, "12.5% OFF", FEES.bundles.combo.f2f, FEES.bundles.combo.online, `Reg ${php(FEES.bundles.combo.reg.f2f)} — save ${php(FEES.bundles.combo.save.f2f)} F2F · Reg ${php(FEES.bundles.combo.reg.online)} — save ${php(FEES.bundles.combo.save.online)} Online`],
-    [te, "15% OFF", FEES.bundles.earlyBird.f2f, FEES.bundles.earlyBird.online, `Save ${php(FEES.bundles.earlyBird.save.f2f)} F2F / ${php(FEES.bundles.earlyBird.save.online)} Online · ends ${earlyBirdUntilOf(TERMS[0])}`],
+    [te, "15% OFF", FEES.bundles.earlyBird.f2f, FEES.bundles.earlyBird.online, `Save ${php(FEES.bundles.earlyBird.save.f2f)} F2F / ${php(FEES.bundles.earlyBird.save.online)} Online · ends ${fmtDate(earlyBirdUntilOf(TERMS[0]))}`],
     [tf, "18% OFF", FEES.bundles.fullYear.f2f, FEES.bundles.fullYear.online, `Reg ${php(FEES.bundles.fullYear.reg.f2f)} — save ${php(FEES.bundles.fullYear.save.f2f)} F2F · Reg ${php(FEES.bundles.fullYear.reg.online)} — save ${php(FEES.bundles.fullYear.save.online)} Online`],
     [tl, "20% OFF", FEES.bundles.legacyTerm.f2f, FEES.bundles.legacyTerm.online, `1 Term — save ${php(FEES.bundles.legacyTerm.save.f2f)} F2F / ${php(FEES.bundles.legacyTerm.save.online)} Online · Full Year ${php(FEES.bundles.legacyFullYear.f2f)} F2F / ${php(FEES.bundles.legacyFullYear.online)} Online`]
   ];
 }
 
-function renderFees(app){
-  app.innerHTML=`<h1 style="font-size:22px;font-weight:800;letter-spacing:-.02em">Fees &amp; payment</h1>
+function renderTermFees(app, term){
+  const tName = term ? term.name : "this term";
+  // Default the calculator to the opened term so prices are scoped to it.
+  if(term && (!calc.termId || TERMS.every(x=>x.id!==calc.termId))) calc.termId = term.id;
+  // Embedded section: append a heading (do NOT wipe app — the term detail
+  // hero/schedule/modules above must be preserved).
+  const head=el("div");
+  head.innerHTML=`<h1 style="font-size:22px;font-weight:800;letter-spacing:-.02em">Fees &amp; promos — ${esc(tName)}</h1>
     <p class="muted" style="margin:4px 0 0;font-size:14px">All prices in PHP. No payments online — a registrar confirms your seat first.</p>`;
+  app.appendChild(head);
 
   // Value-added perk — prominent CTA at the top of fees
   const perk=el("div"); perk.className="section"; perk.style.marginTop="20px";
@@ -1048,6 +1085,12 @@ function renderFees(app){
   }));
 
   app.appendChild(accs);
+
+  // Enroll-in-this-term CTA — fees are embedded here, so enroll straight from this window.
+  const enrollBtn=el("button"); enrollBtn.className="btn btn-dark btn-block"; enrollBtn.style.marginTop="18px";
+  enrollBtn.textContent=`Enroll in ${tName}`;
+  enrollBtn.onclick=()=>{ enroll={step:0,termId:term?term.id:calc.termId,plan:calc.plan,mode:calc.mode,schedule:calc.schedule,moduleIds:[...calc.moduleIds],legacyScope:calc.legacyScope,student:"",parentName:"",parentPhone:"",parentEmail:""}; screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
+  app.appendChild(enrollBtn);
 }
 
 function makeAcc(title, open, bodyFn){
@@ -1078,7 +1121,7 @@ function buildCalculator(box){
 
   if(calc.plan==="earlyBird"&&ebTerm){
     const n=el("div"); n.className="ok"; n.style.marginTop="10px";
-    n.textContent=`Early Bird is live for ${ebTerm.name} — ends ${earlyBirdUntilOf(ebTerm)} (15% off).`;
+    n.textContent=`Early Bird is live for ${ebTerm.name} — ends ${fmtDate(earlyBirdUntilOf(ebTerm))} (15% off).`;
     box.appendChild(n);
   }
 
@@ -1163,7 +1206,7 @@ function rebuildQuote(holder){
     sp.innerHTML=`<p class="xtiny" style="font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ink5);margin:0 0 6px">Payment split</p>`;
     q.payments.forEach(p=>{
       const r=el("div"); r.className="sp";
-      r.innerHTML=`<span>${p.label}${p.dueOn?` <span style="opacity:.5">· due ${p.dueOn}</span>`:""}</span><b>${php(p.amount)}</b>`;
+      r.innerHTML=`<span>${p.label}${p.dueOn?` <span style="opacity:.5">· due ${p.dueOn!=="at enrollment"?fmtDate(p.dueOn):p.dueOn}</span>`:""}</span><b>${php(p.amount)}</b>`;
       sp.appendChild(r);
     });
     box.appendChild(sp);
@@ -1193,8 +1236,8 @@ function renderEnroll(app){
   if(!phase.enrollable){
     const d=el("div"); d.className="card"; d.style.marginBottom="16px";
     d.innerHTML=phase.poolOpen
-      ? `<p class="muted" style="font-size:14px;margin:0"><b>Add to pool —</b> ${term.name} opens for enrollment on ${phase.publishedOn}. Join the pool now to reserve your interest. No payment is due yet, and you'll automatically receive alerts for future updates and promos as the term approaches.</p>`
-      : `<p class="muted" style="font-size:14px;margin:0">Enrollment is not open for ${term.name} yet. It opens on ${phase.publishedOn}. You can still submit below to join the pool.</p>`;
+      ? `<p class="muted" style="font-size:14px;margin:0"><b>Add to pool —</b> ${term.name} opens for enrollment on ${fmtDate(phase.publishedOn)}. Join the pool now to reserve your interest. No payment is due yet, and you'll automatically receive alerts for future updates and promos as the term approaches.</p>`
+      : `<p class="muted" style="font-size:14px;margin:0">Enrollment is not open for ${term.name} yet. It opens on ${fmtDate(phase.publishedOn)}. You can still submit below to join the pool.</p>`;
     app.appendChild(d);
   }
 
@@ -1279,8 +1322,8 @@ function renderEnrollPlan(box,term,phase){
   }).join("")}</div>`;
   box.appendChild(pf);
   if(phase.earlyBird&&enroll.plan!=="earlyBird"){
-    const note=el("button"); note.className="xtiny"; note.style.cssText="font-weight:600;color:#059669;margin-top:8px"; note.textContent="Early bird is live — see the Fees screen for details";
-    note.onclick=()=>{ screen="fees"; render(); };
+    const note=el("button"); note.className="xtiny"; note.style.cssText="font-weight:600;color:#059669;margin-top:8px"; note.textContent="Early bird is live — see the fees on the Term 1 window";
+    note.onclick=()=>{ screen="terms"; openTermId="term-1"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
     box.appendChild(note);
   }
   // Modules
@@ -1327,7 +1370,7 @@ function renderEnrollPayment(box,term,phase){
   if(poolMode){
     const pool=el("div"); pool.className="amber"; pool.style.marginTop="0";
     pool.innerHTML=`<p style="font-weight:700;margin:0">Pool enrollment — no payment due yet</p>
-      <p class="xtiny" style="margin:6px 0 0">${term?term.name:""} opens for enrollment on ${phase.publishedOn}. The schedule below is your prospective plan; nothing is charged until the registrar confirms your seat when enrollment opens.</p>`;
+      <p class="xtiny" style="margin:6px 0 0">${term?term.name:""} opens for enrollment on ${fmtDate(phase.publishedOn)}. The schedule below is your prospective plan; nothing is charged until the registrar confirms your seat when enrollment opens.</p>`;
     box.appendChild(pool);
   }
   if(q){
@@ -1369,7 +1412,7 @@ function renderEnrollReview(box,term,phase){
   if(q&&q.payments.length){
     const ps=el("div"); ps.className="card"; ps.style.cssText="margin-top:14px;background:var(--surface)";
     ps.innerHTML=`<p style="font-weight:700;font-size:14px;margin:0">Payment schedule</p><div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:13px">`;
-    q.payments.forEach(p=>{ ps.innerHTML+=`<div style="display:flex;justify-content:space-between"><span class="muted">${p.label}${p.dueOn?" · due "+p.dueOn:""}</span><b>${php(p.amount)}</b></div>`; });
+    q.payments.forEach(p=>{ ps.innerHTML+=`<div style="display:flex;justify-content:space-between"><span class="muted">${p.label}${p.dueOn?" · due "+(p.dueOn!=="at enrollment"?fmtDate(p.dueOn):p.dueOn):""}</span><b>${php(p.amount)}</b></div>`; });
     ps.innerHTML+=`</div>`;
     box.appendChild(ps);
   }
@@ -1422,7 +1465,7 @@ function renderConfirmation(r){
 }
 
 function renderQuestions(app){
-  app.innerHTML=`<h1 style="font-size:22px;font-weight:800;letter-spacing:-.02em">Questions</h1>`;
+  app.innerHTML=`<h1 style="font-size:22px;font-weight:800;letter-spacing:-.02em">Contact and FAQ</h1>`;
 
   // FAQ
   const faq=el("section"); faq.className="section";
@@ -1501,6 +1544,7 @@ function tickCountdowns(){
 initTheme();
 startHeroRotation();
 render();
+tryAutoFullscreen();
 setInterval(()=>{ tickCountdowns(); },1000);
 </script>
 </body>
