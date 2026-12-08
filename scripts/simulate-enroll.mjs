@@ -127,12 +127,19 @@ async function runPersona(p) {
   if (!pb) return { ok: false, error: `plan button ${p.plan} not found`, trace, errors };
   H.click(pb);
   trace.push(`plan=${p.plan}`);
-  // Modules
+  // Modules — selecting the "modules" plan opens a module-selection popup;
+  // pick modules there, then close the popup so the tuition rebuilds.
   if (p.plan === "modules" && p.modules) {
     for (const idx of p.modules) {
-      const mb2 = Array.from(doc.querySelectorAll("#app button")).find((b) => b.textContent.includes(`Module ${idx}`));
+      // The popup lists modules as .wf-mod buttons (named "Module N");
+      // fall back to the inline grid if the popup isn't present.
+      let mb2 = Array.from(doc.querySelectorAll(".mod-pop .wf-mod")).find((b) => b.textContent.includes(`Module ${idx}`));
+      if (!mb2) mb2 = Array.from(doc.querySelectorAll("#app button")).find((b) => b.textContent.includes(`Module ${idx}`));
       if (mb2) { H.click(mb2); trace.push(`module+${idx}`); }
     }
+    // Close the popup — closing updates the tuition breakdown realtime.
+    const pop = doc.querySelector(".mod-pop");
+    if (pop) { H.click(pop.querySelector(".pop-x")); trace.push("close-popup"); }
   }
   // Legacy scope
   if (p.plan === "legacy" && p.legacyScope) {

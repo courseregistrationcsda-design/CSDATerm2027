@@ -477,6 +477,30 @@
   [data-theme="dark"] .ok{color:var(--emerald-ink)}
   .contact-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:18px}
   .contact-card h3{font-size:14px;font-weight:700}
+  /* Minimalistic Contact & FAQ block — thin dividers, no boxes */
+  .faq-block{padding-top:4px}
+  .faq-block .faq-title{font-size:16px;font-weight:800;letter-spacing:-.01em;margin:0 0 2px}
+  .faq-block .faq-grp-title{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--ink5);margin:18px 0 2px}
+  .faq-block .faq-grp-title:first-child{margin-top:14px}
+  .faq-block details.faq-q{border-bottom:1px solid var(--line)}
+  .faq-block summary.faq-q-s{cursor:pointer;padding:11px 2px;font-size:13.5px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .faq-block summary.faq-q-s::-webkit-details-marker{display:none}
+  .faq-block .faq-toggle{color:var(--ink5);font-weight:800;font-size:16px;line-height:1;flex:0 0 auto;transition:transform .2s}
+  .faq-block details.faq-q[open] .faq-toggle{transform:rotate(45deg)}
+  .faq-block .faq-body{padding:0 2px 13px;font-size:12.5px;color:var(--ink6);line-height:1.6}
+  .faq-block .faq-body p{margin:0 0 5px}
+  .faq-block .faq-body p:last-child{margin-bottom:0}
+  .faq-block .faq-bul{color:var(--ink5);margin-right:6px}
+  .faq-block .faq-contact{margin-top:4px}
+  .faq-block .contact-line{font-size:13px;line-height:1.55;padding:7px 2px;border-bottom:1px solid var(--line)}
+  .faq-block .contact-line:last-child{border-bottom:none}
+  .faq-block .contact-line b{font-weight:700;color:var(--ink)}
+  .faq-block .contact-link{color:var(--ink);font-weight:600;text-decoration:none}
+  .faq-block .contact-link:hover{text-decoration:underline}
+  .faq-block .mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+  /* Module-selection popup (Individual Modules plan) */
+  .mod-list{display:flex;flex-direction:column}
+  .mod-foot{margin-top:6px}
   /* Footer — no box; text sits directly on the hero background, color adapts */
   .footer{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:10.5px;color:var(--ink5);background:none;border:none}
   body.screen-home .footer{color:var(--hero-fg);text-shadow:0 1px 5px rgba(0,0,0,.6)}
@@ -1074,9 +1098,13 @@ function poolCardTwo(termLabel, prefix){
   const c=el("div"); c.className="card";
   c.style.cssText="margin-top:14px;background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1px solid #bfdbfe";
   c.innerHTML=`<p style="font-weight:800;font-size:15px;color:#1e3a8a;margin:0">Join ${termLabel}</p>
-    <p class="muted" style="font-size:13px;margin:6px 0 0">Pick how you'd like to stay in the loop. We'll email automatic updates - including 1 month before classes start.</p>
+    <p class="muted" style="font-size:13px;margin:6px 0 0">Pick how you'd like to stay in the loop. We'll email automatic updates — new terms, promos, and Early Bird — the moment they go live.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">
+      <input type="text" id="${prefix}-name" placeholder="Your name" style="padding:11px 12px;border:1px solid #bfdbfe;border-radius:12px;background:var(--paper);color:var(--ink)" />
+      <input type="tel" id="${prefix}-contact" placeholder="Contact number" style="padding:11px 12px;border:1px solid #bfdbfe;border-radius:12px;background:var(--paper);color:var(--ink)" />
+      <input type="email" id="${prefix}-email" placeholder="Email address" style="padding:11px 12px;border:1px solid #bfdbfe;border-radius:12px;background:var(--paper);color:var(--ink)" />
+    </div>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-      <input type="email" id="${prefix}-email" placeholder="your email" style="flex:1;min-width:200px;padding:11px 12px;border:1px solid #bfdbfe;border-radius:12px;background:var(--paper);color:var(--ink)" />
       <button class="btn btn-dark" id="${prefix}-join">Join the pool</button>
       <button class="btn" id="${prefix}-reserve">Reserve seat</button>
     </div>
@@ -1086,23 +1114,35 @@ function poolCardTwo(termLabel, prefix){
   return c;
 }
 async function joinPool(card, termLabel, prefix, opt="pool"){
-  const email=card.querySelector("#"+prefix+"-email").value.trim();
+  const isReserve=opt==="reserve";
+  const nameEl=card.querySelector("#"+prefix+"-name");
+  const contactEl=card.querySelector("#"+prefix+"-contact");
+  const emailEl=card.querySelector("#"+prefix+"-email");
+  const name=(nameEl?nameEl.value:"").trim();
+  const contact=(contactEl?contactEl.value:"").trim();
+  const email=(emailEl?emailEl.value:"").trim();
   const msg=card.querySelector("#"+prefix+"-msg");
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ msg.innerHTML=`<p class="err">Please enter a valid email.</p>`; return; }
-  const btnId = opt==="reserve" ? prefix+"-reserve" : prefix+"-join";
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ msg.innerHTML=`<p class="err">Please enter a valid email address.</p>`; return; }
+  if(isReserve){
+    if(name.length<2){ msg.innerHTML=`<p class="err">Please enter your name.</p>`; return; }
+    if(contact.replace(/\D/g,"").length<7){ msg.innerHTML=`<p class="err">Please enter a valid contact number.</p>`; return; }
+  }
+  const btnId = isReserve ? prefix+"-reserve" : prefix+"-join";
   const btn=card.querySelector("#"+btnId) || card.querySelector("#"+prefix+"-btn");
-  btn.disabled=true; btn.textContent = opt==="reserve"?"Reserving…":"Joining…";
+  btn.disabled=true; btn.textContent = isReserve?"Reserving…":"Joining…";
   let pools=getPools();
   if(!pools.includes(email)) pools.push(email);
   try{ localStorage.setItem(POOL_KEY, JSON.stringify(pools)); }catch(e){}
   let serverOk=false;
-  try{ const r=await fetch("/api/pool",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,term:termLabel,reserve:opt==="reserve"})}); if(r.ok) serverOk=true; }catch(e){}
-  btn.disabled=false; btn.textContent = opt==="reserve"?"Seat reserved ✓":"Joined ✓";
-  msg.innerHTML = opt==="reserve"
-    ? `<p class="ok">Seat reserved for ${termLabel}! We'll email you automatic updates, including 1 month before classes start.</p>`
-    : `<p class="ok">You're on the list for ${termLabel}! We'll email you automatic updates whenever enrollment opens or a new promo launches.</p>`;
+  try{ const r=await fetch("/api/pool",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,contact,email,term:termLabel,reserve:isReserve})}); if(r.ok) serverOk=true; }catch(e){}
+  btn.disabled=false; btn.textContent = isReserve?"Seat reserved ✓":"Joined ✓";
+  msg.innerHTML = isReserve
+    ? `<p class="ok">Seat reserved for ${termLabel}! We'll email ${name} at ${email} automatic updates — new terms, promos, and Early Bird — the moment they go live.</p>`
+    : `<p class="ok">You're on the list for ${termLabel}! We'll email ${email} automatic updates whenever enrollment opens or a new promo launches.</p>`;
   if(!serverOk){ msg.innerHTML+=`<p class="xtiny muted" style="margin-top:4px">(Saved on this device - on the live app this goes straight to our system.)</p>`; }
   card.querySelector("#"+prefix+"-email").value="";
+  if(nameEl) nameEl.value="";
+  if(contactEl) contactEl.value="";
 }
 
 /* Term calendar — modules and milestones combined into one compact timeline.
@@ -1291,7 +1331,7 @@ function renderTermSidebar(side,t){
   wf.onclick=()=>{ openCourseWorkflow(t); };
   card.appendChild(wf);
 
-  card.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{ calc.plan=b.dataset.plan; render(); });
+  card.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{ calc.plan=b.dataset.plan; render(); if(b.dataset.plan==="modules") openModulesPop({termId:calc.termId,mode:calc.mode,schedule:calc.schedule,legacyScope:calc.legacyScope},()=>[...calc.moduleIds],(a)=>{calc.moduleIds=a; refreshTuitionPrice();},()=>{ render(); refreshTuitionPrice(); }); });
   card.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ calc.mode=b.dataset.mode; render(); });
   side.appendChild(card);
 }
@@ -1372,6 +1412,42 @@ function openModulePop(m){
   ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closeModulePop(); });
 }
 function closeModulePop(){ if(modPop){ modPop.remove(); modPop=null; } }
+let modulesPop=null;
+function closeModulesPop(){ if(modulesPop){ modulesPop.remove(); modulesPop=null; } }
+function openModulesPop(ctx, getIds, setIds, onChange){
+  closeModulesPop();
+  const ov=el("div"); ov.className="mod-pop";
+  const card=el("div"); card.className="mod-card";
+  const term=TERMS.find(t=>t.id===ctx.termId)||TERMS[0];
+  card.innerHTML=`<div class="mod-head"><h2>Select modules — ${esc(term.name)}</h2><button type="button" class="pop-x" aria-label="Close">\u00d7</button></div>
+    <p class="mod-sub">Pick the modules to include in your course. Pick 2 or more to trigger the 10% module promo. Tuition updates live as you select.</p>
+    <div class="mod-list"></div>
+    <div class="mod-foot"></div>`;
+  const list=card.querySelector(".mod-list");
+  const foot=card.querySelector(".mod-foot");
+  function footHtml(){
+    const ids=getIds();
+    let q; try{ q=buildQuote({plan:"modules",mode:ctx.mode,termId:ctx.termId,schedule:ctx.schedule,moduleIds:ids,legacyScope:ctx.legacyScope}); }catch(e){ q=null; }
+    if(!ids.length) return `<p class="xtiny muted" style="margin:0">No modules selected yet — pick from the list above.</p>`;
+    return `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)"><div><div class="xtiny muted" style="margin:0">${ids.length} module${ids.length>1?"s":""} selected</div><div style="font-weight:800;font-size:18px;margin-top:2px">${q?php(q.total):"\u2014"}</div></div>${q&&q.savings>0?`<span class="tc-save">Save ${php(q.savings)}</span>`:""}</div>`;
+  }
+  function render(){
+    const ids=getIds();
+    list.innerHTML="";
+    FEES.modules.forEach(m=>{
+      const chk=ids.includes(m.index);
+      const b=el("button"); b.type="button"; b.className="wf-mod"+(chk?" active":"");
+      b.innerHTML=`<div style="min-width:0"><div class="wm-name">${m.label}</div><div class="wm-meta">${m.sessions} sessions \u00b7 ${php(ctx.mode==="online"?m.online:m.f2f)}${chk?" \u00b7 \u2713 included":""}</div></div><span style="font-size:18px;color:var(--ink5)">${chk?"\u2713":"\u203a"}</span>`;
+      b.onclick=()=>{ const next=ids.includes(m.index)?ids.filter(x=>x!==m.index):[...ids,m.index].sort((a,b)=>a-b); setIds(next); render(); };
+      list.appendChild(b);
+    });
+    foot.innerHTML=footHtml();
+  }
+  render();
+  ov.appendChild(card); document.body.appendChild(ov); modulesPop=ov;
+  card.querySelector(".pop-x").onclick=()=>{ closeModulesPop(); if(onChange) onChange(); };
+  ov.addEventListener("mousedown",(e)=>{ if(e.target===ov){ closeModulesPop(); if(onChange) onChange(); } });
+}
 function refreshTuitionPrice(){
   const node=document.querySelector(".tuition-card .tc-price");
   if(!node) return;
@@ -1695,7 +1771,7 @@ function renderEnrollPlan(box,term,phase){
   // wire
   box.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>{ enroll.termId=b.dataset.et; render(); });
   box.querySelectorAll("[data-em]").forEach(b=>b.onclick=()=>{ enroll.mode=b.dataset.em; render(); });
-  box.querySelectorAll("[data-ep]").forEach(b=>b.onclick=()=>{ enroll.plan=b.dataset.ep; render(); });
+  box.querySelectorAll("[data-ep]").forEach(b=>b.onclick=()=>{ enroll.plan=b.dataset.ep; render(); if(b.dataset.ep==="modules") openModulesPop({termId:enroll.termId,mode:enroll.mode,schedule:enroll.schedule,legacyScope:enroll.legacyScope},()=>[...enroll.moduleIds],(a)=>{enroll.moduleIds=a;},()=>{ render(); }); });
   box.querySelectorAll("[data-els]").forEach(b=>b.onclick=()=>{ enroll.legacyScope=b.dataset.els; render(); });
   box.querySelector("#e-sched").onchange=e=>{ enroll.schedule=e.target.value; render(); };
 }
@@ -1825,48 +1901,38 @@ function renderConfirmation(r){
 
 function renderFaqBlock(container){
   const sec=el("section"); sec.className="section faq-block";
-  sec.innerHTML=`<h2 style="font-size:18px;font-weight:800;letter-spacing:-.01em">Contact and FAQ</h2>`;
+  sec.innerHTML=`<h2 class="faq-title">Contact and FAQ</h2>`;
 
-  // FAQ
-  const faq=el("section"); faq.className="section";
-  faq.innerHTML=`<h2>Common questions</h2>`;
-  const flist=el("div"); flist.style.cssText="margin-top:12px;display:flex;flex-direction:column;gap:8px";
+  // FAQ — minimal dividers, no boxes
+  const faq=el("div");
   FAQ_CATS.forEach(cat=>{
     const items=FAQS.filter(f=>f.category===cat);
     if(!items.length) return;
     const grp=el("div");
-    grp.innerHTML=`<h3 class="tiny" style="font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ink5);margin:0 0 8px">${cat}</h3>`;
-    const inner=el("div"); inner.style.cssText="display:flex;flex-direction:column;gap:8px";
+    grp.innerHTML=`<div class="faq-grp-title">${cat}</div>`;
+    const inner=el("div");
     items.forEach(f=>{
-      const det=el("details"); det.className="card"; det.style.padding="0";
-      const sum=el("summary"); sum.style.cssText="cursor:pointer;padding:14px 16px;font-size:14px;font-weight:600"; sum.textContent=f.q;
-      const body=el("div"); body.style.cssText="padding:0 16px 14px;font-size:13px;color:var(--ink6)";
+      const det=el("details"); det.className="faq-q";
+      const sum=el("summary"); sum.className="faq-q-s";
+      sum.innerHTML=`<span>${f.q}</span><span class="faq-toggle">+</span>`;
+      const body=el("div"); body.className="faq-body";
       f.a.split("\n").forEach(line=>{
-        if(line.startsWith("• ")){ const p=el("p"); p.style.cssText="padding-left:14px"; p.innerHTML=`<span style="color:var(--ink5)">•</span> ${line.slice(2)}`; body.appendChild(p); }
+        if(line.startsWith("• ")){ const p=el("p"); p.innerHTML=`<span class="faq-bul">•</span> ${line.slice(2)}`; body.appendChild(p); }
         else { const p=el("p"); p.textContent=line; body.appendChild(p); }
       });
       det.appendChild(sum); det.appendChild(body); inner.appendChild(det);
     });
-    grp.appendChild(inner); flist.appendChild(grp);
+    grp.appendChild(inner); faq.appendChild(grp);
   });
-  faq.appendChild(flist);
   sec.appendChild(faq);
 
-  // Contact
-  const ct=el("section"); ct.className="section"; ct.innerHTML=`<h2>Contact</h2>`;
-  const cd=el("div"); cd.style.cssText="margin-top:12px;display:flex;flex-direction:column;gap:12px";
-  cd.innerHTML=`<div class="contact-card"><p style="font-weight:600;font-size:14px;margin:0">Enrollment inbox</p>
-    <p class="muted" style="margin:4px 0 0"><a href="mailto:${SCHOOL.enrollmentInbox}" style="color:var(--ink);font-weight:600">${SCHOOL.enrollmentInbox}</a></p>
-    <p class="xtiny muted" style="margin:4px 0 0">${SCHOOL.address}</p></div>
-    <div style="display:grid;gap:12px;grid-template-columns:1fr">${SCHOOL.contacts.map(c=>`<div class="contact-card"><p style="font-weight:700;font-size:14px;margin:0">${c.name}</p><p class="xtiny muted" style="margin:2px 0 0">${c.role}</p><a href="tel:${c.telHref}" style="display:block;margin-top:8px;font-family:ui-monospace,monospace;font-weight:600;color:var(--ink)">${c.tel}</a></div>`).join("")}</div>
-    <div class="contact-card"><p style="font-weight:600;font-size:14px;margin:0">School line &amp; socials</p>
-      <p class="xtiny" style="font-family:ui-monospace,monospace;margin:8px 0 0"><a href="tel:${SCHOOL.phoneHref}" style="color:var(--ink)">${SCHOOL.phoneDisplay}</a></p>
-      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:13px">
-        <a href="${SCHOOL.facebook}" target="_blank" rel="noopener" class="muted">Facebook</a>
-        <a href="${SCHOOL.messenger}" target="_blank" rel="noopener" class="muted">Messenger</a>
-        <a href="${DISCORD_URL}" target="_blank" rel="noopener" class="muted">Class Discord</a>
-      </div></div>`;
-  ct.appendChild(cd);
+  // Contact — minimal list, no boxes
+  const ct=el("div"); ct.className="faq-contact";
+  ct.innerHTML=`<div class="faq-grp-title">Contact</div>
+    <div class="contact-line"><b>Enrollment inbox</b><br><a class="contact-link" href="mailto:${SCHOOL.enrollmentInbox}">${SCHOOL.enrollmentInbox}</a></div>
+    ${SCHOOL.contacts.map(c=>`<div class="contact-line"><b>${c.name}</b> <span class="muted" style="font-weight:400">· ${c.role}</span><br><a class="contact-link mono" href="tel:${c.telHref}">${c.tel}</a></div>`).join("")}
+    <div class="contact-line"><b>School line</b> <a class="contact-link mono" href="tel:${SCHOOL.phoneHref}">${SCHOOL.phoneDisplay}</a></div>
+    <div class="contact-line"><span class="muted">Facebook · Messenger · <a class="contact-link" href="${DISCORD_URL}" target="_blank" rel="noopener">Class Discord</a></span></div>`;
   sec.appendChild(ct);
   container.appendChild(sec);
 }

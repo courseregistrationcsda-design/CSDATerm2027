@@ -155,6 +155,11 @@ ok("contact-faq: 'Contact and FAQ' section inside terms page", /Contact and FAQ/
 ok("contact-faq: FAQ accordion items present", doc.querySelectorAll("#app details").length >= 5);
 ok("contact-faq: contact section present", /Contact/.test(doc.querySelector("#app").textContent));
 ok("contact-faq: left-aligned block (.faq-block)", !!doc.querySelector("#app .faq-block"));
+// Task J — minimalistic FAQ/contact: thin dividers, no boxes, contact retained.
+ok("taskJ faq: FAQ items are thin-divider details.faq-q (not boxed cards)", doc.querySelectorAll("#app .faq-block details.faq-q").length >= 5 && doc.querySelectorAll("#app .faq-block details.card").length === 0);
+ok("taskJ faq: no .contact-card boxes in the contact section", doc.querySelectorAll("#app .faq-block .contact-card").length === 0);
+const _ct = doc.querySelector("#app .faq-block").textContent;
+ok("taskJ faq: contact details retained (inbox, registrars, phone, socials)", /horizonenrollments\.csda@gmail\.com/.test(_ct) && /Noelle Quitos/.test(_ct) && /Jofel Valencia/.test(_ct) && /0956 5977 279/.test(_ct) && /Discord/.test(_ct));
 ok("chrome: home icon shows on a non-landing screen", doc.querySelector("#home-btn")?.classList.contains("show"));
 ok("terms: 3 term posters present", doc.querySelectorAll(".term-poster").length === 3);
 ok("terms: heading text removed (no 'The 2027 terms')", !/The 2027 terms/.test(doc.querySelector("#app").textContent));
@@ -232,7 +237,22 @@ setVal("e-student", "Test Student");
 setVal("e-parent", "Ana Dela Cruz");
 setVal("e-email", "ana@example.com");
 const conts = () => Array.from(doc.querySelectorAll(".foot button")).find((b) => b.textContent === "Continue");
-conts()?.click(); await sleep(80);
+conts()?.click(); await sleep(80); // step 0 -> 1 (plan)
+// Task J — selecting "Individual Modules" opens a module-selection popup;
+// closing it updates the tuition breakdown realtime.
+const _modsPlan = doc.querySelector("[data-ep='modules']");
+if (_modsPlan) {
+  _modsPlan.click(); await sleep(120);
+  ok("taskJ modules: selecting Individual Modules opens a module-selection popup", !!doc.querySelector(".mod-pop"));
+  const _modBtns = doc.querySelectorAll(".mod-pop .mod-list .wf-mod");
+  if (_modBtns.length >= 2) {
+    _modBtns[0].click(); await sleep(40);
+    _modBtns[1].click(); await sleep(40);
+    ok("taskJ modules: popup shows a realtime running total", /\d/.test(doc.querySelector(".mod-pop .mod-foot")?.textContent || ""));
+  }
+  doc.querySelector(".mod-pop .pop-x")?.click(); await sleep(120);
+  ok("taskJ modules: closing the popup removes it", !doc.querySelector(".mod-pop"));
+}
 conts()?.click(); await sleep(80); // step 1 -> 2 (payment)
 await sleep(80);
 ok("enroll payment step reached (payment schedule shown)", /Payment schedule|Prospective payment schedule|No payments online/.test(doc.querySelector("#app").textContent));
@@ -285,6 +305,11 @@ ok("term2: retains curriculum flow + timeline (4 rows, 2 milestones)", doc.query
 ok("term2: 2-option pool shown (Join the pool + Reserve seat)", (() => {
   const btns = Array.from(doc.querySelectorAll("#app button")).map((b) => b.textContent);
   return btns.some((b) => /Join the pool/.test(b)) && btns.some((b) => /Reserve seat/.test(b));
+})());
+// Task J — Reserve seat collects name, contact number, and a valid email.
+ok("taskJ reserve: pool card has name, contact, and email fields", (() => {
+  const app = doc.querySelector("#app");
+  return !!app.querySelector("input[placeholder='Your name']") && !!app.querySelector("input[placeholder='Contact number']") && !!app.querySelector("input[type='email']");
 })());
 
 // ======================= HOME ICON RETURNS TO LANDING =======================
