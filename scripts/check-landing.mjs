@@ -129,30 +129,24 @@ ok("theme: ALWAYS starts in dark — initTheme forces dark", /function initTheme
 ok("theme: no hardcoded 'light' default fallback in theme()", !/localStorage\.getItem\(THEME_KEY\)\|\|"light"/.test(HTML));
 ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.wrap\{[^}]*padding:18px 16px 110px/.test(HTML));
 
-// ======================= TABS — Terms & Enroll removed, Contact and FAQ =======================
-const tabLabels = Array.from(doc.querySelectorAll("#tabbar .tab")).map((t) => t.textContent);
-ok("tabs: exactly 2 tabs (Home + Contact and FAQ)", tabLabels.length === 2);
-ok("tabs: 'Fees' tab removed entirely", !tabLabels.includes("Fees"));
-ok("tabs: 'Terms' tab removed", !tabLabels.includes("Terms"));
-ok("tabs: 'Enroll' tab removed", !tabLabels.includes("Enroll"));
-ok("tabs: 'Contact and FAQ' tab present", tabLabels.includes("Contact and FAQ"));
-ok("tabs: 'Questions' tab renamed (no longer labeled Questions)", !tabLabels.includes("Questions"));
+// ======================= HEADER BAR REMOVED — minimal floating chrome =======================
+ok("header bar removed (no .tabbar)", !doc.querySelector(".tabbar"));
+ok("chrome: home icon present", !!doc.querySelector("#home-btn"));
+ok("chrome: fullscreen + theme buttons present", !!doc.querySelector("#fs-btn") && !!doc.querySelector("#theme-btn"));
+ok("chrome: fullscreen + theme sit below the plus icon (bottom-right)", /\.corner-btn\{[^}]*position:fixed/.test(HTML) && /#fs-btn\{bottom:56px\}/.test(HTML) && /#theme-btn\{bottom:20px\}/.test(HTML) && /\.explore-fab\{[^}]*bottom:96px/.test(HTML));
+ok("chrome: home icon hidden on the landing (shows beyond it)", !doc.querySelector("#home-btn")?.classList.contains("show"));
+ok("landing: plus-icon popup open by default", doc.querySelector(".explore-pop")?.classList.contains("open"));
 
-// Contact and FAQ screen
-Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Contact and FAQ").click();
-await sleep(100);
-ok("contact-faq: heading is 'Contact and FAQ'", /Contact and FAQ/.test(doc.querySelector("#app h1")?.textContent || ""));
-ok("contact-faq: FAQ accordion items present", doc.querySelectorAll("#app details").length >= 5);
-ok("contact-faq: contact section present", /Contact/.test(doc.querySelector("#app").textContent));
-
-// ======================= TERMS — reached via hero "Explore more term classes" link =======================
-Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Home").click();
-await sleep(120);
-doc.querySelector(".explore-fab")?.click();
-await sleep(60);
+// ======================= TERMS — reached via hero "Explore more term classes" (popup open) =======================
 doc.querySelector(".explore-pop .pop-btn")?.click();
 await sleep(120);
 ok("terms: reached via hero Explore link (term posters shown)", doc.querySelectorAll(".term-poster").length === 3);
+// Contact and FAQ now lives inside the terms page (left-aligned)
+ok("contact-faq: 'Contact and FAQ' section inside terms page", /Contact and FAQ/.test(doc.querySelector("#app").textContent));
+ok("contact-faq: FAQ accordion items present", doc.querySelectorAll("#app details").length >= 5);
+ok("contact-faq: contact section present", /Contact/.test(doc.querySelector("#app").textContent));
+ok("contact-faq: left-aligned block (.faq-block)", !!doc.querySelector("#app .faq-block"));
+ok("chrome: home icon shows on a non-landing screen", doc.querySelector("#home-btn")?.classList.contains("show"));
 ok("terms: 3 term posters present", doc.querySelectorAll(".term-poster").length === 3);
 ok("terms: heading text removed (no 'The 2027 terms')", !/The 2027 terms/.test(doc.querySelector("#app").textContent));
 ok("terms: enrollment-opens nudge on upcoming terms (recommendation #3)", /Enrollment opens/.test(doc.querySelector("#app").textContent));
@@ -250,12 +244,8 @@ await sleep(40);
 ok("enroll review: submit enabled after acknowledgment", subBtn()?.disabled === false);
 
 // ======================= TERMS WINDOW — minimal: 3 boxes + small pool footer =======================
-Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Home").click();
-await sleep(120);
-doc.querySelector(".explore-fab")?.click();
-await sleep(60);
-doc.querySelector(".explore-pop .pop-btn")?.click();
-await sleep(120);
+doc.querySelector("#home-btn")?.click(); await sleep(80);
+doc.querySelector(".explore-pop .pop-btn")?.click(); await sleep(120);
 ok("terms: pipeline removed (no pipe-graph)", !doc.querySelector(".pipe-graph"));
 ok("terms: pipeline nodes removed (no pg-node)", doc.querySelectorAll(".pg-node").length === 0);
 ok("terms: still exactly 3 term boxes", doc.querySelectorAll(".term-poster").length === 3);
@@ -280,6 +270,11 @@ ok("term2: 2-option pool shown (Join the pool + Reserve seat)", (() => {
   const btns = Array.from(doc.querySelectorAll("#app button")).map((b) => b.textContent);
   return btns.some((b) => /Join the pool/.test(b)) && btns.some((b) => /Reserve seat/.test(b));
 })());
+
+// ======================= HOME ICON RETURNS TO LANDING =======================
+doc.querySelector("#home-btn")?.click();
+await sleep(120);
+ok("home icon: returns to the landing from a term screen", !!doc.querySelector(".hero-text") && doc.querySelectorAll(".term-poster").length === 0);
 
 // ======================= SUBTLE HOVER ON EVERY INTERACTIVE ELEMENT =======================
 ok("hover: global subtle hover transition defined for interactive elements", /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn)\b[^}]*transition:transform .15s/.test(HTML) && /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn):hover\{[^}]*translateY\(-2px\)/.test(HTML));

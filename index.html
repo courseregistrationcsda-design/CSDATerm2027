@@ -56,11 +56,7 @@
   body.screen-home .wrap{max-width:none;margin:0;padding:18px 16px 110px}
   body.screen-home .hero-text{max-width:min(540px,48vw);margin:0 0 0 16px}
   body.screen-home .facts-section{max-width:min(540px,48vw);margin:28px 0 0 16px}
-  /* Contact/FAQ: small, right third */
-  body.screen-questions #app{display:flex;flex-direction:column}
-  body.screen-questions .wrap{max-width:min(440px,42vw);margin:0 0 0 auto;padding:18px 20px 110px}
   @media(max-width:720px){
-    body.screen-questions .wrap{max-width:92%;margin-right:16px}
     body.screen-home .hero-text,body.screen-home .facts-section{max-width:94%;margin-left:16px}
   }
   /* Hero images stick on the landing page only — hidden on terms/enroll/FAQ */
@@ -73,19 +69,16 @@
   ::placeholder{color:var(--ink5)}
 
   /* Tab bar */
-  .tabbar{
-    position:sticky;top:0;z-index:30;background:var(--tab-bg);backdrop-filter:blur(8px);
-    border-bottom:1px solid var(--line);
-  }
-  .tabbar .inner{max-width:560px;margin:0 auto;display:flex;gap:2px;padding:0 8px;align-items:stretch}
-  @media(min-width:880px){ .tabbar .inner{max-width:960px} }
-  .tabbar .tabs{display:flex;flex:1;min-width:0;gap:2px}
-  .tabbar .tbtns{display:flex;gap:6px;align-items:center;padding-top:6px}
-  .tabbar button.tab{
-    flex:1;padding:13px 8px;font-size:13px;font-weight:600;color:var(--ink5);
-    border-bottom:3px solid transparent;text-align:center;
-  }
-  .tabbar button.tab.active{color:var(--ink);border-bottom-color:var(--brand)}
+  /* Header bar removed. Minimal floating chrome: a home icon (non-landing)
+     and fullscreen + theme buttons at the bottom-right, below the plus. */
+  .home-icon{position:fixed;top:16px;left:16px;z-index:40;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px var(--shadow);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s ease,transform .2s ease,visibility .2s ease}
+  .home-icon.show{opacity:1;visibility:visible;transform:translateY(0)}
+  .home-icon:hover{border-color:var(--brand)}
+  .corner-btn{position:fixed;right:20px;z-index:40;width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--paper);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px var(--shadow);transition:background .15s,border-color .15s,transform .08s}
+  .corner-btn:hover{border-color:var(--brand);transform:translateY(-2px)}
+  .corner-btn:active{transform:scale(.94)}
+  #fs-btn{bottom:56px}
+  #theme-btn{bottom:20px}
   .tbtn{
     width:38px;height:38px;flex:0 0 auto;border-radius:10px;border:1px solid var(--line);
     background:var(--paper);color:var(--ink);font-size:17px;font-weight:700;
@@ -488,7 +481,6 @@
 </style>
 </head>
 <body>
-<div class="tabbar"><div class="inner"><div class="tabs" id="tabbar"></div><div class="tbtns" id="tbtns"></div></div></div>
 <main class="wrap" id="app"></main>
 <div class="footer">
   <p>Cordillera School of Digital Arts, Inc. 2027 All rights reserved.</p>
@@ -864,25 +856,33 @@ function cdUnitsBig(parts){
   return div;
 }
 
-function renderTabbar(){
-  // Navigation is via the hero (Enroll now CTA + "Explore more term classes"),
-  // so the Terms and Enroll tabs are removed. Home + Contact and FAQ remain.
-  const tabs=[["home","Home"],["questions","Contact and FAQ"]];
-  const bar=$("tabbar"); bar.innerHTML="";
-  tabs.forEach(([id,label])=>{
-    const b=el("button"); b.className="tab"; b.textContent=label;
-    if(id===screen) b.className="tab active";
-    b.onclick=()=>{ screen=id; openTermId=null; render(); window.scrollTo({top:0,behavior:"smooth"}); };
-    bar.appendChild(b);
-  });
-  // Theme + fullscreen toggles
-  const tb=$("tbtns"); tb.innerHTML="";
-  const themeBtn=el("button"); themeBtn.className="tbtn"; themeBtn.id="theme-btn"; themeBtn.textContent=theme()==="dark"?"\u2600":"\u25CF"; themeBtn.title="Toggle light / dark";
-  themeBtn.onclick=()=>{ setTheme(theme()==="dark"?"light":"dark"); };
-  tb.appendChild(themeBtn);
-  const fsBtn=el("button"); fsBtn.className="tbtn"; fsBtn.id="fs-btn"; fsBtn.innerHTML=fsIcon(isFullscreen()); fsBtn.title="Toggle fullscreen";
+/* Minimal floating chrome (header bar removed). A small home icon shows on
+   non-landing screens; fullscreen + theme sit at the bottom-right, below the plus. */
+function homeIcon(){
+  const p="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round";
+  return `<svg viewBox="0 0 24 24" width="20" height="20" style="${p}"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>`;
+}
+function buildChrome(){
+  if(document.getElementById("home-btn")) return;
+  const home=el("button"); home.className="home-icon"; home.id="home-btn"; home.title="Go to home";
+  home.innerHTML=homeIcon();
+  home.onclick=()=>{ screen="home"; openTermId=null; render(); window.scrollTo({top:0,behavior:"smooth"}); };
+  document.body.appendChild(home);
+
+  const fsBtn=el("button"); fsBtn.className="corner-btn"; fsBtn.id="fs-btn"; fsBtn.title="Toggle fullscreen";
+  fsBtn.innerHTML=fsIcon(isFullscreen());
   fsBtn.onclick=()=>{ toggleFullscreen(); };
-  tb.appendChild(fsBtn);
+  document.body.appendChild(fsBtn);
+
+  const themeBtn=el("button"); themeBtn.className="corner-btn"; themeBtn.id="theme-btn"; themeBtn.title="Toggle light / dark";
+  themeBtn.textContent=theme()==="dark"?"\u2600":"\u25CF";
+  themeBtn.onclick=()=>{ setTheme(theme()==="dark"?"light":"dark"); };
+  document.body.appendChild(themeBtn);
+}
+function syncChrome(){
+  const home=$("home-btn"); if(home) home.classList.toggle("show", screen!=="home");
+  const fs=$("fs-btn"); if(fs) fs.innerHTML=fsIcon(isFullscreen());
+  const th=$("theme-btn"); if(th) th.textContent=theme()==="dark"?"\u2600":"\u25CF";
 }
 
 /* ---- Theme ---- */
@@ -890,7 +890,7 @@ const THEME_KEY="csda.theme";
 // The app ALWAYS starts in the dark theme. theme() reflects the live state;
 // initTheme forces dark on every load (the toggle still works during a session).
 function theme(){ return document.documentElement.getAttribute("data-theme")||"dark"; }
-function setTheme(t){ try{ localStorage.setItem(THEME_KEY,t); }catch(e){} document.documentElement.setAttribute("data-theme",t); renderTabbar(); }
+function setTheme(t){ try{ localStorage.setItem(THEME_KEY,t); }catch(e){} document.documentElement.setAttribute("data-theme",t); syncChrome(); }
 function initTheme(){ document.documentElement.setAttribute("data-theme","dark"); }
 
 /* ---- Fullscreen ---- */
@@ -932,17 +932,15 @@ function tryAutoFullscreen(){
 }
 
 function render(){
-  renderTabbar();
+  syncChrome();
   const app=$("app"); app.innerHTML="";
   app.style.paddingBottom="";
   document.body.classList.toggle("screen-home", screen==="home");
-  document.body.classList.toggle("screen-questions", screen==="questions");
   if(screen!=="terms" || !openTermId) closeCourseWorkflow();
   if(screen==="fees") screen="terms"; // Fees tab removed — fees now live on each term window
   if(screen==="home") renderHome(app);
   else if(screen==="terms") renderTerms(app);
   else if(screen==="enroll") renderEnroll(app);
-  else if(screen==="questions") renderQuestions(app);
   tickCountdowns();
 }
 
@@ -979,7 +977,7 @@ function renderHome(app){
   app.appendChild(ht);
   // "Explore more term classes" — circle with a plus sign + info popup
   const fab=el("button"); fab.className="explore-fab"; fab.type="button"; fab.setAttribute("aria-label","Explore more term classes"); fab.textContent="+";
-  const pop=el("div"); pop.className="explore-pop";
+  const pop=el("div"); pop.className="explore-pop open";
   pop.innerHTML=`<h3>Explore more term classes</h3><p>Three 14-week terms are open for enrollment. Browse each term's modules, schedule, and plan options to pick the one that fits you.</p><button class="pop-btn" type="button">Browse term classes →</button>`;
   pop.querySelector(".pop-btn").onclick=()=>{ screen="terms"; openTermId=null; render(); window.scrollTo({top:0,behavior:"smooth"}); };
   fab.onclick=()=>{ pop.classList.toggle("open"); };
@@ -1222,6 +1220,9 @@ function renderTerms(app){
     <p class="muted" style="font-size:13px;margin:6px 0 0">Get automatic updates — join the pool and we'll email you the moment a new term, class, or promo opens.</p>`;
   poolSec.appendChild(poolCardTwo("all upcoming terms","pool-all"));
   app.appendChild(poolSec);
+
+  // Contact and FAQ now live inside the terms page (left-aligned)
+  renderFaqBlock(app);
 }
 
 function renderTermDetail(app,t){
@@ -1809,7 +1810,7 @@ async function submitEnroll(){
 }
 
 function renderConfirmation(r){
-  screen="home"; renderTabbar();
+  screen="home"; syncChrome();
   const app=$("app"); app.innerHTML="";
   const c=el("div"); c.className="conf";
   c.innerHTML=`<div class="ico">✓</div><h2>Seat reserved for ${esc(r.student)}</h2>
@@ -1822,8 +1823,9 @@ function renderConfirmation(r){
   $("done-btn").onclick=()=>{ screen="home"; enroll.step=0; render(); window.scrollTo({top:0,behavior:"smooth"}); };
 }
 
-function renderQuestions(app){
-  app.innerHTML=`<h1 style="font-size:22px;font-weight:800;letter-spacing:-.02em">Contact and FAQ</h1>`;
+function renderFaqBlock(container){
+  const sec=el("section"); sec.className="section faq-block";
+  sec.innerHTML=`<h2 style="font-size:18px;font-weight:800;letter-spacing:-.01em">Contact and FAQ</h2>`;
 
   // FAQ
   const faq=el("section"); faq.className="section";
@@ -1848,7 +1850,7 @@ function renderQuestions(app){
     grp.appendChild(inner); flist.appendChild(grp);
   });
   faq.appendChild(flist);
-  app.appendChild(faq);
+  sec.appendChild(faq);
 
   // Contact
   const ct=el("section"); ct.className="section"; ct.innerHTML=`<h2>Contact</h2>`;
@@ -1865,7 +1867,8 @@ function renderQuestions(app){
         <a href="${DISCORD_URL}" target="_blank" rel="noopener" class="muted">Class Discord</a>
       </div></div>`;
   ct.appendChild(cd);
-  app.appendChild(ct);
+  sec.appendChild(ct);
+  container.appendChild(sec);
 }
 
 function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -1901,6 +1904,7 @@ function tickCountdowns(){
    ============================================================ */
 initTheme();
 buildHero();
+buildChrome();
 startHeroRotation();
 initHeroTones();
 render();
