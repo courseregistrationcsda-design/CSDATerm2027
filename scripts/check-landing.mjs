@@ -30,35 +30,45 @@ const ok = (name, cond) => { if (cond) { pass++; console.log("✓ " + name); } e
 await sleep(200);
 const text = () => doc.querySelector("#app").textContent;
 
-// ======================= HOME — 2-scroll hero landing =======================
+// ======================= HOME — one-screen hero landing =======================
 ok("hero present (.hero)", !!doc.querySelector(".hero"));
-ok("hero has a background image (HERO_IMG data URI)", (doc.querySelector(".hero")?.style.backgroundImage || "").includes("data:image/jpeg;base64,"));
+ok("hero is full-bleed (no rounded box clipping)", /\.hero\{[\s\S]*?border-radius:0/.test(HTML) && !HTML.includes("border-radius:22px"));
+ok("hero has a background image (data URI)", (doc.querySelector(".hero")?.style.backgroundImage || "").includes("data:image/jpeg;base64,"));
 ok("hero kicker 'Cordillera School of Digital Arts'", /Cordillera School of Digital Arts/.test(doc.querySelector(".hero .kicker")?.textContent || ""));
 ok("hero h1 is 'CSDA 2027 Term Class'", doc.querySelector(".hero h1")?.textContent === "CSDA 2027 Term Class");
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
-ok("CTA is a small box on the left (.cta-box)", !!doc.querySelector(".hero .cta-box"));
-ok("single CTA 'Start Term 1 for 15% less'", /Start Term 1 for 15% less/.test(doc.querySelector(".hero .cta-box")?.textContent || ""));
-ok("no 'Enroll now & save 15%' button", !/Enroll now & save 15%/.test(doc.body.textContent));
-ok("no 'Claim Early Bird 15%' button", !/Claim Early Bird 15%/.test(doc.body.textContent));
-ok("no '2027 Term Calendar' text on page", !/2027 Term Calendar/.test(doc.body.textContent));
-ok("no top-banner countdown pill", !doc.querySelector(".banner .cd") && !doc.querySelector(".hero .pill .cd"));
+ok("CTA renamed to 'Enroll now'", doc.querySelector(".hero .cta-box")?.textContent === "Enroll now");
+ok("no old 'Start Term 1 for 15% less' CTA", !/Start Term 1 for 15% less/.test(doc.querySelector(".hero .cta-box")?.textContent || ""));
+ok("early-bird tag present", /Early Bird · 15% OFF/.test(doc.querySelector(".hero .tag")?.textContent || ""));
+ok("early-bird tag is BELOW the CTA", (() => {
+  const cta = doc.querySelector(".hero .cta-box");
+  const tag = doc.querySelector(".hero .tag");
+  return cta && tag && (cta.compareDocumentPosition(tag) & win.Node.DOCUMENT_POSITION_FOLLOWING);
+})());
 
-// 4 info boxes just above the footer
+// Hero image rotation: 4 images, 3s interval
+ok("HERO_IMAGES array has 4 images", (HTML.match(/data:image\/jpeg;base64,/g) || []).length >= 4);
+ok("hero rotation interval is 3000ms", HTML.includes("}, 3000)"));
+ok("setHeroImage function defined", /function setHeroImage/.test(HTML));
+ok("startHeroRotation wired on init", /startHeroRotation\(\)/.test(HTML));
+
+// 4 info boxes — NO icons
 ok("4 info boxes present (.facts)", doc.querySelectorAll(".facts .fact").length === 4);
+ok("boxes have no icon markup", doc.querySelectorAll(".fact .ico").length === 0 && !/\\u23F5|\\u23F0|\\u2699|\\u27A4/.test(doc.querySelector(".facts").innerHTML));
 const boxText = [...doc.querySelectorAll(".facts .fact")].map((n) => n.textContent).join(" | ");
 ok("box 1: schedule", /Monday · Wednesday · Friday/.test(boxText));
 ok("box 2: time", /9:00 AM/.test(boxText));
 ok("box 3: mode", /Face-to-Face/.test(boxText));
 ok("box 4: program length", /3 terms · 14 weeks · 42 sessions each/.test(boxText));
 
-// Footer
+// Footer always visible (compact padding on home)
+ok("home sets compact padding-bottom (footer visible)", /app\.style\.paddingBottom="14px"/.test(HTML));
 const footerText = doc.querySelector(".footer")?.textContent || "";
 ok("footer: 'Cordillera School of Digital Arts, Inc. 2027 All rights reserved.'", /Cordillera School of Digital Arts, Inc\. 2027 All rights reserved\./.test(footerText));
 
-// Charcoal-brown theme color present in CSS
+// Theme
 ok("theme: charcoal-brown token (#2b2622) in :root", /--charcoal:#2b2622/.test(HTML));
 ok("theme: accent orange token (#c2360a) in :root", /--accent:#c2360a/.test(HTML));
-ok("theme: no stale navy brand (#18181b) as --brand", !/--brand:#18181b/.test(HTML));
 
 // ======================= FEES =======================
 Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Fees").click();
