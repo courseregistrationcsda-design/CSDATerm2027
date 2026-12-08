@@ -30,24 +30,35 @@ const ok = (name, cond) => { if (cond) { pass++; console.log("✓ " + name); } e
 await sleep(200);
 const text = () => doc.querySelector("#app").textContent;
 
-// ======================= HOME =======================
-ok("bannerhead is 'CSDA 2027 Term Class'", doc.querySelector(".banner h1")?.textContent === "CSDA 2027 Term Class");
-ok("sub retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
+// ======================= HOME — 2-scroll hero landing =======================
+ok("hero present (.hero)", !!doc.querySelector(".hero"));
+ok("hero has a background image (HERO_IMG data URI)", (doc.querySelector(".hero")?.style.backgroundImage || "").includes("data:image/jpeg;base64,"));
+ok("hero kicker 'Cordillera School of Digital Arts'", /Cordillera School of Digital Arts/.test(doc.querySelector(".hero .kicker")?.textContent || ""));
+ok("hero h1 is 'CSDA 2027 Term Class'", doc.querySelector(".hero h1")?.textContent === "CSDA 2027 Term Class");
+ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
+ok("CTA is a small box on the left (.cta-box)", !!doc.querySelector(".hero .cta-box"));
+ok("single CTA 'Start Term 1 for 15% less'", /Start Term 1 for 15% less/.test(doc.querySelector(".hero .cta-box")?.textContent || ""));
 ok("no 'Enroll now & save 15%' button", !/Enroll now & save 15%/.test(doc.body.textContent));
 ok("no 'Claim Early Bird 15%' button", !/Claim Early Bird 15%/.test(doc.body.textContent));
-ok("single CTA 'Start Term 1 for 15% less'", /Start Term 1 for 15% less/.test(text()));
 ok("no '2027 Term Calendar' text on page", !/2027 Term Calendar/.test(doc.body.textContent));
+ok("no top-banner countdown pill", !doc.querySelector(".banner .cd") && !doc.querySelector(".hero .pill .cd"));
 
-// Top banner countdown removed entirely
-ok("top banner has NO countdown pill", !doc.querySelector(".banner .cd") && !doc.querySelector(".banner .pill"));
+// 4 info boxes just above the footer
+ok("4 info boxes present (.facts)", doc.querySelectorAll(".facts .fact").length === 4);
+const boxText = [...doc.querySelectorAll(".facts .fact")].map((n) => n.textContent).join(" | ");
+ok("box 1: schedule", /Monday · Wednesday · Friday/.test(boxText));
+ok("box 2: time", /9:00 AM/.test(boxText));
+ok("box 3: mode", /Face-to-Face/.test(boxText));
+ok("box 4: program length", /3 terms · 14 weeks · 42 sessions each/.test(boxText));
 
-// Big countdown: horizontal + d/h/m/s
-const cdBig = doc.querySelector(".cd-big");
-ok("big countdown present (cd-big)", !!cdBig);
-const cdUnits = cdBig ? cdBig.querySelector(".cd-units") : null;
-ok("countdown units container exists (.cd-units)", !!cdUnits);
-ok("countdown shows 4 units (d/h/m/s)", cdUnits ? cdUnits.querySelectorAll(".u").length === 4 : false);
-ok("countdown has a 'Starts in' label", cdBig ? /Starts in/.test(cdBig.textContent) : false);
+// Footer
+const footerText = doc.querySelector(".footer")?.textContent || "";
+ok("footer: 'Cordillera School of Digital Arts, Inc. 2027 All rights reserved.'", /Cordillera School of Digital Arts, Inc\. 2027 All rights reserved\./.test(footerText));
+
+// Charcoal-brown theme color present in CSS
+ok("theme: charcoal-brown token (#2b2622) in :root", /--charcoal:#2b2622/.test(HTML));
+ok("theme: accent orange token (#c2360a) in :root", /--accent:#c2360a/.test(HTML));
+ok("theme: no stale navy brand (#18181b) as --brand", !/--brand:#18181b/.test(HTML));
 
 // ======================= FEES =======================
 Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Fees").click();
@@ -59,15 +70,9 @@ ok("fees: perk CTA appears before calculator", (() => {
   const calc = app.querySelector(".calc");
   return perk && calc && (perk.compareDocumentPosition(calc) & win.Node.DOCUMENT_POSITION_FOLLOWING);
 })());
-
-// Term selector is buttons (not a stuck native <select>)
 ok("fees: term selector is buttons (data-term)", doc.querySelectorAll(".opt[data-term]").length >= 1);
 ok("fees: NO native <select> in calculator", doc.querySelectorAll(".calc select").length === 0);
-
-// Accordion collapse rule present
 ok("fees: accordion collapse CSS rule present", HTML.includes(".acc:not(.open) .body"));
-
-// No bank details on the fees screen
 ok("fees: no bank name shown in app", !/Security Bank/.test(doc.querySelector("#app").textContent));
 ok("fees: no account number shown in app", !/0000007820893/.test(doc.querySelector("#app").textContent));
 
