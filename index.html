@@ -256,6 +256,17 @@
 
   /* Value-added perk — top of the term page, compact enrollment nudge */
   .perk-top{margin-top:18px;border:1px solid #6ee7b7;border-radius:16px;background:linear-gradient(135deg,#ecfdf5,#d1fae5);padding:16px}
+  /* Benefits-first, low-stress term classes — light, airy, warm */
+  .benefits h2{font-size:16px;font-weight:800;letter-spacing:-.01em}
+  .benefit-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .benefit-chip{display:inline-flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;color:var(--ink);box-shadow:0 1px 2px var(--shadow)}
+  .benefit-chip .bc-ico{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;font-size:12px;font-weight:800;flex:0 0 auto}
+  .term-poster .benefit{font-size:14px;font-weight:700;color:var(--ink-strong);margin-top:8px;line-height:1.35}
+  .term-poster{box-shadow:0 1px 2px var(--shadow)}
+  .term-poster:hover{box-shadow:0 10px 22px var(--shadow-lg)}
+  .policies-read input[type=checkbox]{accent-color:var(--amber);cursor:pointer}
+  .policies-read label:hover{color:var(--amber-ink)}
+
 
   /* Back-to-selection button — larger, prominent (Domestika-style) */
   .back-btn{display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:700;color:var(--ink);padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--paper);cursor:pointer;transition:transform .15s ease,box-shadow .15s,border-color .15s}
@@ -411,7 +422,7 @@ const TERM_GOALS=[
    output:"2D cutout sequences, Japanese-animation pieces, 3D character acting, and an Original Animated Short capstone."}
 ];
 const TERMS=[
-  {id:"term-1",index:1,name:"Character Concept Design to 3D",color:"#c2410c",startDate:"2027-01-11",endDate:"2027-04-17",weeks:14,sessions:42,
+  {id:"term-1",index:1,name:"Character Concept Design to 3D",color:"#c2410c",startDate:"2027-01-11",endDate:"2027-04-17",weeks:14,sessions:42,benefit:"Build a complete character portfolio",benefits:["12+ portfolio pieces","A rigged 3D character","Walk & run cycles"],
    publishedOn:"2026-12-01",enrollmentFrom:"2026-12-01",enrollmentTo:"2027-01-10",
    modules:[
      {name:"Character Design Fundamentals",sessions:7,mode:"Online",slot:"5:00 – 7:00 PM"},
@@ -419,7 +430,7 @@ const TERMS=[
      {name:"2D Character Animation",sessions:10,mode:"F2F",slot:"1:00 – 4:00 PM"},
      {name:"3D Character Build and Rig",sessions:15,mode:"F2F",slot:"9:00 AM – 12:00 NN"}
    ]},
-  {id:"term-2",index:2,name:"Original Content Production and Worldbuilding",color:"#0e7490",startDate:"2027-05-03",endDate:"2027-08-06",weeks:14,sessions:42,
+  {id:"term-2",index:2,name:"Original Content Production and Worldbuilding",color:"#0e7490",startDate:"2027-05-03",endDate:"2027-08-06",weeks:14,sessions:42,benefit:"Design a world from scratch",benefits:["Prop & color-key sheets","2D backgrounds","A lit 3D environment"],
    publishedOn:null,enrollmentFrom:"2027-04-18",enrollmentTo:"2027-05-02",
    modules:[
      {name:"Prop and Environment Design Fundamentals",sessions:7,mode:"Online",slot:"5:00 – 7:00 PM"},
@@ -427,7 +438,7 @@ const TERMS=[
      {name:"2D Background Design",sessions:10,mode:"F2F",slot:"1:00 – 4:00 PM"},
      {name:"3D Environment Build",sessions:15,mode:"F2F",slot:"9:00 AM – 12:00 NN"}
    ]},
-  {id:"term-3",index:3,name:"Animation Production: 2D to 3D",color:"#7c3aed",startDate:"2027-08-23",endDate:"2027-11-27",weeks:14,sessions:42,
+  {id:"term-3",index:3,name:"Animation Production: 2D to 3D",color:"#7c3aed",startDate:"2027-08-23",endDate:"2027-11-27",weeks:14,sessions:42,benefit:"Finish an original animated short",benefits:["2D cutout sequences","3D character acting","Animated short capstone"],
    publishedOn:null,enrollmentFrom:"2027-08-07",enrollmentTo:"2027-08-22",
    culminatingOutput:"Final Capstone — Original Animated Short",
    modules:[
@@ -708,7 +719,7 @@ function phaseLabel(term,now){
 let screen="home";
 let openTermId=null;
 let calc={plan:"single",mode:"f2f",termId:TERMS[0].id,schedule:"full",moduleIds:[1],legacyScope:"term"};
-let enroll={step:0,termId:TERMS[0].id,plan:"single",mode:"f2f",schedule:"full",moduleIds:[],legacyScope:"term",student:"",parentName:"",parentPhone:"",parentEmail:""};
+let enroll={step:0,termId:TERMS[0].id,plan:"single",mode:"f2f",schedule:"full",moduleIds:[],legacyScope:"term",student:"",parentName:"",parentPhone:"",parentEmail:"",policiesAgreed:false};
 
 /* ============================================================
    RENDER
@@ -1026,6 +1037,7 @@ function renderTerms(app){
         <span class="badge">${pl.l}</span>
       </div>
       <h3>${t.name}</h3>
+      <p class="benefit">${esc(t.benefit||"")}</p>
       <p class="dates">${fmtDate(t.startDate)} – ${fmtDate(t.endDate)}</p>
       <p class="meta">${t.weeks} weeks · ${t.sessions} sessions</p>
       ${upcoming?`<p class="meta opens">Enrollment opens ${fmtDate(t.enrollmentFrom)}</p>`:""}`;
@@ -1049,16 +1061,26 @@ function renderTermDetail(app,t){
   back.onclick=()=>{ openTermId=null; render(); };
   app.appendChild(back);
 
-  const hero=el("div"); hero.style.cssText=`border-radius:20px;padding:24px;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.18);background:${t.color}`;
+  const hero=el("div"); hero.style.cssText=`border-radius:20px;padding:24px;color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.06);background:linear-gradient(135deg,${t.color}1f,${t.color}08);border:1px solid ${t.color}33;border-left:5px solid ${t.color}`;
   const cd=countdownParts(t.startDate,now);
-  hero.innerHTML=`<div style="font:700 11px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.7)">Term ${t.index}</div>
-    <h1 style="font-size:26px;font-weight:800;margin-top:4px">${t.name}</h1>
-    <p style="font-size:14px;color:rgba(255,255,255,.85);margin:8px 0 0">${fmtDate(t.startDate)} – ${fmtDate(t.endDate)} · ${t.weeks} weeks · ${t.sessions} sessions</p>
+  hero.innerHTML=`<div style="font:700 11px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:${t.color}">Term ${t.index}</div>
+    <h1 style="font-size:26px;font-weight:800;margin-top:4px;color:var(--ink-strong)">${t.name}</h1>
+    <p style="font-size:14px;color:var(--ink6);margin:8px 0 0">${fmtDate(t.startDate)} – ${fmtDate(t.endDate)} · ${t.weeks} weeks · ${t.sessions} sessions</p>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center">
-      <span class="badge" style="background:rgba(255,255,255,.2);color:#fff">${pl.l}</span>
-      ${cd.future?`<span class="badge" style="background:rgba(255,255,255,.2);color:#fff;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px">Starts in <b data-cd-inline="${t.startDate}" style="font:800 13px ui-monospace,monospace"></b></span>`:"<span class='badge' style='background:rgba(255,255,255,.2);color:#fff'>Term in progress</span>"}
+      <span class="badge" style="background:${t.color}1f;color:${t.color}">${pl.l}</span>
+      ${cd.future?`<span class="badge" style="background:#fff;color:var(--ink);font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line)">Starts in <b data-cd-inline="${t.startDate}" style="font:800 13px ui-monospace,monospace;color:var(--ink-strong)"></b></span>`:"<span class='badge' style='background:#fff;color:var(--ink);border:1px solid var(--line)'>Term in progress</span>"}
     </div>`;
   app.appendChild(hero);
+
+  // Benefits strip — lead with what the student gets (low technical stress, benefits-first).
+  if(t.benefit){
+    const bs=el("div"); bs.className="benefits section";
+    bs.innerHTML=`<h2>What you'll get</h2>
+      <p class="muted" style="margin:4px 0 0;font-size:14px">${esc(t.benefit)} — delivered across the term.</p>`;
+    const bc=el("div"); bc.className="benefit-chips";
+    (t.benefits||[]).forEach(b=>{ const c=el("span"); c.className="benefit-chip"; c.innerHTML=`<span class="bc-ico" style="background:${t.color}1f;color:${t.color}">✓</span>${b}`; bc.appendChild(c); });
+    bs.appendChild(bc); app.appendChild(bs);
+  }
 
   // Value-added perk - placed at the TOP of the term page to encourage enrollments
   const perk=el("div"); perk.className="perk-top";
@@ -1182,15 +1204,12 @@ function renderTermFees(app, term){
     return d;
   }));
 
-  // Policies + payment
-  accs.appendChild(makeAcc("Policies & payment", false, ()=>{
+  // Policies + payment intentionally live ONLY inside the enrollment wizard
+  // (review step, read before you submit) — kept out of this term window so
+  // the page stays benefits-led and low-stress. This is a pointer, not content.
+  accs.appendChild(makeAcc("Where to read policies &amp; payment", false, ()=>{
     const d=el("div"); d.style.cssText="font-size:13px;color:var(--ink6);line-height:1.6";
-    d.innerHTML=`<p style="font-weight:700;color:var(--ink)">Non-stackable</p><p>${POLICIES.nonStackable}</p>
-      <p style="font-weight:700;color:var(--ink);margin-top:8px">Withdrawal &amp; refunds</p><p>${POLICIES.withdrawal}</p><p>${POLICIES.refund}</p>
-      <p style="font-weight:700;color:var(--ink);margin-top:8px">Payment order</p>
-      <ol style="margin:6px 0 0;padding-left:20px">${PAYMENT.order.map(s=>`<li>${s}.</li>`).join("")}</ol>
-      <p class="amber" style="margin-top:8px">${PAYMENT.notice}</p>
-      <p style="margin-top:8px">Bank transfer details are sent by email once a registrar confirms your seat - they're never shown on the app.</p>`;
+    d.innerHTML=`<p>Enrollment, payment and refund policies are shown inside the <b>Enroll</b> flow, right before you finalize and submit — so you read them with your choice in context, not as technical clutter here.</p>`;
     return d;
   }));
 
@@ -1199,7 +1218,7 @@ function renderTermFees(app, term){
   // Enroll-in-this-term CTA
   const enrollBtn=el("button"); enrollBtn.className="btn btn-dark btn-block"; enrollBtn.style.marginTop="14px";
   enrollBtn.textContent=`Enroll in ${tName}`;
-  enrollBtn.onclick=()=>{ enroll={step:0,termId:term?term.id:calc.termId,plan:calc.plan,mode:calc.mode,schedule:calc.schedule,moduleIds:[...calc.moduleIds],legacyScope:calc.legacyScope,student:"",parentName:"",parentPhone:"",parentEmail:""}; screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
+  enrollBtn.onclick=()=>{ enroll={step:0,termId:term?term.id:calc.termId,plan:calc.plan,mode:calc.mode,schedule:calc.schedule,moduleIds:[...calc.moduleIds],legacyScope:calc.legacyScope,student:"",parentName:"",parentPhone:"",parentEmail:"",policiesAgreed:false}; screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
   app.appendChild(enrollBtn);
 }
 
@@ -1324,7 +1343,7 @@ function rebuildQuote(holder){
   const note=el("p"); note.className="notice"; note.textContent="Live estimate from the same engine the registrar uses. No payment here — confirm your seat on the Enroll screen.";
   box.appendChild(note);
   const cb=el("button"); cb.className="btn btn-dark btn-block"; cb.style.marginTop="12px"; cb.textContent="Enroll with this plan";
-  cb.onclick=()=>{ enroll={step:0,termId:calc.termId,plan:calc.plan,mode:calc.mode,schedule:calc.schedule,moduleIds:[...calc.moduleIds],legacyScope:calc.legacyScope,student:"",parentName:"",parentPhone:"",parentEmail:""}; screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
+  cb.onclick=()=>{ enroll={step:0,termId:calc.termId,plan:calc.plan,mode:calc.mode,schedule:calc.schedule,moduleIds:[...calc.moduleIds],legacyScope:calc.legacyScope,student:"",parentName:"",parentPhone:"",parentEmail:"",policiesAgreed:false}; screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
   box.appendChild(cb);
   holder.appendChild(box);
 }
@@ -1375,9 +1394,9 @@ function renderEnroll(app){
     foot.appendChild(cont);
   } else {
     const sub=el("button"); sub.className="btn btn-dark";
-    const valid=enroll.parentName.trim().length>1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enroll.parentEmail);
+    const valid=enroll.parentName.trim().length>1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enroll.parentEmail)&&enroll.policiesAgreed;
     sub.textContent=enroll.submitting?"Sending…":(phase.poolOpen?"Add to pool":"Submit enrollment"); sub.disabled=!valid||enroll.submitting;
-    sub.onclick=()=>{ const v=enroll.parentName.trim().length>1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enroll.parentEmail); if(v) submitEnroll(); };
+    sub.onclick=()=>{ const v=enroll.parentName.trim().length>1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enroll.parentEmail)&&enroll.policiesAgreed; if(v) submitEnroll(); };
     foot.appendChild(sub);
   }
   app.appendChild(foot);
@@ -1396,7 +1415,7 @@ function refreshEnrollFoot(){
     if(cont){ const valid=enroll.step===0?enroll.student.trim().length>1:true; cont.disabled=!valid; }
   } else {
     const sub=btns.find(b=>/Submit|Sending|Add to pool/.test(b.textContent));
-    if(sub){ const valid=enroll.parentName.trim().length>1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enroll.parentEmail); sub.disabled=!valid||enroll.submitting; }
+    if(sub){ const valid=enroll.parentName.trim().length>1&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enroll.parentEmail)&&enroll.policiesAgreed; sub.disabled=!valid||enroll.submitting; }
   }
 }
 
@@ -1529,6 +1548,22 @@ function renderEnrollReview(box,term,phase){
   const va=el("div"); va.className="card"; va.style.cssText="margin-top:14px;background:var(--surface);border:1px solid #16a34a44";
   va.innerHTML=`<p style="font-weight:700;font-size:13px;margin:0;color:#16a34a">✓ Value-added — free facility use during off-class hours</p><p class="xtiny" style="margin:6px 0 0;color:var(--ink6)">Workstation and pen-display practice time at the Upper Bonifacio Studio Lab outside class blocks, valued at ₱80/hr — yours free as an enrollee.</p>`;
   box.appendChild(va);
+  // Policies — emphasize reading before finalizing and submitting.
+  const pol=el("div"); pol.className="card policies-read"; pol.style.cssText="margin-top:14px;background:var(--amber-bg);border:1px solid var(--amber-line)";
+  pol.innerHTML=`<p style="font-weight:800;font-size:14px;margin:0;color:var(--amber-ink)">Please read before you submit</p>
+      <p class="xtiny" style="font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--amber-ink);margin:10px 0 3px">Policies</p>
+      <p style="font-size:13px;color:var(--ink6);margin:0 0 5px;line-height:1.55"><b>Non-stackable:</b> ${POLICIES.nonStackable}</p>
+      <p style="font-size:13px;color:var(--ink6);margin:0 0 5px;line-height:1.55"><b>Withdrawal:</b> ${POLICIES.withdrawal}</p>
+      <p style="font-size:13px;color:var(--ink6);margin:0 0 5px;line-height:1.55"><b>Refunds:</b> ${POLICIES.refund}</p>
+      <p class="xtiny" style="font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--amber-ink);margin:10px 0 3px">Payment</p>
+      <ol style="margin:0 0 6px;padding-left:20px;font-size:13px;color:var(--ink6);line-height:1.55">${PAYMENT.order.map(s=>`<li>${s}</li>`).join("")}</ol>
+      <p class="xtiny" style="margin:0;color:var(--amber-ink)">${PAYMENT.notice}</p>
+      <label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer">
+      <input type="checkbox" id="e-policy" ${enroll.policiesAgreed?"checked":""} style="margin-top:3px;width:18px;height:18px;flex:0 0 auto" />
+      <span>I've read and agree to the enrollment, payment and refund policies above.</span>
+      </label>`;
+  box.appendChild(pol);
+  box.querySelector("#e-policy").onchange=e=>{ enroll.policiesAgreed=e.target.checked; refreshEnrollFoot(); };
   const note=el("p"); note.className="xtiny muted"; note.style.marginTop="12px";
   note.textContent=poolMode
     ?"By adding to the pool, you agree to be contacted when enrollment opens. You'll automatically receive alerts for future updates and promos. A registrar will email you when your seat can be confirmed."

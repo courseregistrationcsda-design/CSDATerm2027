@@ -159,6 +159,16 @@ async function runPersona(p) {
   if (step() !== 3) return { ok: false, error: `step2 did not advance to 3, stayed at ${step()}`, trace, errors };
   trace.push(`step2 -> step3 OK`);
 
+  // Acknowledge the policies (required before submit: read + agree).
+  const policyCb = doc.getElementById("e-policy");
+  if (policyCb) {
+    policyCb.checked = true;
+    policyCb.dispatchEvent(new win.Event("change", { bubbles: true }));
+    trace.push(`step3 policies acknowledged`);
+  } else {
+    return { ok: false, error: "acknowledgment checkbox not found at step 3", trace, errors, plan: p.plan, mode: p.mode, schedule: p.schedule, total: "—", reference: "—", email: p.email };
+  }
+
   // 5. Step 3 — Review: capture total, then submit
   const totEl = doc.querySelector("#app .foot .tot b");
   const total = totEl ? totEl.textContent.trim() : "—";
@@ -244,6 +254,9 @@ async function runStuckServerTest() {
   H.continueBtn().click();        // step 0 -> 1
   H.continueBtn().click();        // step 1 -> 2
   H.continueBtn().click();        // step 2 -> 3
+  // Acknowledge policies so the submit button is enabled for the stuck-server test.
+  const policyCb = doc.getElementById("e-policy");
+  if (policyCb) { policyCb.checked = true; policyCb.dispatchEvent(new win.Event("change", { bubbles: true })); }
   const sub = H.submitBtn();
   if (!sub || sub.disabled) return { ok: false, error: "submit not enabled at step 3" };
   const t0 = Date.now();
@@ -279,11 +292,11 @@ for (const r of rows) {
   const label = (r.interest || "").split("—")[0].trim().slice(0, 20);
   console.log(
     label.padEnd(22) +
-    r.plan.padEnd(11) +
-    r.mode.padEnd(8) +
-    r.schedule.padEnd(8) +
-    fmt(r.total).padEnd(11) +
-    fmt(r.reference).padEnd(22) +
+    String(r.plan || "—").padEnd(11) +
+    String(r.mode || "—").padEnd(8) +
+    String(r.schedule || "—").padEnd(8) +
+    fmt(r.total || "—").padEnd(11) +
+    fmt(r.reference || "—").padEnd(22) +
     (r.ok ? "PASS" : "FAIL")
   );
   if (!r.ok) {

@@ -178,6 +178,11 @@ ok("term detail: 'Enroll in this term' CTA present", /Enroll in /.test(doc.query
 ok("term detail: calculator term selector is buttons (data-term)", doc.querySelectorAll(".opt[data-term]").length >= 1);
 ok("term detail: NO native <select> in calculator", doc.querySelectorAll(".calc select").length === 0);
 ok("term detail: accordion collapse CSS rule present", HTML.includes(".acc:not(.open) .body"));
+ok("term detail: policies & payment NOT shown here (only in enroll)", (() => {
+  const t = doc.querySelector("#app").textContent;
+  return !/Non-stackable|Withdrawal|Payment order|Do not send money|Security Bank|0000007820893/.test(t);
+})());
+ok("term detail: benefits-first strip present (What you'll get)", /What you.ll get/.test(doc.querySelector("#app").textContent) && !!doc.querySelector("#app .benefit-chip"));
 ok("term detail: live countdown badge (data-cd-inline, ticks d/h/m/s)", !!doc.querySelector("[data-cd-inline]"));
 ok("term detail: readable start–end dates (no raw ISO)", (() => {
   const t = doc.querySelector("#app").textContent;
@@ -191,6 +196,8 @@ Array.from(doc.querySelectorAll("#app button")).find((b) => /^Enroll in /.test(b
 await sleep(100);
 const setVal = (id, v) => { const n = doc.getElementById(id); if (!n) return; n.value = v; n.dispatchEvent(new win.Event("input", { bubbles: true })); };
 setVal("e-student", "Test Student");
+setVal("e-parent", "Ana Dela Cruz");
+setVal("e-email", "ana@example.com");
 const conts = () => Array.from(doc.querySelectorAll(".foot button")).find((b) => b.textContent === "Continue");
 conts()?.click(); await sleep(80);
 conts()?.click(); await sleep(80); // step 1 -> 2 (payment)
@@ -199,6 +206,25 @@ ok("enroll payment step reached (payment schedule shown)", /Payment schedule|Pro
 ok("enroll payment: no bank name in app", !/Security Bank/.test(doc.querySelector("#app").textContent));
 ok("enroll payment: no account number in app", !/0000007820893/.test(doc.querySelector("#app").textContent));
 ok("enroll payment: value-added perk shown", /free facility use|Value-added/.test(doc.querySelector("#app").textContent));
+
+// ---- step 2 -> 3 (review) : policies + reading emphasis before submit ----
+conts()?.click(); await sleep(90);
+ok("enroll review: reached review step (Submit enrollment button)", /Submit enrollment/.test(doc.querySelector("#app").textContent));
+ok("enroll review: policies emphasized - read before submit", /Please read before you submit/.test(doc.querySelector("#app").textContent));
+ok("enroll review: policies content shown (non-stackable, withdrawal, refunds, payment order)", (() => {
+  const t = doc.querySelector("#app").textContent;
+  return /Non-stackable/.test(t) && /Withdrawal/.test(t) && /Refunds/.test(t) && /Payment/.test(t);
+})());
+ok("enroll review: acknowledgment checkbox present", !!doc.querySelector("#e-policy"));
+// parent fields were filled on step 0; submit should stay disabled until the checkbox is checked
+await sleep(40);
+const subBtn = () => Array.from(doc.querySelectorAll(".foot button")).find((b) => /Submit enrollment/.test(b.textContent));
+ok("enroll review: submit disabled until policies acknowledged", subBtn()?.disabled === true);
+const cb = doc.querySelector("#e-policy");
+cb.checked = true; cb.dispatchEvent(new win.Event("input", { bubbles: true }));
+cb.dispatchEvent(new win.Event("change", { bubbles: true }));
+await sleep(40);
+ok("enroll review: submit enabled after acknowledgment", subBtn()?.disabled === false);
 
 // ======================= TERMS WINDOW — minimal: 3 boxes + small pool footer =======================
 Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Home").click();
