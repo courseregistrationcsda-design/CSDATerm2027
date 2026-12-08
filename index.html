@@ -159,6 +159,7 @@
   /* Big countdown (landing early-bird, to official term start) */
   .cd-big{display:flex;align-items:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap}
   .cd-big .lbl{font-size:12px;font-weight:800;color:var(--emerald-ink);align-self:center;margin-right:6px}
+  .cd-units{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
   .cd-big .u{display:flex;flex-direction:column;align-items:center;min-width:54px}
   .cd-big .u b{display:inline-block;background:#fff;color:#0a1230;border-radius:12px;padding:10px 8px;font:800 28px/1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;min-width:54px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.18)}
   .cd-big .u span{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#16a34a;margin-top:6px}
@@ -200,6 +201,7 @@
   .acc .plus{color:var(--ink5);transition:transform .15s;font-size:18px}
   .acc.open .plus{transform:rotate(45deg)}
   .acc .body{padding:0 18px 16px;font-size:13px;color:var(--ink6);border-top:1px solid var(--line)}
+  .acc:not(.open) .body{display:none}
 
   /* Calculator */
   .calc{border:1px solid var(--line);border-radius:20px;background:var(--paper);padding:22px;box-shadow:0 1px 3px var(--shadow)}
@@ -643,19 +645,12 @@ function cdSpan(targetIso, label){
 
 function renderHome(app){
   const now=new Date();
-  const next=nextTermStart(now);
   const ebTerm=activeEarlyBirdTerm(now);
 
   const banner=el("div"); banner.className="banner";
   banner.innerHTML=`<div class="kicker">Cordillera School of Digital Arts · Baguio</div>
     <h1>CSDA 2027 Term Class</h1>
     <p>Three 14-week terms of creative digital arts — ${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio. One seat at a time.</p>`;
-  if(next){
-    const pill=cdSpan(next.startDate,`${next.name} starts in`);
-    banner.appendChild(pill);
-  } else {
-    const pill=el("div"); pill.className="pill"; pill.textContent="All three terms are now underway — see the Terms tab."; banner.appendChild(pill);
-  }
   app.appendChild(banner);
 
   // Early bird — countdown to the official term start + single CTA
@@ -902,6 +897,15 @@ function renderFees(app){
   app.innerHTML=`<h1 style="font-size:22px;font-weight:800;letter-spacing:-.02em">Fees &amp; payment</h1>
     <p class="muted" style="margin:4px 0 0;font-size:14px">All prices in PHP. No payments online — a registrar confirms your seat first.</p>`;
 
+  // Value-added perk — prominent CTA at the top of fees
+  const perk=el("div"); perk.className="section"; perk.style.marginTop="20px";
+  perk.innerHTML=`<div style="background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1px solid #6ee7b7;border-radius:16px;padding:20px">
+      <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#047857">✓ Included at no extra cost</div>
+      <p style="font-size:20px;font-weight:800;color:#064e3b;margin:8px 0 6px;letter-spacing:-.01em">Free Off-Peak Studio Lab Access!</p>
+      <p style="font-size:14px;color:#065f46;margin:0;line-height:1.55">Workstation and pen-display practice hours at the Upper Bonifacio Studio Lab outside class blocks — valued at ₱80/hr, yours <b>free</b> as an enrollee. No extra fee, no hidden cost.</p>
+    </div>`;
+  app.appendChild(perk);
+
   // Calculator
   const calcBox=el("div"); calcBox.className="calc"; calcBox.style.marginTop="24px";
   calcBox.innerHTML=`<h2>Build your own course flow</h2>
@@ -992,8 +996,7 @@ function renderFees(app){
     d.innerHTML=`<p style="font-weight:700;color:var(--ink)">The payment order</p>
       <ol style="margin:6px 0 0;padding-left:20px">${PAYMENT.order.map(s=>`<li>${s}.</li>`).join("")}</ol>
       <p class="amber" style="margin-top:10px">${PAYMENT.notice}</p>
-      <p style="font-weight:700;color:var(--ink);margin-top:12px">Bank details</p>
-      <p>${PAYMENT.bank} · ${PAYMENT.accountName} · account <span style="font-family:ui-monospace,monospace">${PAYMENT.accountNumber}</span></p>`;
+      <p style="margin-top:10px">Bank transfer details are sent by email once a registrar confirms your seat — they're never shown on the app.</p>`;
     return d;
   }));
 
@@ -1035,13 +1038,10 @@ function buildCalculator(box){
   // Mode
   box.appendChild(field("Delivery mode", MODES.map(m=>`<button type="button" class="opt ${calc.mode===m.id?"active":""}" data-mode="${m.id}">${m.label}</button>`).join("")));
 
-  // Term
+  // Term — button selector (reliable + consistent with plan/mode pickers)
   if(calc.plan!=="modules"&&calc.plan!=="testDrive"){
-    const sel=el("select"); sel.style.marginTop="8px";
-    sel.innerHTML=TERMS.map(t=>`<option value="${t.id}" ${calc.termId===t.id?"selected":""}>${t.name} · ${t.startDate} – ${t.endDate}</option>`).join("");
-    const f=field(calc.plan==="combo"||calc.plan==="fullYear"||(calc.plan==="legacy"&&calc.legacyScope==="fullYear")?"Starting term":"Term","");
-    f.appendChild(sel);
-    sel.onchange=e=>{ calc.termId=e.target.value; rebuildQuote(); };
+    const f=field(calc.plan==="combo"||calc.plan==="fullYear"||(calc.plan==="legacy"&&calc.legacyScope==="fullYear")?"Starting term":"Term",
+      TERMS.map(t=>`<button type="button" class="opt ${calc.termId===t.id?"active":""}" data-term="${t.id}">${t.name}</button>`).join(""));
     box.appendChild(f);
   }
 
@@ -1075,6 +1075,7 @@ function buildCalculator(box){
   box.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{ calc.plan=b.dataset.plan; renderFeesRebuild(box); });
   box.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ calc.mode=b.dataset.mode; renderFeesRebuild(box); });
   box.querySelectorAll("[data-legacy]").forEach(b=>b.onclick=()=>{ calc.legacyScope=b.dataset.legacy; renderFeesRebuild(box); });
+  box.querySelectorAll("[data-term]").forEach(b=>b.onclick=()=>{ calc.termId=b.dataset.term; renderFeesRebuild(box); });
   box.querySelectorAll("[data-mod]").forEach(b=>b.onclick=()=>{
     const idx=+b.dataset.mod;
     calc.moduleIds=calc.moduleIds.includes(idx)?calc.moduleIds.filter(x=>x!==idx):[...calc.moduleIds,idx].sort((a,b)=>a-b);
@@ -1294,7 +1295,7 @@ function renderEnrollPayment(box,term,phase){
   const amber=el("div"); amber.className="amber"; amber.style.marginTop="14px";
   amber.innerHTML=`<p style="font-weight:700;margin:0">No payments online</p>
     <ol style="margin:6px 0 0;padding-left:18px;font-size:13px">${PAYMENT.order.map(s=>`<li>${s}</li>`).join("")}</ol>
-    <p class="xtiny" style="margin:8px 0 0">Bank: ${PAYMENT.bank} · ${PAYMENT.accountName} · acct <span style="font-family:ui-monospace,monospace">${PAYMENT.accountNumber}</span></p>`;
+    <p class="xtiny" style="margin:8px 0 0">Bank transfer details are sent by email once a registrar confirms your seat — they're never shown on the app.</p>`;
   box.appendChild(amber);
   box.appendChild(F("Payment schedule", `<select id="e-sched2">${SCHEDULES.map(s=>`<option value="${s.id}" ${enroll.schedule===s.id?"selected":""}>${s.label}</option>`).join("")}</select>`));
   box.querySelector("#e-sched2").onchange=e=>{ enroll.schedule=e.target.value; render(); };
