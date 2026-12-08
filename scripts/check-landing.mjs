@@ -34,7 +34,7 @@ const text = () => doc.querySelector("#app").textContent;
 ok("hero present (.hero)", !!doc.querySelector(".hero"));
 ok("hero is CLIPPED (border-radius box, not full-bleed)", /\.hero\{[\s\S]*?border-radius:22px/.test(HTML) && !HTML.includes("margin:0 -16px"));
 ok("hero has stacked image layers (.hero-imgs)", !!doc.querySelector(".hero .hero-imgs"));
-ok("hero image layers use contain/center (full detail, not cropped)", /background-size:contain;background-position:center/.test(HTML));
+ok("hero image layers use cover (zoom to fill box)", /background-size:cover;background-position:center/.test(HTML));
 ok("hero images count = 4 layers", doc.querySelectorAll(".hero .hero-img").length === 4);
 ok("hero crossfade transition defined (opacity 1.4s)", /transition:opacity 1\.4s ease/.test(HTML));
 ok("hero rotation interval is 5000ms (5s)", HTML.includes("}, 5000)"));
@@ -44,14 +44,25 @@ ok("hero kicker 'Cordillera School of Digital Arts'", /Cordillera School of Digi
 ok("hero h1 is 'CSDA 2027 Term Class'", doc.querySelector(".hero h1")?.textContent === "CSDA 2027 Term Class");
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
 ok("CTA is 'Enroll now'", doc.querySelector(".hero .cta-box")?.textContent === "Enroll now");
+ok("CTA is 25% bigger (padding 14px 28px mobile)", /cta-box\{[\s\S]*?padding:14px 28px/.test(HTML));
 
-// Realtime countdown under the CTA, locked to Term 1 calendar start
-ok("countdown present under CTA (.cd-big)", !!doc.querySelector(".hero .cd-big"));
+// Ordered block under the CTA: label -> countdown -> early bird
+ok("countdown label text 'Term 1 starts in' under CTA", /Term 1 starts in/.test(doc.querySelector(".hero .cd-label")?.textContent || ""));
+ok("countdown present (.cd-big)", !!doc.querySelector(".hero .cd-big"));
 ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero .cd-big .u").length === 4);
 ok("countdown locked to Term 1 start date (2027-01-11)", doc.querySelector(".hero .cd-big")?.dataset.cdBig === "2027-01-11");
-ok("countdown has 'Term 1 starts in' label", /Term 1 starts in/.test(doc.querySelector(".hero .cd-big .lbl")?.textContent || ""));
+ok("label sits directly below CTA", (() => {
+  const cta = doc.querySelector(".hero .cta-box");
+  const lbl = doc.querySelector(".hero .cd-label");
+  return cta && lbl && (cta.compareDocumentPosition(lbl) & win.Node.DOCUMENT_POSITION_FOLLOWING);
+})());
+ok("countdown sits below the label", (() => {
+  const lbl = doc.querySelector(".hero .cd-label");
+  const cd = doc.querySelector(".hero .cd-big");
+  return lbl && cd && (lbl.compareDocumentPosition(cd) & win.Node.DOCUMENT_POSITION_FOLLOWING);
+})());
 
-// Plain-text early-bird line (NOT in a box)
+// Plain-text early-bird line (NOT in a box), below the countdown
 ok("early-bird plain text present", /EARLY BIRD . 15%OFF. LIVE NOW/.test(doc.querySelector(".hero .eb-text")?.textContent || ""));
 ok("early-bird is plain text (no .tag box element)", !doc.querySelector(".hero .tag"));
 ok("early-bird text is below the countdown", (() => {
@@ -59,6 +70,15 @@ ok("early-bird text is below the countdown", (() => {
   const eb = doc.querySelector(".hero .eb-text");
   return cd && eb && (cd.compareDocumentPosition(eb) & win.Node.DOCUMENT_POSITION_FOLLOWING);
 })());
+
+// "Explore more term classes" link — lower-right corner of hero
+ok("explore link present", !!doc.querySelector(".hero .explore-link"));
+ok("explore link text is 'Explore more term classes'", doc.querySelector(".hero .explore-link")?.textContent === "Explore more term classes");
+ok("explore link is absolutely positioned lower-right", /explore-link\{[\s\S]*?right:16px;[\s\S]*?bottom:16px/.test(HTML));
+
+// Footer pinned to bottom on home (flex layout)
+ok("screen-home flex layout pins footer to bottom", /body\.screen-home\{display:flex;flex-direction:column;min-height:100vh/.test(HTML));
+ok("render() toggles screen-home body class", /classList\.toggle\("screen-home"/.test(HTML));
 
 // 4 info boxes — NO icons
 ok("4 info boxes present (.facts)", doc.querySelectorAll(".facts .fact").length === 4);
@@ -70,7 +90,7 @@ ok("box 3: mode", /Face-to-Face/.test(boxText));
 ok("box 4: program length", /3 terms · 14 weeks · 42 sessions each/.test(boxText));
 
 // Footer always visible
-ok("home sets compact padding-bottom (footer visible)", /app\.style\.paddingBottom="14px"/.test(HTML));
+ok("home sets bottom breathing room (footer not cramped)", /app\.style\.paddingBottom="20px"/.test(HTML));
 const footerText = doc.querySelector(".footer")?.textContent || "";
 ok("footer: 'Cordillera School of Digital Arts, Inc. 2027 All rights reserved.'", /Cordillera School of Digital Arts, Inc\. 2027 All rights reserved\./.test(footerText));
 

@@ -43,6 +43,11 @@
   }
   .wrap{max-width:560px;margin:0 auto;padding:0 16px 96px}
   @media(min-width:880px){ .wrap{max-width:960px} }
+  /* Home screen: fill the viewport and pin the footer to the bottom */
+  body.screen-home{display:flex;flex-direction:column;min-height:100vh}
+  body.screen-home #app{flex:1 0 auto;display:flex;flex-direction:column}
+  body.screen-home .hero{flex:1 0 auto}
+  body.screen-home .footer{margin-top:0;flex:0 0 auto}
   h1,h2,h3{margin:0;line-height:1.2}
   a{color:inherit}
   button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
@@ -78,45 +83,58 @@
   .tiny{font-size:12px}
   .xtiny{font-size:11px}
 
-  /* Hero — clipped box. Stacked images crossfade/blend every 5s, full-detail centered. */
+  /* Hero — clipped box. Images zoom to fill (cover). Content in bottom third. */
   .hero{
     position:relative;overflow:hidden;color:var(--on-dark);
-    min-height:42vh;display:flex;align-items:flex-end;
+    min-height:48vh;max-height:62vh;display:flex;align-items:flex-end;
     border-radius:22px;
     background-color:var(--charcoal-2);
     box-shadow:0 10px 30px var(--shadow-lg);
   }
-  @media(min-width:880px){ .hero{min-height:50vh} }
+  @media(min-width:880px){ .hero{min-height:56vh;max-height:66vh} }
   .hero-imgs{position:absolute;inset:0;z-index:0}
   .hero-img{
     position:absolute;inset:0;
-    background-size:contain;background-position:center;background-repeat:no-repeat;
+    background-size:cover;background-position:center;background-repeat:no-repeat;
     background-color:var(--charcoal-2);
     opacity:0;transition:opacity 1.4s ease;
   }
   .hero-img.active{opacity:1}
-  .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(33,29,26,.30) 0%,rgba(33,29,26,.55) 50%,rgba(33,29,26,.92) 100%);z-index:1}
-  .hero .hero-inner{position:relative;z-index:2;width:100%;padding:24px 22px 22px}
-  @media(min-width:768px){ .hero .hero-inner{padding:34px 40px 30px} }
+  .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(33,29,26,.30) 0%,rgba(33,29,26,.50) 45%,rgba(33,29,26,.92) 100%);z-index:1}
+  .hero .hero-inner{position:relative;z-index:2;width:100%;max-width:70%;padding:26px 22px 30px}
+  @media(min-width:768px){ .hero .hero-inner{max-width:72%;padding:38px 40px 34px} }
   .hero .kicker{font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--accent-on-dark)}
-  .hero h1{font-size:28px;font-weight:900;margin-top:6px;letter-spacing:-.02em;color:#fff;line-height:1.08}
-  @media(min-width:768px){ .hero h1{font-size:40px} }
-  .hero p{margin:8px 0 0;font-size:13px;color:#f3ece1;max-width:460px;line-height:1.5}
+  .hero h1{font-size:28px;font-weight:900;margin-top:8px;letter-spacing:-.02em;color:#fff;line-height:1.08}
+  @media(min-width:768px){ .hero h1{font-size:42px} }
+  .hero p{margin:10px 0 0;font-size:13px;color:#f3ece1;max-width:460px;line-height:1.5}
   @media(min-width:768px){ .hero p{font-size:15px} }
+  /* CTA — 25% larger */
   .hero .cta-box{
-    margin-top:14px;display:inline-flex;align-items:center;justify-content:center;
-    background:var(--accent);color:#fff;border-radius:10px;padding:11px 22px;
-    font-size:13px;font-weight:800;box-shadow:0 4px 14px rgba(194,54,10,.45);
+    margin-top:18px;display:inline-flex;align-items:center;justify-content:center;
+    background:var(--accent);color:#fff;border-radius:12px;padding:14px 28px;
+    font-size:16px;font-weight:800;box-shadow:0 6px 18px rgba(194,54,10,.45);
     transition:transform .08s ease,background .15s;
   }
-  @media(min-width:768px){ .hero .cta-box{font-size:14px;padding:13px 28px} }
+  @media(min-width:768px){ .hero .cta-box{font-size:18px;padding:17px 36px} }
   .hero .cta-box:active{transform:scale(.97)}
-  /* Realtime countdown under the CTA — locked to the term-class calendar */
-  .hero .cd-big{margin-top:16px}
-  .hero .cd-big .lbl{color:#f3ece1}
+  /* Countdown label text — sits directly under the CTA */
+  .hero .cd-label{margin-top:16px;font-size:12px;font-weight:700;color:#f3ece1;letter-spacing:.02em}
+  /* Countdown — under the label */
+  .hero .cd-big{margin-top:8px}
   .hero .cd-big .u span{color:#c9bdb0}
   /* Early-bird line — plain text, NOT in a box */
-  .hero .eb-text{margin-top:12px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f3ece1;opacity:.95}
+  .hero .eb-text{margin-top:14px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f3ece1;opacity:.95}
+  /* "Explore more term classes" link — lower-right corner of the hero box */
+  .hero .explore-link{
+    position:absolute;right:16px;bottom:16px;z-index:3;
+    font-size:11px;font-weight:700;color:#fff;text-decoration:none;
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);
+    border-radius:999px;padding:7px 14px;backdrop-filter:blur(4px);
+    transition:background .15s,transform .08s;
+  }
+  .hero .explore-link:hover{background:rgba(255,255,255,.22)}
+  .hero .explore-link:active{transform:scale(.97)}
+  @media(max-width:480px){ .hero .explore-link{font-size:10px;padding:6px 11px} }
   .pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:11px 16px;font-size:14px;margin-top:18px;flex-wrap:wrap;color:#f4f7ff}
   .pill .u b{background:#fff;color:#0a1230}
   .btn{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:12px 22px;font-size:14px;font-weight:700;transition:transform .08s ease,background .15s}
@@ -148,13 +166,13 @@
   .eb .price .was{font-size:10px;color:var(--emerald-soft)}
   .eb .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px}
 
-  /* Key facts — 4 icon-less info boxes, compact for one-screen view */
-  .facts-section{margin-top:14px}
-  .facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  @media(min-width:600px){ .facts{grid-template-columns:repeat(4,1fr);gap:10px} }
-  .fact{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center;box-shadow:0 2px 8px var(--shadow)}
-  .fact .lab{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--accent-ink)}
-  .fact .val{font-size:11.5px;font-weight:600;margin-top:3px;line-height:1.3}
+  /* Key facts — 4 icon-less info boxes, with breathing room */
+  .facts-section{margin-top:22px}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(min-width:600px){ .facts{grid-template-columns:repeat(4,1fr);gap:14px} }
+  .fact{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 14px;text-align:center;box-shadow:0 2px 8px var(--shadow)}
+  .fact .lab{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--accent-ink)}
+  .fact .val{font-size:12.5px;font-weight:600;margin-top:4px;line-height:1.3}
 
   /* Table */
   .tbl{width:100%;border-collapse:collapse;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;font-size:13px}
@@ -665,6 +683,7 @@ function render(){
   renderTabbar();
   const app=$("app"); app.innerHTML="";
   app.style.paddingBottom="";
+  document.body.classList.toggle("screen-home", screen==="home");
   if(screen==="home") renderHome(app);
   else if(screen==="terms") renderTerms(app);
   else if(screen==="fees") renderFees(app);
@@ -682,11 +701,11 @@ function cdSpan(targetIso, label){
 }
 
 function renderHome(app){
-  app.style.paddingBottom="14px"; // compact so footer is always visible on one screen
+  app.style.paddingBottom="20px"; // breathing room so the footer isn't cramped
   const now=new Date();
   const ebTerm=activeEarlyBirdTerm(now)||TERMS[0];
   const hero=el("section"); hero.className="hero";
-  // Stacked image layers — each shown in full (contain/center), crossfaded every 5s
+  // Stacked image layers — cover (zoom to fill the box), crossfaded every 5s
   const imgs=el("div"); imgs.className="hero-imgs";
   HERO_IMAGES.forEach((src,i)=>{ const im=el("div"); im.className="hero-img"+(i===0?" active":""); im.style.backgroundImage=`url("${src}")`; imgs.appendChild(im); });
   hero.appendChild(imgs);
@@ -698,16 +717,21 @@ function renderHome(app){
   cta.textContent="Enroll now";
   cta.onclick=()=>{ screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
   inner.appendChild(cta);
+  // Label text directly under the CTA
+  const cdLabel=el("div"); cdLabel.className="cd-label"; cdLabel.textContent="Term 1 starts in";
+  inner.appendChild(cdLabel);
   // Realtime countdown locked to the term-class calendar (Term 1 start), d/h/m/s
   const cd=el("div"); cd.className="cd-big"; cd.dataset.cdBig=ebTerm.startDate;
-  const lbl=el("span"); lbl.className="lbl"; lbl.textContent="Term 1 starts in";
-  cd.appendChild(lbl);
   cd.appendChild(cdUnitsBig(countdownParts(ebTerm.startDate,now)));
   inner.appendChild(cd);
   // Plain-text early-bird line — NOT placed in a box
   const eb=el("div"); eb.className="eb-text"; eb.textContent="EARLY BIRD . 15%OFF. LIVE NOW";
   inner.appendChild(eb);
   hero.appendChild(inner);
+  // "Explore more term classes" link — lower-right corner of the hero box
+  const explore=el("a"); explore.className="explore-link"; explore.href="#"; explore.textContent="Explore more term classes";
+  explore.onclick=(e)=>{ e.preventDefault(); screen="terms"; openTermId=null; render(); window.scrollTo({top:0,behavior:"smooth"}); };
+  hero.appendChild(explore);
   app.appendChild(hero);
 
   // The 4 info boxes — schedule, time, mode, program length — no icons
