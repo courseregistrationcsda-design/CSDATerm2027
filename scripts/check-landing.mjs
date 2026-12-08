@@ -32,7 +32,7 @@ const text = () => doc.querySelector("#app").textContent;
 
 // ======================= HOME — clipped hero, crossfade, countdown =======================
 ok("hero present (.hero)", !!doc.querySelector(".hero"));
-ok("hero is CLIPPED (border-radius box, not full-bleed)", /\.hero\{[\s\S]*?border-radius:22px/.test(HTML) && !HTML.includes("margin:0 -16px"));
+ok("hero is FULL-BLEED (fixed, covers viewport, no clipping box)", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML) && !/\.hero\{[^}]*border-radius/.test(HTML));
 ok("hero has stacked image layers (.hero-imgs)", !!doc.querySelector(".hero .hero-imgs"));
 ok("hero image layers use cover (zoom to fill box)", /background-size:cover;background-position:center/.test(HTML));
 ok("hero images count = 4 layers", doc.querySelectorAll(".hero .hero-img").length === 4);
@@ -40,50 +40,52 @@ ok("hero crossfade transition defined (opacity 1.4s)", /transition:opacity 1\.4s
 ok("hero rotation interval is 5000ms (5s)", HTML.includes("}, 5000)"));
 ok("hero rotation crossfades via active-class toggle", /classList\.toggle\("active"/.test(HTML));
 
-ok("hero kicker 'Cordillera School of Digital Arts'", /Cordillera School of Digital Arts/.test(doc.querySelector(".hero .kicker")?.textContent || ""));
-ok("hero h1 is 'CSDA 2027 Term Class'", doc.querySelector(".hero h1")?.textContent === "CSDA 2027 Term Class");
+ok("hero kicker 'Cordillera School of Digital Arts'", /Cordillera School of Digital Arts/.test(doc.querySelector(".hero-text .kicker")?.textContent || ""));
+ok("hero h1 is 'CSDA 2027 Term Class'", doc.querySelector(".hero-text h1")?.textContent === "CSDA 2027 Term Class");
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
-ok("CTA is 'Enroll now'", doc.querySelector(".hero .cta-box")?.textContent === "Enroll now");
-ok("CTA is 25% bigger (padding 14px 28px mobile)", /cta-box\{[\s\S]*?padding:14px 28px/.test(HTML));
+ok("CTA is 'Enroll now'", doc.querySelector(".hero-text .cta-box")?.textContent === "Enroll now");
+ok("CTA has clickable padding (12px 24px mobile)", /cta-box\{[\s\S]*?padding:12px 24px/.test(HTML));
 
 // Ordered block under the CTA: label -> countdown -> early bird
-ok("countdown label text 'Term 1 starts in' under CTA", /Term 1 starts in/.test(doc.querySelector(".hero .cd-label")?.textContent || ""));
-ok("countdown present (.cd-big)", !!doc.querySelector(".hero .cd-big"));
-ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero .cd-big .u").length === 4);
-ok("countdown locked to Term 1 start date (2027-01-11)", doc.querySelector(".hero .cd-big")?.dataset.cdBig === "2027-01-11");
+ok("countdown label text 'Term 1 starts in' under CTA", /Term 1 starts in/.test(doc.querySelector(".hero-text .cd-label")?.textContent || ""));
+ok("countdown present (.cd-big)", !!doc.querySelector(".hero-text .cd-big"));
+ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero-text .cd-big .u").length === 4);
+ok("countdown locked to Term 1 start date (2027-01-11)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11");
 ok("label sits directly below CTA", (() => {
-  const cta = doc.querySelector(".hero .cta-box");
-  const lbl = doc.querySelector(".hero .cd-label");
+  const cta = doc.querySelector(".hero-text .cta-box");
+  const lbl = doc.querySelector(".hero-text .cd-label");
   return cta && lbl && (cta.compareDocumentPosition(lbl) & win.Node.DOCUMENT_POSITION_FOLLOWING);
 })());
 ok("countdown sits below the label", (() => {
-  const lbl = doc.querySelector(".hero .cd-label");
-  const cd = doc.querySelector(".hero .cd-big");
+  const lbl = doc.querySelector(".hero-text .cd-label");
+  const cd = doc.querySelector(".hero-text .cd-big");
   return lbl && cd && (lbl.compareDocumentPosition(cd) & win.Node.DOCUMENT_POSITION_FOLLOWING);
 })());
 
 // Plain-text early-bird line (NOT in a box), below the countdown
-ok("early-bird plain text present", /EARLY BIRD . 15%OFF. LIVE NOW/.test(doc.querySelector(".hero .eb-text")?.textContent || ""));
-ok("early-bird is plain text (no .tag box element)", !doc.querySelector(".hero .tag"));
+ok("early-bird plain text present", /EARLY BIRD . 15%OFF. LIVE NOW/.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
+ok("early-bird is plain text (no .tag box element)", !doc.querySelector(".hero-text .tag"));
 ok("early-bird text is below the countdown", (() => {
-  const cd = doc.querySelector(".hero .cd-big");
-  const eb = doc.querySelector(".hero .eb-text");
+  const cd = doc.querySelector(".hero-text .cd-big");
+  const eb = doc.querySelector(".hero-text .eb-text");
   return cd && eb && (cd.compareDocumentPosition(eb) & win.Node.DOCUMENT_POSITION_FOLLOWING);
 })());
 
-// "Explore more term classes" link — lower-right corner of hero
-ok("explore link present", !!doc.querySelector(".hero .explore-link"));
-ok("explore link text is 'Explore more term classes'", doc.querySelector(".hero .explore-link")?.textContent === "Explore more term classes");
-ok("explore link is absolutely positioned lower-right", /explore-link\{[\s\S]*?right:16px;[\s\S]*?bottom:16px/.test(HTML));
+// "Explore more term classes" — circle with a plus sign + info popup (findable)
+ok("explore FAB present (circle-plus affordance)", !!doc.querySelector(".explore-fab"));
+ok("explore FAB is a plus sign with accessible label", doc.querySelector(".explore-fab")?.textContent === "+" && /Explore more term classes/.test(doc.querySelector(".explore-fab")?.getAttribute("aria-label") || ""));
+ok("explore info popup present (.explore-pop)", !!doc.querySelector(".explore-pop"));
+ok("explore popup offers a 'Browse term classes' action", /Browse term classes/.test(doc.querySelector(".explore-pop .pop-btn")?.textContent || ""));
+ok("explore FAB has pulse animation (draws the eye)", /fabpulse/.test(HTML));
 
 // CTA + countdown left-aligned with the title (not centered)
-ok("landing: CTA left-aligned (margin not auto, no center)", /hero \.cta-box\{[^}]*margin:18px 0 0/.test(HTML));
-ok("landing: countdown left-aligned (margin not auto)", /hero \.cd-big\{[^}]*margin:8px 0 0/.test(HTML));
-ok("landing: countdown label left-aligned (no text-align:center)", !/hero \.cd-label\{[^}]*text-align:center/.test(HTML));
+ok("landing: CTA left-aligned (margin not auto, no center)", /hero-text \.cta-box\{[^}]*margin:14px 0 0/.test(HTML));
+ok("landing: countdown left-aligned (margin not auto)", /hero-text \.cd-big\{[^}]*margin:6px 0 0/.test(HTML));
+ok("landing: countdown label left-aligned (no text-align:center)", !/hero-text \.cd-label\{[^}]*text-align:center/.test(HTML));
 // Recommendation #6 — absolute saving surfaced on the hero
-ok("landing: early-bird absolute saving surfaced on hero", /EARLY BIRD . 15%OFF. LIVE NOW . SAVE/.test(doc.querySelector(".hero .eb-text")?.textContent || ""));
+ok("landing: early-bird absolute saving surfaced on hero", /EARLY BIRD . 15%OFF. LIVE NOW . SAVE/.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
 // Recommendation #4 — Test Drive headline trial on the hero
-ok("landing: Test Drive trial mention on hero", /Try Week 1/.test(doc.querySelector(".hero")?.textContent || ""));
+ok("landing: Test Drive trial mention on hero", /Try Week 1/.test(doc.querySelector(".hero-text")?.textContent || ""));
 
 // Footer pinned to bottom on every screen (flex column, dynamic viewport)
 ok("flex layout pins footer to bottom on every screen", /body\{[^}]*min-height:100dvh;display:flex;flex-direction:column/.test(HTML));
@@ -99,13 +101,13 @@ ok("box 3: mode", /Face-to-Face/.test(boxText));
 ok("box 4: program length", /3 terms · 14 weeks · 42 sessions each/.test(boxText));
 
 // Footer always visible
-ok("home sets bottom breathing room (footer not cramped)", /app\.style\.paddingBottom="20px"/.test(HTML));
+ok("footer is fixed, transparent, directly over the hero (no box)", /\.footer\{position:fixed/.test(HTML) && /\.footer\{[^}]*border:none/.test(HTML) && /\.wrap\{[^}]*padding:18px 16px 110px/.test(HTML));
 const footerText = doc.querySelector(".footer")?.textContent || "";
 ok("footer: 'Cordillera School of Digital Arts, Inc. 2027 All rights reserved.'", /Cordillera School of Digital Arts, Inc\. 2027 All rights reserved\./.test(footerText));
 
 // Theme
-ok("theme: charcoal-brown token (#2b2622) in :root", /--charcoal:#2b2622/.test(HTML));
-ok("theme: accent orange token (#c2360a) in :root", /--accent:#c2360a/.test(HTML));
+ok("theme: light main-text token (#1A1836) in :root", /--charcoal:#1A1836/.test(HTML) && /--ink:#1A1836/.test(HTML));
+ok("theme: primary-button token (#A54055) in :root", /--accent:#A54055/.test(HTML) && /--focus:#E99856/.test(HTML));
 
 // ======================= CORE FEATURES — live countdown, readable dates, fullscreen, responsive =======================
 ok("countdown: counts against REAL current time (live d/h/m/s ticking)", /target\.getTime\(\)-now\.getTime\(\)/.test(HTML));
@@ -116,7 +118,8 @@ ok("fullscreen: auto-fullscreen function defined", /function tryAutoFullscreen/.
 ok("fullscreen: auto-fullscreen called on launch", /render\(\);\s*\ntryAutoFullscreen\(\);/.test(HTML));
 ok("responsive: body fills viewport with flex column", /body\{[^}]*min-height:100dvh;display:flex;flex-direction:column/.test(HTML));
 ok("responsive: footer pinned to bottom on every screen", /^\s*\.footer\{border-top:1px solid var\(--line\);background:var\(--footer-bg\);margin-top:0/.test(HTML) || /\.footer\{margin-top:0;flex:0 0 auto\}/.test(HTML));
-ok("responsive: hero height uses dynamic viewport (dvh)", /min-height:48dvh/.test(HTML));
+ok("responsive: hero is fixed full-bleed background", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML));
+ok("responsive: home content confined to right third", /body\.screen-home \.wrap[^}]*margin:0 0 0 auto/.test(HTML));
 
 // ======================= NEW — fullscreen square icon, dark default, spacing =======================
 ok("fullscreen: square corner-bracket icon SVG (fsIcon, not the old corner glyphs)", /function fsIcon/.test(HTML) && /viewBox="0 0 24 24"/.test(HTML) && !/textContent="?\\u2921/.test(HTML));
@@ -124,7 +127,7 @@ ok("fullscreen: fs-btn uses innerHTML (fsIcon) not textContent glyph", /fsBtn\.i
 ok("fullscreen: onFsChange also swaps innerHTML", /onFsChange\(\)\{[^}]*fsIcon/.test(HTML));
 ok("theme: ALWAYS starts in dark — initTheme forces dark", /function initTheme\(\)\{[^}]*setAttribute\("data-theme","dark"\)/.test(HTML));
 ok("theme: no hardcoded 'light' default fallback in theme()", !/localStorage\.getItem\(THEME_KEY\)\|\|"light"/.test(HTML));
-ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.wrap\{[^}]*padding:18px 16px 96px/.test(HTML));
+ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.wrap\{[^}]*padding:18px 16px 110px/.test(HTML));
 
 // ======================= TABS — Terms & Enroll removed, Contact and FAQ =======================
 const tabLabels = Array.from(doc.querySelectorAll("#tabbar .tab")).map((t) => t.textContent);
@@ -145,7 +148,9 @@ ok("contact-faq: contact section present", /Contact/.test(doc.querySelector("#ap
 // ======================= TERMS — reached via hero "Explore more term classes" link =======================
 Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Home").click();
 await sleep(120);
-doc.querySelector(".hero .explore-link")?.click();
+doc.querySelector(".explore-fab")?.click();
+await sleep(60);
+doc.querySelector(".explore-pop .pop-btn")?.click();
 await sleep(120);
 ok("terms: reached via hero Explore link (term posters shown)", doc.querySelectorAll(".term-poster").length === 3);
 ok("terms: 3 term posters present", doc.querySelectorAll(".term-poster").length === 3);
@@ -235,7 +240,9 @@ ok("enroll review: submit enabled after acknowledgment", subBtn()?.disabled === 
 // ======================= TERMS WINDOW — minimal: 3 boxes + small pool footer =======================
 Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Home").click();
 await sleep(120);
-doc.querySelector(".hero .explore-link")?.click();
+doc.querySelector(".explore-fab")?.click();
+await sleep(60);
+doc.querySelector(".explore-pop .pop-btn")?.click();
 await sleep(120);
 ok("terms: pipeline removed (no pipe-graph)", !doc.querySelector(".pipe-graph"));
 ok("terms: pipeline nodes removed (no pg-node)", doc.querySelectorAll(".pg-node").length === 0);
@@ -268,7 +275,7 @@ ok("hover: global subtle hover transition defined for interactive elements", /\.
 // ======================= LANDING — CTA and countdown same width measure =======================
 ok("landing: CTA and countdown share the same max-width (340px)", (() => {
   const cta = [...doc.querySelectorAll("style")].map((s) => s.textContent).join("");
-  return /\.hero \.cta-box\{[^}]*max-width:340px/.test(cta) && /\.hero \.cd-big\{[^}]*max-width:340px/.test(cta);
+  return /\.hero-text \.cta-box\{[^}]*max-width:320px/.test(cta) && /\.hero-text \.cd-big\{[^}]*max-width:320px/.test(cta);
 })());
 
 console.log(`\n${pass}/${pass + fail} landing/fees/enroll render checks passed`);

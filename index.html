@@ -6,28 +6,30 @@
 <title>CSDA 2027 Term Class — Creative Digital Arts in Baguio</title>
 <meta name="description" content="Three 14-week terms of creative digital arts in Baguio. MWF schedule, transparent fees, live Early Bird promo, and an easy enrollment wizard." />
 <style>  :root{
-    --bg:#f7f5f0; --paper:#ffffff; --paper-2:#fafaf9; --surface:#f1eeea;
-    --ink:#2b2622; --ink-strong:#211d1a; --ink6:#574f49; --ink5:#6b6560;
-    --line:#e7e2dc; --line2:#d6d0c9;
-    --charcoal:#2b2622; --charcoal-2:#211d1a; --charcoal-soft:#3a342e;
-    --brand:#2b2622; --on-brand:#ffffff; --on-dark:#ffffff;
-    --accent:#c2360a; --accent-ink:#a82c08; --accent-on-dark:#f5762e; --accent-bg:#fbeee7; --accent-line:#f3cbb6;
-    --tab-bg:rgba(247,245,240,.92); --foot-bg:rgba(255,255,255,.96); --footer-bg:rgba(247,245,240,.6);
-    --shadow:rgba(43,38,34,.10); --shadow-lg:rgba(43,38,34,.22);
+    --bg:#FFFFFF; --paper:#FFFFFF; --paper-2:#FFFFFF; --surface:#FFFFFF;
+    --ink:#1A1836; --ink-strong:#1A1836; --ink6:#6B6480; --ink5:#8A8398;
+    --line:#E0B4B2; --line2:#D9A9A7;
+    --charcoal:#1A1836; --charcoal-2:#1A1836; --charcoal-soft:#3A3250;
+    --brand:#42164B; --on-brand:#FFFFFF; --on-dark:#FFFFFF;
+    --accent:#A54055; --accent-ink:#622347; --accent-on-dark:#E99856; --accent-bg:#F7EAEC; --accent-line:#E0B4B2;
+    --link:#A54055; --error:#A54055; --focus:#E99856; --hero-fg:#FFFFFF;
+    --tab-bg:rgba(255,255,255,.96);
+    --shadow:rgba(26,24,54,.10); --shadow-lg:rgba(26,24,54,.22);
     --emerald:#059669; --emerald-bg:#ecfdf5; --emerald-line:#a7f3d0; --emerald-ink:#064e3b; --emerald-soft:#065f46;
     --sky:#0369a1; --sky-bg:#f0f9ff; --sky-line:#bae6fd; --sky-ink:#075985;
     --amber:#b45309; --amber-bg:#fffbeb; --amber-line:#fde68a; --amber-ink:#92400e;
-    --t1:#c2360a; --t2:#0e7490; --t3:#7c3aed;
+    --t1:#A54055; --t2:#0e7490; --t3:#7c3aed;
     --r:16px;
   }
   [data-theme="dark"]{
-    --bg:#211d1a; --paper:#2b2622; --paper-2:#26201c; --surface:#332d27;
-    --ink:#f3ece1; --ink-strong:#ffffff; --ink6:#c9bdb0; --ink5:#a89a8a;
-    --line:#3a342e; --line2:#4a4239;
-    --charcoal:#2b2622; --charcoal-2:#211d1a; --charcoal-soft:#3a342e;
-    --brand:#f3ece1; --on-brand:#211d1a; --on-dark:#ffffff;
-    --accent:#f5762e; --accent-ink:#ffb877; --accent-on-dark:#ffb877; --accent-bg:#2e1f12; --accent-line:#5a3422;
-    --tab-bg:rgba(33,29,26,.94); --foot-bg:rgba(33,29,26,.97); --footer-bg:rgba(33,29,26,.6);
+    --bg:#1A1836; --paper:#21183A; --paper-2:#241B3E; --surface:#21183A;
+    --ink:#F5F2F7; --ink-strong:#F5F2F7; --ink6:#C9C3D3; --ink5:#A89FB5;
+    --line:#735E6E; --line2:#84707F;
+    --charcoal:#1A1836; --charcoal-2:#15122B; --charcoal-soft:#241B3E;
+    --brand:#42164B; --on-brand:#FFFFFF; --on-dark:#FFFFFF;
+    --accent:#A54055; --accent-ink:#622347; --accent-on-dark:#F2B36F; --accent-bg:#2A1A22; --accent-line:#735E6E;
+    --link:#F5D7D5; --error:#FFB4B8; --focus:#F2B36F; --hero-fg:#FFFFFF;
+    --tab-bg:rgba(26,24,54,.94);
     --shadow:rgba(0,0,0,.5); --shadow-lg:rgba(0,0,0,.6);
     --emerald:#10b981; --emerald-bg:#0c2a22; --emerald-line:#1f5e4a; --emerald-ink:#d1fae5; --emerald-soft:#a7f3d0;
     --sky:#38bdf8; --sky-bg:#0c2740; --sky-line:#1e4a73; --sky-ink:#bae6fd;
@@ -45,15 +47,17 @@
     transition:background .2s ease,color .2s ease;
   }
   /* Precise vertical rhythm: header (tabbar) → content → footer */
-  .wrap{max-width:560px;margin:0 auto;padding:18px 16px 96px;width:100%;flex:1 0 auto}
+  .wrap{max-width:560px;margin:0 auto;padding:18px 16px 110px;width:100%;flex:1 0 auto;position:relative;z-index:2}
   @media(min-width:880px){ .wrap{max-width:960px} }
   .tabbar{flex:0 0 auto}
   .footer{margin-top:0;flex:0 0 auto}
-  /* Home screen: hero grows to fill the viewport */
-  body.screen-home #app{display:flex;flex-direction:column}
-  body.screen-home .hero{flex:1 0 auto}
+  /* Home & Contact/FAQ: content sits in the right third, small, over the hero */
+  body.screen-home #app,body.screen-questions #app{display:flex;flex-direction:column}
+  body.screen-home .wrap,body.screen-questions .wrap{max-width:min(440px,42vw);margin:0 0 0 auto;padding:18px 20px 110px}
+  @media(max-width:720px){ body.screen-home .wrap,body.screen-questions .wrap{max-width:92%;margin-right:16px} }
   h1,h2,h3{margin:0;line-height:1.2}
-  a{color:inherit}
+  a{color:var(--link)}  a:hover{text-decoration:underline}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
   button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
   input,select,textarea{font-family:inherit;font-size:14px;color:var(--ink);background:var(--paper)}
   ::placeholder{color:var(--ink5)}
@@ -87,15 +91,12 @@
   .tiny{font-size:12px}
   .xtiny{font-size:11px}
 
-  /* Hero — clipped box. Images zoom to fill (cover). Content in bottom third. */
+  /* Hero — full-bleed app background. Images cover the whole viewport and
+     crossfade every 5s. No clipping box; content sits above (z-index). */
   .hero{
-    position:relative;overflow:hidden;color:var(--on-dark);
-    min-height:48dvh;max-height:62dvh;display:flex;align-items:flex-end;
-    border-radius:22px;
+    position:fixed;inset:0;z-index:0;overflow:hidden;color:var(--on-dark);
     background-color:var(--charcoal-2);
-    box-shadow:0 10px 30px var(--shadow-lg);
   }
-  @media(min-width:880px){ .hero{min-height:56dvh;max-height:66dvh} }
   .hero-imgs{position:absolute;inset:0;z-index:0}
   .hero-img{
     position:absolute;inset:0;
@@ -104,43 +105,50 @@
     opacity:0;transition:opacity 1.4s ease;
   }
   .hero-img.active{opacity:1}
-  .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(33,29,26,.30) 0%,rgba(33,29,26,.50) 45%,rgba(33,29,26,.92) 100%);z-index:1}
-  .hero .hero-inner{position:relative;z-index:2;width:100%;max-width:70%;padding:26px 22px 30px}
-  @media(min-width:768px){ .hero .hero-inner{max-width:72%;padding:38px 40px 34px} }
-  .hero .kicker{font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--accent-on-dark)}
-  .hero h1{font-size:28px;font-weight:900;margin-top:8px;letter-spacing:-.02em;color:#fff;line-height:1.08}
-  @media(min-width:768px){ .hero h1{font-size:42px} }
-  .hero p{margin:10px 0 0;font-size:13px;color:#f3ece1;max-width:460px;line-height:1.5}
-  @media(min-width:768px){ .hero p{font-size:15px} }
-  /* CTA — 25% larger */
-  .hero .cta-box{
-    margin:18px 0 0;display:flex;width:100%;max-width:340px;align-items:center;justify-content:center;
-    background:var(--accent);color:#fff;border-radius:12px;padding:14px 28px;
-    font-size:16px;font-weight:800;box-shadow:0 6px 18px rgba(194,54,10,.45);
+  .hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(26,24,54,.32) 0%,rgba(26,24,54,.16) 45%,rgba(26,24,54,.62) 100%)}
+  /* Hero text — small, confined to the right third, on the hero background.
+     Color adapts to the background image via --hero-fg (set by JS). */
+  .hero-text{position:relative;z-index:2;color:var(--hero-fg);padding:6px 2px 0}
+  .hero-text .kicker{font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--accent-on-dark);text-shadow:0 1px 6px rgba(0,0,0,.5)}
+  .hero-text h1{font-size:22px;font-weight:900;margin-top:6px;letter-spacing:-.02em;line-height:1.08;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+  @media(min-width:768px){ .hero-text h1{font-size:30px} }
+  .hero-text p{margin:8px 0 0;font-size:12px;max-width:420px;line-height:1.5;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+  @media(min-width:768px){ .hero-text p{font-size:13px} }
+  .hero-text .cta-box{
+    margin:14px 0 0;display:flex;width:100%;max-width:320px;align-items:center;justify-content:center;
+    background:var(--accent);color:#fff;border-radius:12px;padding:12px 24px;
+    font-size:14px;font-weight:800;box-shadow:0 6px 18px rgba(165,64,85,.45);
     transition:transform .15s ease,background .15s,box-shadow .15s;
   }
-  @media(min-width:768px){ .hero .cta-box{font-size:18px;padding:17px 36px} }
-  .hero .cta-box:active{transform:scale(.97)}
-  /* Countdown label text — sits directly under the CTA, left-aligned with the title */
-  .hero .cd-label{margin:16px 0 0;width:100%;max-width:340px;font-size:12px;font-weight:700;color:#f3ece1;letter-spacing:.02em}
-  /* Countdown — under the label, left-aligned, same width measure as the CTA */
-  .hero .cd-big{margin:8px 0 0;width:100%;max-width:340px}
-  .hero .cd-big .u span{color:#c9bdb0}
-  /* Early-bird line — plain text, NOT in a box, left-aligned */
-  .hero .eb-text{margin:14px 0 0;width:100%;max-width:340px;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#f3ece1;opacity:.95}
-  /* Test-drive trial line — subtle, left-aligned */
-  .hero .td-link{margin:10px 0 0;width:100%;max-width:340px;font-size:12px;font-weight:700;color:#f3ece1;opacity:.92;background:none;border:none;padding:0;cursor:pointer;text-align:left}
-  /* "Explore more term classes" link — lower-right corner of the hero box */
-  .hero .explore-link{
-    position:absolute;right:16px;bottom:16px;z-index:3;
-    font-size:11px;font-weight:700;color:#fff;text-decoration:none;
-    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);
-    border-radius:999px;padding:7px 14px;backdrop-filter:blur(4px);
-    transition:background .15s,transform .08s;
+  @media(min-width:768px){ .hero-text .cta-box{font-size:15px;padding:14px 30px} }
+  .hero-text .cta-box:active{transform:scale(.97)}
+  .hero-text .cd-label{margin:12px 0 0;width:100%;max-width:320px;font-size:11px;font-weight:700;letter-spacing:.02em;text-shadow:0 1px 5px rgba(0,0,0,.5)}
+  .hero-text .cd-big{margin:6px 0 0;width:100%;max-width:320px}
+  .hero-text .cd-big .u span{color:var(--hero-fg);opacity:.8}
+  .hero-text .eb-text{margin:10px 0 0;width:100%;max-width:320px;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.95;text-shadow:0 1px 5px rgba(0,0,0,.5)}
+  .hero-text .td-link{margin:8px 0 0;width:100%;max-width:320px;font-size:11px;font-weight:700;background:none;border:none;padding:0;cursor:pointer;text-align:left;text-shadow:0 1px 5px rgba(0,0,0,.5)}
+  .hero-text .td-link:hover{opacity:1}
+  /* "Explore more term classes" — circle with a plus sign, always findable. */
+  .explore-fab{
+    position:fixed;left:22px;bottom:96px;z-index:7;width:56px;height:56px;border-radius:50%;
+    background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;
+    font-size:30px;font-weight:900;line-height:1;box-shadow:0 8px 22px rgba(0,0,0,.4);
+    cursor:pointer;animation:fabpulse 2.4s ease-in-out infinite;transition:transform .15s ease,background .15s;
   }
-  .hero .explore-link:hover{background:rgba(255,255,255,.22)}
-  .hero .explore-link:active{transform:scale(.97)}
-  @media(max-width:480px){ .hero .explore-link{font-size:10px;padding:6px 11px} }
+  @keyframes fabpulse{0%,100%{box-shadow:0 8px 22px rgba(0,0,0,.4),0 0 0 0 rgba(165,64,85,.5)}50%{box-shadow:0 8px 22px rgba(0,0,0,.4),0 0 0 12px rgba(165,64,85,0)}}
+  .explore-fab:hover{background:var(--accent-ink);transform:scale(1.06)}
+  .explore-fab:active{transform:scale(.94)}
+  .explore-pop{
+    position:fixed;left:22px;bottom:160px;z-index:8;width:280px;max-width:calc(100vw - 44px);
+    background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;
+    box-shadow:0 12px 32px var(--shadow-lg);opacity:0;visibility:hidden;transform:translateY(8px);
+    transition:opacity .18s ease,transform .18s ease,visibility .18s;
+  }
+  .explore-pop.open{opacity:1;visibility:visible;transform:translateY(0)}
+  .explore-pop h3{font-size:14px;font-weight:800;margin:0 0 6px;color:var(--ink-strong)}
+  .explore-pop p{font-size:12.5px;color:var(--ink6);margin:0 0 12px;line-height:1.45}
+  .explore-pop .pop-btn{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:10px 18px;font-size:13px;font-weight:700;background:var(--accent);color:#fff;transition:background .15s,transform .08s}
+  .explore-pop .pop-btn:active{transform:scale(.97)}
   .pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:11px 16px;font-size:14px;margin-top:18px;flex-wrap:wrap;color:#f4f7ff}
   .pill .u b{background:#fff;color:#0a1230}
   .btn{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:12px 22px;font-size:14px;font-weight:700;transition:transform .08s ease,background .15s}
@@ -367,16 +375,15 @@
   .pool-footer .card{padding:16px}
 
   /* Subtle hover over every interactive element (consistent, light) */
-  .cta-box,.btn,.tab,.chip,.mtag,.acc>button,.explore-link,.fact,.opt,.back-btn,.td-link,.tbtn,.term-poster{
+  .cta-box,.btn,.tab,.chip,.mtag,.acc>button,.explore-fab,.fact,.opt,.back-btn,.td-link,.tbtn,.term-poster{
     transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease,border-color .15s ease,color .15s ease;
   }
-  .cta-box:hover,.btn:hover,.tab:hover,.chip:hover,.mtag:hover,.acc>button:hover,.explore-link:hover,.fact:hover,.opt:hover,.back-btn:hover,.td-link:hover{
+  .cta-box:hover,.btn:hover,.tab:hover,.chip:hover,.mtag:hover,.acc>button:hover,.explore-fab:hover,.fact:hover,.opt:hover,.back-btn:hover,.td-link:hover{
     transform:translateY(-2px);
   }
-  .cta-box:hover{box-shadow:0 10px 24px rgba(194,54,10,.5)}
+  .cta-box:hover{box-shadow:0 10px 24px rgba(165,64,85,.5)}
   .btn:hover,.tab:hover{box-shadow:0 6px 16px var(--shadow)}
-  .explore-link:hover{background:rgba(255,255,255,.22)}
-  .td-link:hover{opacity:1;color:#fff}
+  .td-link:hover{opacity:1}
 
   /* Accordion */
   .acc{border:1px solid var(--line);border-radius:var(--r);background:var(--paper);overflow:hidden}
@@ -433,13 +440,13 @@
   .conf .ref{font:700 14px ui-monospace,Menlo,monospace;background:var(--surface);border-radius:10px;padding:10px;display:inline-block;margin-top:12px;color:var(--ink)}
 
   .amber{background:var(--amber-bg);border:1px solid var(--amber-line);border-radius:12px;padding:14px;font-size:13px;color:var(--amber-ink)}
-  .err{background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:12px;font-size:13px;color:#b91c1c;margin-top:12px}
-  [data-theme="dark"] .err{background:#2a1414;border-color:#5a2424;color:#fca5a5}
+  .err{background:var(--accent-bg);border:1px solid var(--accent-line);border-radius:12px;padding:12px;font-size:13px;color:var(--error);margin-top:12px}
   .ok{background:var(--emerald-bg);border:1px solid var(--emerald-line);border-radius:12px;padding:12px;font-size:13px;color:var(--emerald-soft);margin-top:12px}
   [data-theme="dark"] .ok{color:var(--emerald-ink)}
   .contact-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:18px}
   .contact-card h3{font-size:14px;font-weight:700}
-  .footer{border-top:1px solid var(--line);background:var(--footer-bg);margin-top:0;padding:24px 0;text-align:center;font-size:11px;color:var(--ink5)}
+  /* Footer — no box; text sits directly on the hero background, color adapts */
+  .footer{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:10.5px;color:var(--hero-fg);text-shadow:0 1px 5px rgba(0,0,0,.6);background:none;border:none}
   .footer p{margin:2px 0}
   .hidden{display:none!important}
 </style>
@@ -893,6 +900,7 @@ function render(){
   const app=$("app"); app.innerHTML="";
   app.style.paddingBottom="";
   document.body.classList.toggle("screen-home", screen==="home");
+  document.body.classList.toggle("screen-questions", screen==="questions");
   if(screen==="fees") screen="terms"; // Fees tab removed — fees now live on each term window
   if(screen==="home") renderHome(app);
   else if(screen==="terms") renderTerms(app);
@@ -910,44 +918,36 @@ function cdSpan(targetIso, label){
 }
 
 function renderHome(app){
-  app.style.paddingBottom="20px"; // breathing room so the footer isn't cramped
   const now=new Date();
   const ebTerm=activeEarlyBirdTerm(now)||TERMS[0];
-  const hero=el("section"); hero.className="hero";
-  // Stacked image layers — cover (zoom to fill the box), crossfaded every 5s
-  const imgs=el("div"); imgs.className="hero-imgs";
-  HERO_IMAGES.forEach((src,i)=>{ const im=el("div"); im.className="hero-img"+(i===0?" active":""); im.style.backgroundImage=`url("${src}")`; imgs.appendChild(im); });
-  hero.appendChild(imgs);
-  const inner=el("div"); inner.className="hero-inner";
-  inner.innerHTML=`<div class="kicker">Cordillera School of Digital Arts · Baguio</div>
+  // Hero text — small, in the right third, on the hero background
+  const ht=el("div"); ht.className="hero-text";
+  ht.innerHTML=`<div class="kicker">Cordillera School of Digital Arts · Baguio</div>
     <h1>CSDA 2027 Term Class</h1>
     <p>Three 14-week terms of creative digital arts — ${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio. One seat at a time.</p>`;
   const cta=el("button"); cta.className="cta-box";
   cta.textContent="Enroll now";
   cta.onclick=()=>{ screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
-  inner.appendChild(cta);
-  // Label text directly under the CTA
+  ht.appendChild(cta);
   const cdLabel=el("div"); cdLabel.className="cd-label"; cdLabel.textContent="Term 1 starts in";
-  inner.appendChild(cdLabel);
-  // Realtime countdown locked to the term-class calendar (Term 1 start), d/h/m/s
+  ht.appendChild(cdLabel);
   const cd=el("div"); cd.className="cd-big"; cd.dataset.cdBig=ebTerm.startDate;
   cd.appendChild(cdUnitsBig(countdownParts(ebTerm.startDate,now)));
-  inner.appendChild(cd);
-  // Plain-text early-bird line — NOT placed in a box, left-aligned. Surface the
-  // absolute saving (recommendation #6) so value-seekers register it immediately.
+  ht.appendChild(cd);
   const eb=el("div"); eb.className="eb-text"; eb.textContent=`EARLY BIRD . 15%OFF. LIVE NOW · SAVE ${php(FEES.bundles.earlyBird.save.f2f)}`;
-  inner.appendChild(eb);
-  // Test-drive trial — headline no-risk entry for cautious explorers (recommendation #4)
+  ht.appendChild(eb);
   const td=el("button"); td.className="td-link"; td.textContent=`Try Week 1 · ${php(FEES.testDrive)} →`;
   td.onclick=()=>{ calc.plan="testDrive"; calc.termId=ebTerm.id; screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
-  inner.appendChild(td);
-  hero.appendChild(inner);
-  // "Explore more term classes" link — lower-right corner of the hero box
-  const explore=el("a"); explore.className="explore-link"; explore.href="#"; explore.textContent="Explore more term classes";
-  explore.onclick=(e)=>{ e.preventDefault(); screen="terms"; openTermId=null; render(); window.scrollTo({top:0,behavior:"smooth"}); };
-  hero.appendChild(explore);
-  app.appendChild(hero);
-
+  ht.appendChild(td);
+  app.appendChild(ht);
+  // "Explore more term classes" — circle with a plus sign + info popup
+  const fab=el("button"); fab.className="explore-fab"; fab.type="button"; fab.setAttribute("aria-label","Explore more term classes"); fab.textContent="+";
+  const pop=el("div"); pop.className="explore-pop";
+  pop.innerHTML=`<h3>Explore more term classes</h3><p>Three 14-week terms are open for enrollment. Browse each term's modules, schedule, and plan options to pick the one that fits you.</p><button class="pop-btn" type="button">Browse term classes →</button>`;
+  pop.querySelector(".pop-btn").onclick=()=>{ screen="terms"; openTermId=null; render(); window.scrollTo({top:0,behavior:"smooth"}); };
+  fab.onclick=()=>{ pop.classList.toggle("open"); };
+  app.appendChild(fab);
+  app.appendChild(pop);
   // The 4 info boxes — schedule, time, mode, program length — no icons
   const facts=el("section"); facts.className="facts-section";
   const grid=el("div"); grid.className="facts";
@@ -976,7 +976,47 @@ function startHeroRotation(){
     if(layers.length<2) return;
     heroIdx=(heroIdx+1)%layers.length;
     layers.forEach((l,i)=>l.classList.toggle("active", i===heroIdx));
+    applyHeroTone();
   }, 5000);
+}
+// Build the full-bleed hero background once (fixed, behind all content).
+function buildHero(){
+  if(document.querySelector(".hero")) return;
+  const hero=el("section"); hero.className="hero";
+  const imgs=el("div"); imgs.className="hero-imgs";
+  HERO_IMAGES.forEach((src,i)=>{ const im=el("div"); im.className="hero-img"+(i===0?" active":""); im.style.backgroundImage=`url("${src}")`; imgs.appendChild(im); });
+  hero.appendChild(imgs);
+  document.body.insertBefore(hero, document.body.firstChild);
+}
+// Per-image average luminance (0..1) — picks readable text color on the hero.
+const HERO_TONES=HERO_IMAGES.map(()=>null);
+function sampleHeroTone(src,idx){
+  return new Promise((resolve)=>{
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const c=document.createElement("canvas"); c.width=16; c.height=16;
+        const ctx=c.getContext("2d");
+        if(!ctx){HERO_TONES[idx]=0.35;resolve();return;}
+        ctx.drawImage(img,0,0,16,16);
+        const d=ctx.getImageData(0,0,16,16).data;
+        let s=0; for(let i=0;i<d.length;i+=4){ s+=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]; }
+        HERO_TONES[idx]=s/(d.length/4)/255;
+      }catch(e){ HERO_TONES[idx]=0.35; }
+      resolve();
+    };
+    img.onerror=()=>{ HERO_TONES[idx]=0.35; resolve(); };
+    img.src=src;
+  });
+}
+function applyHeroTone(){
+  const lum=HERO_TONES[heroIdx];
+  const dark = lum===null ? true : lum<0.5;
+  document.documentElement.style.setProperty("--hero-fg", dark?"#FFFFFF":"#1A1836");
+}
+async function initHeroTones(){
+  await Promise.all(HERO_IMAGES.map((src,i)=>sampleHeroTone(src,i)));
+  applyHeroTone();
 }
 
 /* ============================================================
@@ -1789,7 +1829,9 @@ function tickCountdowns(){
    INIT
    ============================================================ */
 initTheme();
+buildHero();
 startHeroRotation();
+initHeroTones();
 render();
 tryAutoFullscreen();
 setInterval(()=>{ tickCountdowns(); },1000);

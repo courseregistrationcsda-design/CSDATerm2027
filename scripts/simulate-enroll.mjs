@@ -93,7 +93,7 @@ async function runPersona(p) {
   const step = () => H.curStep();
 
   // 1. Enter Enroll via the hero "Enroll now" CTA (Enroll tab removed)
-  const heroCta = doc.querySelector(".hero .cta-box");
+  const heroCta = doc.querySelector(".hero-text .cta-box");
   if (!heroCta) return { ok: false, error: "hero Enroll-now CTA not found", trace, errors };
   heroCta.click();
   trace.push(`hero Enroll CTA -> step ${step()}`);
@@ -247,7 +247,7 @@ async function runStuckServerTest() {
   const doc = win.document;
   await sleep(300);
   const H = helpers(doc, win);
-  doc.querySelector(".hero .cta-box")?.click(); // enter Enroll via hero CTA (tab removed)
+  doc.querySelector(".hero-text .cta-box")?.click(); // enter Enroll via hero CTA (tab removed)
   H.setInput("e-student", "Stuck Tester");
   H.setInput("e-parent", "Parent of Stuck");
   H.setInput("e-email", "stuck@example.com");
