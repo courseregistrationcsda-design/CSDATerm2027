@@ -51,10 +51,20 @@
   @media(min-width:880px){ .wrap{max-width:960px} }
   .tabbar{flex:0 0 auto}
   .footer{margin-top:0;flex:0 0 auto}
-  /* Home & Contact/FAQ: content sits in the right third, small, over the hero */
-  body.screen-home #app,body.screen-questions #app{display:flex;flex-direction:column}
-  body.screen-home .wrap,body.screen-questions .wrap{max-width:min(440px,42vw);margin:0 0 0 auto;padding:18px 20px 110px}
-  @media(max-width:720px){ body.screen-home .wrap,body.screen-questions .wrap{max-width:92%;margin-right:16px} }
+  /* Landing: hero text (countdown, title, etc.) on the LEFT, browse-term-classes on the RIGHT. */
+  body.screen-home #app{display:flex;flex-direction:column}
+  body.screen-home .wrap{max-width:none;margin:0;padding:18px 16px 110px}
+  body.screen-home .hero-text{max-width:min(540px,48vw);margin:0 0 0 16px}
+  body.screen-home .facts-section{max-width:min(540px,48vw);margin:28px 0 0 16px}
+  /* Contact/FAQ: small, right third */
+  body.screen-questions #app{display:flex;flex-direction:column}
+  body.screen-questions .wrap{max-width:min(440px,42vw);margin:0 0 0 auto;padding:18px 20px 110px}
+  @media(max-width:720px){
+    body.screen-questions .wrap{max-width:92%;margin-right:16px}
+    body.screen-home .hero-text,body.screen-home .facts-section{max-width:94%;margin-left:16px}
+  }
+  /* Hero images stick on the landing page only — hidden on terms/enroll/FAQ */
+  body:not(.screen-home) .hero{display:none}
   h1,h2,h3{margin:0;line-height:1.2}
   a{color:var(--link)}  a:hover{text-decoration:underline}
   :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
@@ -110,10 +120,10 @@
      Color adapts to the background image via --hero-fg (set by JS). */
   .hero-text{position:relative;z-index:2;color:var(--hero-fg);padding:6px 2px 0}
   .hero-text .kicker{font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--accent-on-dark);text-shadow:0 1px 6px rgba(0,0,0,.5)}
-  .hero-text h1{font-size:22px;font-weight:900;margin-top:6px;letter-spacing:-.02em;line-height:1.08;text-shadow:0 2px 10px rgba(0,0,0,.55)}
-  @media(min-width:768px){ .hero-text h1{font-size:30px} }
-  .hero-text p{margin:8px 0 0;font-size:12px;max-width:420px;line-height:1.5;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-  @media(min-width:768px){ .hero-text p{font-size:13px} }
+  .hero-text h1{font-size:26px;font-weight:900;margin-top:6px;letter-spacing:-.02em;line-height:1.08;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+  @media(min-width:768px){ .hero-text h1{font-size:36px} }
+  .hero-text p{margin:8px 0 0;font-size:13px;max-width:440px;line-height:1.5;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+  @media(min-width:768px){ .hero-text p{font-size:14px} }
   .hero-text .cta-box{
     margin:14px 0 0;display:flex;width:100%;max-width:320px;align-items:center;justify-content:center;
     background:var(--accent);color:#fff;border-radius:12px;padding:12px 24px;
@@ -130,7 +140,7 @@
   .hero-text .td-link:hover{opacity:1}
   /* "Explore more term classes" — circle with a plus sign, always findable. */
   .explore-fab{
-    position:fixed;left:22px;bottom:96px;z-index:7;width:56px;height:56px;border-radius:50%;
+    position:fixed;left:auto;right:22px;bottom:96px;z-index:7;width:56px;height:56px;border-radius:50%;
     background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;
     font-size:30px;font-weight:900;line-height:1;box-shadow:0 8px 22px rgba(0,0,0,.4);
     cursor:pointer;animation:fabpulse 2.4s ease-in-out infinite;transition:transform .15s ease,background .15s;
@@ -139,7 +149,7 @@
   .explore-fab:hover{background:var(--accent-ink);transform:scale(1.06)}
   .explore-fab:active{transform:scale(.94)}
   .explore-pop{
-    position:fixed;left:22px;bottom:160px;z-index:8;width:280px;max-width:calc(100vw - 44px);
+    position:fixed;left:auto;right:22px;bottom:160px;z-index:8;width:280px;max-width:calc(100vw - 44px);
     background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;
     box-shadow:0 12px 32px var(--shadow-lg);opacity:0;visibility:hidden;transform:translateY(8px);
     transition:opacity .18s ease,transform .18s ease,visibility .18s;
@@ -149,6 +159,31 @@
   .explore-pop p{font-size:12.5px;color:var(--ink6);margin:0 0 12px;line-height:1.45}
   .explore-pop .pop-btn{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:10px 18px;font-size:13px;font-weight:700;background:var(--accent);color:#fff;transition:background .15s,transform .08s}
   .explore-pop .pop-btn:active{transform:scale(.97)}
+  /* Course-workflow + module-selection modals */
+  .wf-pop,.mod-pop{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:56px 16px 40px;background:rgba(15,12,30,.55);backdrop-filter:blur(2px);overflow-y:auto;animation:popin .16s ease}
+  .wf-pop{z-index:90}
+  .mod-pop{z-index:95}
+  @keyframes popin{from{opacity:0}to{opacity:1}}
+  .wf-card,.mod-card{width:100%;max-width:520px;margin:auto;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.45);animation:cardin .18s ease}
+  @keyframes cardin{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .wf-head,.mod-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+  .wf-head h2,.mod-head h2{font-size:20px;font-weight:800}
+  .wf-sub,.mod-sub{font-size:13px;color:var(--ink6);margin:0 0 16px}
+  .pop-x{flex:0 0 auto;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .pop-x:hover{background:var(--surface)}
+  .wf-mod{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--paper);text-align:left;transition:border-color .15s,background .15s}
+  .wf-mod:hover{border-color:var(--brand);background:var(--surface)}
+  .wf-mod.active{border-color:var(--brand);background:var(--accent-bg)}
+  .wm-name{font-size:13.5px;font-weight:700}
+  .wm-meta{font-size:11px;color:var(--ink5);margin-top:2px}
+  .mod-rates{display:grid;gap:8px;margin:14px 0}
+  .mod-rate{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+  .mod-rate .mr-label{font-size:12.5px;font-weight:600}
+  .mod-rate .mr-val{font-size:14px;font-weight:800}
+  .mod-rate.on{border-color:var(--brand);background:var(--accent-bg)}
+  .btn-wf{width:100%;margin-top:12px;border:2px solid var(--brand);color:var(--brand);font-weight:800;border-radius:12px;padding:13px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,color .15s,transform .08s}
+  .btn-wf:hover{background:var(--brand);color:#fff}
+  .btn-wf:active{transform:scale(.97)}
   .pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:11px 16px;font-size:14px;margin-top:18px;flex-wrap:wrap;color:#f4f7ff}
   .pill .u b{background:#fff;color:#0a1230}
   .btn{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:12px 22px;font-size:14px;font-weight:700;transition:transform .08s ease,background .15s}
@@ -446,7 +481,8 @@
   .contact-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:18px}
   .contact-card h3{font-size:14px;font-weight:700}
   /* Footer — no box; text sits directly on the hero background, color adapts */
-  .footer{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:10.5px;color:var(--hero-fg);text-shadow:0 1px 5px rgba(0,0,0,.6);background:none;border:none}
+  .footer{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:10.5px;color:var(--ink5);background:none;border:none}
+  body.screen-home .footer{color:var(--hero-fg);text-shadow:0 1px 5px rgba(0,0,0,.6)}
   .footer p{margin:2px 0}
   .hidden{display:none!important}
 </style>
@@ -901,6 +937,7 @@ function render(){
   app.style.paddingBottom="";
   document.body.classList.toggle("screen-home", screen==="home");
   document.body.classList.toggle("screen-questions", screen==="questions");
+  if(screen!=="terms" || !openTermId) closeCourseWorkflow();
   if(screen==="fees") screen="terms"; // Fees tab removed — fees now live on each term window
   if(screen==="home") renderHome(app);
   else if(screen==="terms") renderTerms(app);
@@ -1201,8 +1238,7 @@ function renderTermDetail(app,t){
 
   // Left column: header + curriculum flow + milestone timeline
   renderTermLeft(main, t);
-  // Merged, interactive course-flow box (active terms only)
-  if(ph.enrollable){ renderCourseFlow(main, t); }
+  // Course workflow (rates, plans, rules, modules) is a button in the Tuition Summary -> modal
 
   // Right sticky column: Tuition Summary (active) or 2-option pool (non-active)
   if(ph.enrollable){ renderTermSidebar(side, t); }
@@ -1254,64 +1290,99 @@ function renderTermSidebar(side,t){
   en.onclick=()=>{ enroll={step:0,termId:calc.termId,plan:calc.plan,mode:calc.mode,schedule:calc.schedule,moduleIds:[...calc.moduleIds],legacyScope:calc.legacyScope,student:"",parentName:"",parentPhone:"",parentEmail:"",policiesAgreed:false}; screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
   card.appendChild(en);
 
+  // Unique button: opens the course-workflow modal (rates, plans, rules, modules)
+  const wf=el("button"); wf.className="btn-wf"; wf.type="button"; wf.innerHTML="\u2699 Build course workflow";
+  wf.onclick=()=>{ openCourseWorkflow(t); };
+  card.appendChild(wf);
+
   card.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{ calc.plan=b.dataset.plan; render(); });
   card.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ calc.mode=b.dataset.mode; render(); });
   side.appendChild(card);
 }
 
-/* Merged "Build your course flow" box: term/modules selectors + live quote,
-   with module rates, plans & discounts, promo rules, and Test Drive merged in
-   for maximum interaction. */
-function renderCourseFlow(main,t){
+/* Course-workflow modal — opened from the Tuition Summary "Build course workflow"
+   button. Holds module rates, plan tiers, promo rules, the Test Drive offer, and
+   a module list. Clicking a module opens a separate selection popup. */
+let wfPop=null, modPop=null, wfModulesList=null;
+function openCourseWorkflow(t){
+  if(wfPop) return;
   if(t && (!calc.termId || TERMS.every(x=>x.id!==calc.termId))) calc.termId=t.id;
-  const box=el("div"); box.className="calc course-flow";
-  box.innerHTML=`<h2 class="cf-title">Build your course flow</h2>
-    <p class="cf-lead">Choose your term and modules — your price updates live in the Tuition Summary.</p>`;
-  main.appendChild(box);
-
-  // Term selector
-  const tf=el("div"); tf.className="fld";
-  tf.innerHTML=`<span class="fld-legend">Term</span><div class="opts">${TERMS.map(tt=>`<button type="button" class="opt ${calc.termId===tt.id?"active":""}" data-term="${tt.id}">${tt.name}</button>`).join("")}</div>`;
-  box.appendChild(tf);
-
-  // Legacy scope
-  if(calc.plan==="legacy"){
-    const lf=el("div"); lf.className="fld";
-    lf.innerHTML=`<span class="fld-legend">Legacy scope</span><div class="opts"><button type="button" class="opt ${calc.legacyScope==="term"?"active":""}" data-legacy="term">1 Term</button><button type="button" class="opt ${calc.legacyScope==="fullYear"?"active":""}" data-legacy="fullYear">Full Year (3 terms)</button></div>`;
-    box.appendChild(lf);
-  }
-
-  // Module picker
-  if(calc.plan==="modules"){
-    const mf=el("div"); mf.className="fld";
-    mf.innerHTML=`<span class="fld-legend">Modules (pick 1+)</span>`;
-    const grid=el("div"); grid.className="cf-modules";
-    grid.innerHTML=FEES.modules.map(m=>{ const chk=calc.moduleIds.includes(m.index); return `<button type="button" class="opt ${chk?"active":""}" data-mod="${m.index}" style="justify-content:space-between;width:100%;display:flex;border-radius:12px"><span>${m.label}</span><span style="font-size:11px">${m.sessions} sessions · ${php(calc.mode==="online"?m.online:m.f2f)}</span></button>`; }).join("");
-    mf.appendChild(grid);
-    const note=el("p"); note.className="xtiny muted"; note.style.marginTop="8px";
-    note.textContent=calc.moduleIds.length>=2?"2+ modules — 10% promo applied automatically.":"Add 2+ modules to unlock the 10% promo.";
-    mf.appendChild(note);
-    box.appendChild(mf);
-  }
-
-  // Live quote
-  const qh=el("div"); qh.className="cf-quote"; box.appendChild(qh);
-  renderQuote(qh);
-
-  // Merged: Module rates
-  box.appendChild(cfSection("Module rates", `<p class="muted" style="font-size:13px;margin:0 0 10px">Identical across all 3 terms. The 10% promo applies when 2+ modules are taken.</p>`+moduleRatesTable()));
-  // Merged: Plans & discounts
-  box.appendChild(cfSection("Plans & discounts", `<p class="muted" style="font-size:13px;margin:0 0 10px">Base rate (42 sessions): <b>${php(FEES.termF2F)}</b> F2F · <b>${php(FEES.termOnline)}</b> Online (+10%).</p>`+tierTable()));
-  // Merged: Promo rules
-  box.appendChild(cfSection("Promo rules", `<ul class="cf-rules"><li><b>Non-stackable:</b> only one promotional discount tier applies per enrollee — tiers do not stack.</li><li><b>Early Bird:</b> 15% off Term 1, live until 15 days before the term starts.</li><li><b>Module promo:</b> 10% off applies automatically when you pick 2+ modules.</li></ul>`));
-  // Test Drive (prominent)
-  const td=testDrivePanel();
-  box.appendChild(td);
-  td.querySelector("[data-td]").onclick=()=>{ calc.plan="testDrive"; calc.termId=t.id; enroll={step:0,termId:calc.termId,plan:calc.plan,mode:calc.mode,schedule:calc.schedule,moduleIds:[...calc.moduleIds],legacyScope:calc.legacyScope,student:"",parentName:"",parentPhone:"",parentEmail:"",policiesAgreed:false}; screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"}); };
-
-  box.querySelectorAll("[data-term]").forEach(b=>b.onclick=()=>{ calc.termId=b.dataset.term; render(); });
-  box.querySelectorAll("[data-legacy]").forEach(b=>b.onclick=()=>{ calc.legacyScope=b.dataset.legacy; render(); });
-  box.querySelectorAll("[data-mod]").forEach(b=>b.onclick=()=>{ const idx=+b.dataset.mod; calc.moduleIds=calc.moduleIds.includes(idx)?calc.moduleIds.filter(x=>x!==idx):[...calc.moduleIds,idx].sort((a,b)=>a-b); render(); });
+  buildWfPop();
+}
+function closeCourseWorkflow(){
+  if(wfPop){ wfPop.remove(); wfPop=null; }
+  wfModulesList=null;
+  closeModulePop();
+}
+function buildWfPop(){
+  const ov=el("div"); ov.className="wf-pop";
+  const card=el("div"); card.className="wf-card";
+  card.innerHTML=`<div class="wf-head"><h2>Build your course flow</h2><button type="button" class="pop-x" aria-label="Close">\u00d7</button></div>
+    <p class="wf-sub">Module rates, plan tiers, and promo rules — then pick your modules. Your price updates live in the Tuition Summary.</p>`;
+  // Modules — each opens the module-options popup
+  const mf=el("div"); mf.className="wf-sec";
+  mf.innerHTML=`<h3 class="cf-sh">Modules</h3>`;
+  const list=el("div"); mf.appendChild(list); card.appendChild(mf);
+  wfModulesList=list; rebuildWfModules(list);
+  // Rates
+  card.appendChild(cfSection("Module rates", `<p class="muted" style="font-size:13px;margin:0 0 10px">Identical across all 3 terms. The 10% promo applies when 2+ modules are taken.</p>`+moduleRatesTable()));
+  // Plans
+  card.appendChild(cfSection("Plans & discounts", `<p class="muted" style="font-size:13px;margin:0 0 10px">Base rate (42 sessions): <b>${php(FEES.termF2F)}</b> F2F \u00b7 <b>${php(FEES.termOnline)}</b> Online (+10%).</p>`+tierTable()));
+  // Rules
+  card.appendChild(cfSection("Promo rules", `<ul class="cf-rules"><li><b>Non-stackable:</b> only one promotional discount tier applies per enrollee \u2014 tiers do not stack.</li><li><b>Early Bird:</b> 15% off Term 1, live until 15 days before the term starts.</li><li><b>Module promo:</b> 10% off applies automatically when you pick 2+ modules.</li></ul>`));
+  // Test Drive
+  const td=testDrivePanel(); card.appendChild(td);
+  td.querySelector("[data-td]").onclick=()=>{
+    calc.plan="testDrive";
+    enroll={step:0,termId:calc.termId,plan:calc.plan,mode:calc.mode,schedule:calc.schedule,moduleIds:[...calc.moduleIds],legacyScope:calc.legacyScope,student:"",parentName:"",parentPhone:"",parentEmail:"",policiesAgreed:false};
+    closeCourseWorkflow(); screen="enroll"; render(); window.scrollTo({top:0,behavior:"smooth"});
+  };
+  ov.appendChild(card); document.body.appendChild(ov); wfPop=ov;
+  card.querySelector(".pop-x").onclick=()=>closeCourseWorkflow();
+  ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closeCourseWorkflow(); });
+}
+function rebuildWfModules(list){
+  list.innerHTML="";
+  FEES.modules.forEach(m=>{
+    const chk=calc.moduleIds.includes(m.index);
+    const b=el("button"); b.type="button"; b.className="wf-mod"+(chk?" active":"");
+    b.innerHTML=`<div style="min-width:0"><div class="wm-name">${m.label}</div><div class="wm-meta">${m.sessions} sessions \u00b7 ${php(calc.mode==="online"?m.online:m.f2f)}${chk?" \u00b7 \u2713 included":""}</div></div><span style="font-size:18px;color:var(--ink5)">\u203a</span>`;
+    b.onclick=()=>openModulePop(m);
+    list.appendChild(b);
+  });
+}
+function openModulePop(m){
+  closeModulePop();
+  const ov=el("div"); ov.className="mod-pop";
+  const card=el("div"); card.className="mod-card";
+  const chk=calc.moduleIds.includes(m.index);
+  card.innerHTML=`<div class="mod-head"><h2>${m.label}</h2><button type="button" class="pop-x" aria-label="Close">\u00d7</button></div>
+    <p class="mod-sub">${m.sessions} sessions \u2014 select this module for your course flow.</p>
+    <div class="mod-rates">
+      <div class="mod-rate"><span class="mr-label">Face-to-Face</span><span class="mr-val">${php(m.f2f)}</span></div>
+      <div class="mod-rate"><span class="mr-label">Online / After-Office</span><span class="mr-val">${php(m.online)}</span></div>
+      <div class="mod-rate ${chk?"on":""}"><span class="mr-label">${chk?"Included in your course":"Not yet selected"}</span><span class="mr-val" style="color:${chk?"var(--emerald)":"var(--ink5)"}">${chk?"\u2713 Selected":"+ Add to course"}</span></div>
+    </div>`;
+  const act=el("button"); act.type="button"; act.className="btn btn-black btn-block"; act.style.marginTop="14px";
+  act.textContent=chk?"Remove from course":`Add to course \u2014 ${php(calc.mode==="online"?m.online:m.f2f)}`;
+  act.onclick=()=>{
+    calc.moduleIds=calc.moduleIds.includes(m.index)?calc.moduleIds.filter(x=>x!==m.index):[...calc.moduleIds,m.index].sort((a,b)=>a-b);
+    refreshTuitionPrice();
+    if(wfModulesList) rebuildWfModules(wfModulesList);
+    closeModulePop(); openModulePop(m);
+  };
+  card.appendChild(act); ov.appendChild(card); document.body.appendChild(ov); modPop=ov;
+  card.querySelector(".pop-x").onclick=()=>closeModulePop();
+  ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closeModulePop(); });
+}
+function closeModulePop(){ if(modPop){ modPop.remove(); modPop=null; } }
+function refreshTuitionPrice(){
+  const node=document.querySelector(".tuition-card .tc-price");
+  if(!node) return;
+  let q; try{ q=buildQuote({plan:calc.plan,mode:calc.mode,termId:calc.termId,schedule:calc.schedule,moduleIds:calc.moduleIds,legacyScope:calc.legacyScope}); }catch(e){ q=null; }
+  node.innerHTML=`<span class="tc-price-label">${q?q.planLabel+" \u00b7 "+q.modeLabel:"Price"}</span>
+    <div class="tc-price-amt">${q?php(q.total):"\u2014"}</div>
+    ${q&&q.savings>0?`<span class="tc-save">Save ${php(q.savings)}</span>`:""}`;
 }
 
 function cfSection(title, innerHtml){ const d=el("div"); d.className="cf-sec"; d.innerHTML=`<h3 class="cf-sh">${title}</h3>${innerHtml}`; return d; }

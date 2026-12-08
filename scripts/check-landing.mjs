@@ -119,7 +119,7 @@ ok("fullscreen: auto-fullscreen called on launch", /render\(\);\s*\ntryAutoFulls
 ok("responsive: body fills viewport with flex column", /body\{[^}]*min-height:100dvh;display:flex;flex-direction:column/.test(HTML));
 ok("responsive: footer pinned to bottom on every screen", /^\s*\.footer\{border-top:1px solid var\(--line\);background:var\(--footer-bg\);margin-top:0/.test(HTML) || /\.footer\{margin-top:0;flex:0 0 auto\}/.test(HTML));
 ok("responsive: hero is fixed full-bleed background", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML));
-ok("responsive: home content confined to right third", /body\.screen-home \.wrap[^}]*margin:0 0 0 auto/.test(HTML));
+ok("responsive: landing content on left, browse on right, hero only on landing", /body\.screen-home \.hero-text[^}]*margin:0 0 0 16px/.test(HTML) && /\.explore-fab\{[^}]*right:22px/.test(HTML) && /body:not\(.screen-home\) \.hero\{display:none\}/.test(HTML));
 
 // ======================= NEW — fullscreen square icon, dark default, spacing =======================
 ok("fullscreen: square corner-bracket icon SVG (fsIcon, not the old corner glyphs)", /function fsIcon/.test(HTML) && /viewBox="0 0 24 24"/.test(HTML) && !/textContent="?\\u2921/.test(HTML));
@@ -177,19 +177,31 @@ ok("term detail: curriculum module dates + days (no 'Final' word)", (() => {
 })());
 ok("term detail: timeline — 2 milestone markers", doc.querySelectorAll("#app .tl-dot").length === 2 && /Week 7 · Midterms/.test(doc.querySelector("#app").textContent) && /Week 12 · Final Projects/.test(doc.querySelector("#app").textContent));
 ok("term detail: no separate milestones section (milestones-row removed)", !doc.querySelector(".milestones-row"));
-ok("term detail: course-flow box merged (Build your course flow)", !!doc.querySelector("#app .course-flow"));
-ok("term detail: module rates merged into course flow", !!doc.querySelector("#app .course-flow .tbl"));
-ok("term detail: promo rules visible (non-stackable, early bird)", (() => {
-  const t = doc.querySelector("#app .course-flow").textContent;
+ok("term detail: 'Build course workflow' button in Tuition Summary", !!doc.querySelector("#app .term-side .btn-wf") && /Build course workflow/.test(doc.querySelector("#app .term-side .btn-wf")?.textContent || ""));
+doc.querySelector("#app .term-side .btn-wf")?.click();
+await sleep(120);
+ok("course workflow: modal opens (.wf-pop)", !!doc.querySelector(".wf-pop"));
+ok("course workflow: module rates shown (table)", !!doc.querySelector(".wf-pop .tbl"));
+ok("course workflow: promo rules visible (non-stackable, early bird)", (() => {
+  const t = doc.querySelector(".wf-pop").textContent;
   return /Non-stackable/.test(t) && /Early Bird/.test(t);
 })());
-ok("term detail: Test Drive promo prominent", !!doc.querySelector("#app .cf-testdrive") && /Test Drive/.test(doc.querySelector("#app .cf-testdrive").textContent));
+ok("course workflow: Test Drive offer present", !!doc.querySelector(".wf-pop .cf-testdrive") && /Test Drive/.test(doc.querySelector(".wf-pop .cf-testdrive").textContent));
 ok("term detail: NO 'Where to read policies' pointer", !/Where to read policies/.test(doc.querySelector("#app").textContent));
 ok("term detail: back button renamed to 'Back to term selection' with arrow", /← Back to term selection/.test(doc.querySelector(".back-btn")?.textContent || ""));
 ok("term detail: back button is larger/prominent (.back-btn, 16px)", /\.back-btn\{[^}]*font-size:16px/.test(HTML));
-ok("term detail: discount tiers / promos present", /OFF|Bundle|Discount|Early Bird|Full-Year/.test(doc.querySelector("#app").textContent));
-ok("term detail: course-flow term selector is buttons (data-term)", doc.querySelectorAll("#app .course-flow [data-term]").length >= 1);
-ok("term detail: NO native <select> in course flow", doc.querySelectorAll("#app .course-flow select").length === 0);
+ok("course workflow: discount tiers / promos present", /OFF|Bundle|Discount|Early Bird|Full-Year/.test(doc.querySelector(".wf-pop").textContent));
+ok("course workflow: NO native <select>", doc.querySelectorAll(".wf-pop select").length === 0);
+ok("course workflow: clicking a module opens selection popup", (() => { doc.querySelectorAll(".wf-pop .wf-mod")[1]?.click(); return !!doc.querySelector(".mod-pop"); })());
+ok("module popup: shows F2F/Online options + add action", (() => {
+  const t = doc.querySelector(".mod-pop")?.textContent || "";
+  return /Face-to-Face/.test(t) && /Online/.test(t) && /Add to course/.test(t);
+})());
+// close modals so the Enroll CTA below is reachable
+doc.querySelector(".mod-pop .pop-x")?.click();
+await sleep(40);
+doc.querySelector(".wf-pop .pop-x")?.click();
+await sleep(40);
 ok("term detail: policies & payment NOT shown here (only in enroll)", (() => {
   const t = doc.querySelector("#app").textContent;
   return !/Withdrawal|Payment order|Do not send money|Security Bank|0000007820893/.test(t);
