@@ -105,9 +105,14 @@ ok("footer is fixed, transparent, directly over the hero (no box)", /\.footer\{p
 const footerText = doc.querySelector(".footer")?.textContent || "";
 ok("footer: 'Cordillera School of Digital Arts, Inc. 2027 All rights reserved.'", /Cordillera School of Digital Arts, Inc\. 2027 All rights reserved\./.test(footerText));
 
-// Theme
-ok("theme: light main-text token (#1A1836) in :root", /--charcoal:#1A1836/.test(HTML) && /--ink:#1A1836/.test(HTML));
-ok("theme: primary-button token (#A54055) in :root", /--accent:#A54055/.test(HTML) && /--focus:#E99856/.test(HTML));
+// Theme — Warm Clay & Ink palette
+ok("palette: warm clay background (#F5EFE6) in :root", /--bg:#F5EFE6/.test(HTML));
+ok("palette: warm clay surface/card (#FFFDF9) in :root", /--paper:#FFFDF9/.test(HTML) && /--surface:#FFFDF9/.test(HTML));
+ok("palette: espresso ink main-text (#231F20) in :root", /--charcoal:#231F20/.test(HTML) && /--ink:#231F20/.test(HTML));
+ok("palette: taupe muted text (#736B62) in :root", /--ink6:#736B62/.test(HTML));
+ok("palette: ochre amber accent (#D97706) in :root", /--accent:#D97706/.test(HTML) && /--focus:#D97706/.test(HTML));
+ok("palette: warm dark theme cohesive (deep espresso + amber)", /--bg:#1C1917/.test(HTML) && /--accent:#F59E0B/.test(HTML));
+ok("palette: hero text adapts to warm cream/espresso", /--hero-fg:#FFFDF9/.test(HTML) && /dark\?"#FFFDF9":"#231F20"/.test(HTML));
 
 // ======================= CORE FEATURES — live countdown, readable dates, fullscreen, responsive =======================
 ok("countdown: counts against REAL current time (live d/h/m/s ticking)", /target\.getTime\(\)-now\.getTime\(\)/.test(HTML));
@@ -128,7 +133,7 @@ ok("responsive: landing content on left, browse on right, hero only on landing",
 ok("fullscreen: square corner-bracket icon SVG (fsIcon, not the old corner glyphs)", /function fsIcon/.test(HTML) && /viewBox="0 0 24 24"/.test(HTML) && !/textContent="?\\u2921/.test(HTML));
 ok("fullscreen: fs-btn uses innerHTML (fsIcon) not textContent glyph", /fsBtn\.innerHTML=fsIcon/.test(HTML));
 ok("fullscreen: onFsChange also swaps innerHTML", /onFsChange\(\)\{[^}]*fsIcon/.test(HTML));
-ok("theme: ALWAYS starts in dark — initTheme forces dark", /function initTheme\(\)\{[^}]*setAttribute\("data-theme","dark"\)/.test(HTML));
+ok("theme: starts in the warm clay LIGHT theme — initTheme forces light", /function initTheme\(\)\{[^}]*setAttribute\("data-theme","light"\)/.test(HTML));
 ok("theme: no hardcoded 'light' default fallback in theme()", !/localStorage\.getItem\(THEME_KEY\)\|\|"light"/.test(HTML));
 ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.wrap\{[^}]*padding:18px 16px 110px/.test(HTML));
 
