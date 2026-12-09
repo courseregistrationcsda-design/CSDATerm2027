@@ -96,11 +96,12 @@ export const terms = [
     endDate: "2027-04-17",
     weeks: 14,
     sessions: 42,
-    // Pre-Term 1 enrollment & promo window: Dec – Jan 10.
+    // Enrollment activates 1 week after launch (Jan 18); early bird runs
+    // for the next 10 days. Enrollment stays open through the term.
     publishedOn: "2026-12-01",
     earlyBirdUntil: null,
     enrollmentFrom: "2026-12-01",
-    enrollmentTo: "2027-01-10",
+    enrollmentTo: "2027-04-17",
     modules: [
       { name: "Character Design Fundamentals", sessions: 7, mode: "Online", slot: "5:00 – 7:00 PM" },
       { name: "Concept Art for Character Design", sessions: 10, mode: "F2F", slot: "9:00 AM – 12:00 NN" },
@@ -117,11 +118,12 @@ export const terms = [
     endDate: "2027-08-06",
     weeks: 14,
     sessions: 42,
-    // Enrollment opens during Term Break 1 promo window (Apr 18 – May 2).
+    // Enrollment activates 1 week after launch (May 10); early bird runs
+    // for the next 10 days. Enrollment stays open through the term.
     publishedOn: null,
     earlyBirdUntil: null,
-    enrollmentFrom: "2027-04-18",
-    enrollmentTo: "2027-05-02",
+    enrollmentFrom: "2027-05-10",
+    enrollmentTo: "2027-08-06",
     modules: [
       { name: "Prop and Environment Design Fundamentals", sessions: 7, mode: "Online", slot: "5:00 – 7:00 PM" },
       { name: "Visual Development (incl. Storytelling & Creative Writing)", sessions: 10, mode: "F2F", slot: "9:00 AM – 12:00 NN" },
@@ -138,11 +140,12 @@ export const terms = [
     endDate: "2027-11-27",
     weeks: 14,
     sessions: 42,
-    // Enrollment opens during Term Break 2 promo window (Aug 7 – Aug 22).
+    // Enrollment activates 1 week after launch (Aug 30); early bird runs
+    // for the next 10 days. Enrollment stays open through the term.
     publishedOn: null,
     earlyBirdUntil: null,
-    enrollmentFrom: "2027-08-07",
-    enrollmentTo: "2027-08-22",
+    enrollmentFrom: "2027-08-30",
+    enrollmentTo: "2027-11-27",
     culminatingOutput: "Final Capstone — Original Animated Short",
     modules: [
       { name: "Animation Fundamentals", sessions: 7, mode: "Online", slot: "5:00 – 7:00 PM" },

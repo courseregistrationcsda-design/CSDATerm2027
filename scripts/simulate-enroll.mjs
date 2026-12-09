@@ -23,10 +23,10 @@ const PERSONAS = [
   { name: "Kenji Tan",           parent: "Mai Tan",         email: "mai.tan@example.com",       phone: "09171000003", plan: "combo",     mode: "online", schedule: "full",    term: "term-1", interest: "anime / 3D — 2-Term Combo online" },
   { name: "Rhoda Paluyan",       parent: "Dan Paluyan",     email: "dan.paluyan@example.com",   phone: "09171000004", plan: "modules",   mode: "f2f",    schedule: "full",    term: "term-1", interest: "working pro — pick 2 modules (10% promo)", modules: [1, 2] },
   { name: "Don Reyes",           parent: "Mila Reyes",      email: "mila.reyes@example.com",    phone: "09171000005", plan: "legacy",    mode: "f2f",    schedule: "full",    term: "term-1", legacyScope: "fullYear", interest: "CSDA alumni — Legacy Full-Year" },
-  { name: "Sara Villanueva",     parent: "Carmen Villanueva", email: "carmen.villanueva@example.com", phone: "09171000006", plan: "earlyBird", mode: "online", schedule: "perTerm", term: "term-1", interest: "HS senior — Early Bird, pay per term" },
+  { name: "Sara Villanueva",     parent: "Carmen Villanueva", email: "carmen.villanueva@example.com", phone: "09171000006", plan: "earlyBird", mode: "online", schedule: "installments", term: "term-1", interest: "HS senior — Early Bird, pay in 3 times" },
   { name: "Marco Santos",        parent: "Luis Santos",     email: "luis.santos@example.com",   phone: "09171000007", plan: "testDrive", mode: "online", schedule: "full",    term: "term-1", interest: "try-before-buy — Test Drive" },
   { name: "Lia Tandapoy",        parent: "Gina Tandapoy",    email: "gina.tandapoy@example.com",  phone: "09171000008", plan: "barkada",   mode: "f2f",    schedule: "full",    term: "term-1", interest: "barkada / sibling bundle" },
-  { name: "Elena Dulay",         parent: "Pong Dulay",      email: "pong.dulay@example.com",    phone: "09171000009", plan: "single",    mode: "f2f",    schedule: "perTerm", term: "term-2", interest: "parent on budget — Term 2, pay per term" },
+  { name: "Elena Dulay",         parent: "Pong Dulay",      email: "pong.dulay@example.com",    phone: "09171000009", plan: "single",    mode: "f2f",    schedule: "half", term: "term-2", interest: "parent on budget — Term 2, pay half" },
   { name: "Ben Castillo",        parent: "Tina Castillo",   email: "tina.castillo@example.com",  phone: "09171000100", plan: "single",    mode: "online", schedule: "full",    term: "term-3", interest: "parent enrolling child — Term 3 online" },
 ];
 
@@ -35,6 +35,16 @@ function loadPage() {
     runScripts: "dangerously",
     pretendToBeVisual: true,
     url: "https://csda-term2027.vercel.app/",
+    beforeParse(win) {
+      // Pin "now" to 2026-12-07 — inside Term 1's early-bird window (enrollment
+      // opened 2026-12-01), matching the live date, so the enrollment flow is
+      // deterministic and enrollable.
+      const FIXED_NOW = new Date("2026-12-07T00:00:00");
+      const RealDate = win.Date;
+      win.Date = class extends RealDate {
+        constructor(...a) { if (a.length === 0) super(FIXED_NOW.getTime()); else super(...a); }
+      };
+    },
   });
   const win = dom.window;
   const errors = [];
@@ -74,7 +84,7 @@ function helpers(doc, win) {
   };
   const findBtn = (text) => footBtns().find((b) => b.textContent === text);
   const continueBtn = () => footBtns().find((b) => b.textContent === "Continue");
-  const submitBtn = () => footBtns().find((b) => /Submit|Sending/.test(b.textContent));
+  const submitBtn = () => footBtns().find((b) => /Submit|Sending|Add to pool/.test(b.textContent));
   const setInput = (id, value) => {
     const el = doc.getElementById(id);
     el.value = value;
@@ -92,9 +102,16 @@ async function runPersona(p) {
   const trace = [];
   const step = () => H.curStep();
 
-  // 1. Go to Enroll tab
-  Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Enroll").click();
-  trace.push(`enroll tab -> step ${step()}`);
+  // 1. Landing "Enroll now" opens the active term's full syllabus page, then
+  //    the syllabus "Enroll now" CTA starts the enroll flow (Enroll tab removed).
+  const heroCta = doc.querySelector(".hero-text .cta-box");
+  if (!heroCta) return { ok: false, error: "hero Enroll-now CTA not found", trace, errors };
+  heroCta.click();
+  trace.push(`hero Enroll CTA -> syllabus page`);
+  const sylCta = doc.querySelector(".term-layout .cta-box");
+  if (!sylCta) return { ok: false, error: "syllabus Enroll-now CTA not found after hero click", trace, errors };
+  sylCta.click();
+  trace.push(`syllabus Enroll CTA -> step ${step()}`);
   if (step() !== 0) return { ok: false, error: `expected step 0, got ${step()}`, trace, errors };
 
   // 2. Step 0 — Student + parent info
@@ -125,12 +142,19 @@ async function runPersona(p) {
   if (!pb) return { ok: false, error: `plan button ${p.plan} not found`, trace, errors };
   H.click(pb);
   trace.push(`plan=${p.plan}`);
-  // Modules
+  // Modules — selecting the "modules" plan opens a module-selection popup;
+  // pick modules there, then close the popup so the tuition rebuilds.
   if (p.plan === "modules" && p.modules) {
     for (const idx of p.modules) {
-      const mb2 = Array.from(doc.querySelectorAll("#app button")).find((b) => b.textContent.includes(`Module ${idx}`));
+      // The popup lists modules as .wf-mod buttons (named "Module N");
+      // fall back to the inline grid if the popup isn't present.
+      let mb2 = Array.from(doc.querySelectorAll(".mod-pop .wf-mod")).find((b) => b.textContent.includes(`Module ${idx}`));
+      if (!mb2) mb2 = Array.from(doc.querySelectorAll("#app button")).find((b) => b.textContent.includes(`Module ${idx}`));
       if (mb2) { H.click(mb2); trace.push(`module+${idx}`); }
     }
+    // Close the popup — closing updates the tuition breakdown realtime.
+    const pop = doc.querySelector(".mod-pop");
+    if (pop) { H.click(pop.querySelector(".pop-x")); trace.push("close-popup"); }
   }
   // Legacy scope
   if (p.plan === "legacy" && p.legacyScope) {
@@ -157,8 +181,18 @@ async function runPersona(p) {
   if (step() !== 3) return { ok: false, error: `step2 did not advance to 3, stayed at ${step()}`, trace, errors };
   trace.push(`step2 -> step3 OK`);
 
-  // 5. Step 3 — Review: capture total, then submit
-  const totEl = doc.querySelector("#app .foot .tot b");
+  // Acknowledge the policies (required before submit: read + agree).
+  const policyCb = doc.getElementById("e-policy");
+  if (policyCb) {
+    policyCb.checked = true;
+    policyCb.dispatchEvent(new win.Event("change", { bubbles: true }));
+    trace.push(`step3 policies acknowledged`);
+  } else {
+    return { ok: false, error: "acknowledgment checkbox not found at step 3", trace, errors, plan: p.plan, mode: p.mode, schedule: p.schedule, total: "—", reference: "—", email: p.email };
+  }
+
+  // 5. Step 3 — Review: capture total from the realtime tuition summary column, then submit
+  const totEl = doc.querySelector("#app .enroll-summary .es-total b");
   const total = totEl ? totEl.textContent.trim() : "—";
   const sub = H.submitBtn();
   if (!sub || sub.disabled) return { ok: false, error: "Submit disabled at step 3", trace, errors };
@@ -235,13 +269,17 @@ async function runStuckServerTest() {
   const doc = win.document;
   await sleep(300);
   const H = helpers(doc, win);
-  Array.from(doc.querySelectorAll("#tabbar .tab")).find((t) => t.textContent === "Enroll").click();
+  doc.querySelector(".hero-text .cta-box")?.click(); // hero CTA -> syllabus page (tab removed)
+  doc.querySelector(".term-layout .cta-box")?.click(); // syllabus Enroll CTA -> enroll flow
   H.setInput("e-student", "Stuck Tester");
   H.setInput("e-parent", "Parent of Stuck");
   H.setInput("e-email", "stuck@example.com");
   H.continueBtn().click();        // step 0 -> 1
   H.continueBtn().click();        // step 1 -> 2
   H.continueBtn().click();        // step 2 -> 3
+  // Acknowledge policies so the submit button is enabled for the stuck-server test.
+  const policyCb = doc.getElementById("e-policy");
+  if (policyCb) { policyCb.checked = true; policyCb.dispatchEvent(new win.Event("change", { bubbles: true })); }
   const sub = H.submitBtn();
   if (!sub || sub.disabled) return { ok: false, error: "submit not enabled at step 3" };
   const t0 = Date.now();
@@ -277,11 +315,11 @@ for (const r of rows) {
   const label = (r.interest || "").split("—")[0].trim().slice(0, 20);
   console.log(
     label.padEnd(22) +
-    r.plan.padEnd(11) +
-    r.mode.padEnd(8) +
-    r.schedule.padEnd(8) +
-    fmt(r.total).padEnd(11) +
-    fmt(r.reference).padEnd(22) +
+    String(r.plan || "—").padEnd(11) +
+    String(r.mode || "—").padEnd(8) +
+    String(r.schedule || "—").padEnd(8) +
+    fmt(r.total || "—").padEnd(11) +
+    fmt(r.reference || "—").padEnd(22) +
     (r.ok ? "PASS" : "FAIL")
   );
   if (!r.ok) {
