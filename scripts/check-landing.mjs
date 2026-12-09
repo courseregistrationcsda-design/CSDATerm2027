@@ -45,9 +45,21 @@ ok("hero is FULL-BLEED (fixed, covers viewport, no clipping box)", /\.hero\{[^}]
 ok("hero has stacked image layers (.hero-imgs)", !!doc.querySelector(".hero .hero-imgs"));
 ok("hero image layers use cover (zoom to fill box)", /background-size:cover;background-position:center/.test(HTML));
 ok("hero images count = 9 layers (4 base + 5 new artworks)", doc.querySelectorAll(".hero .hero-img").length === 9);
-ok("hero loop includes the 5 new artworks (/art/*.jpg)", (() => {
+// The hero artwork is served in one of two forms, and both are valid:
+//   1. a path  — url("/art/art-23.jpg")
+//   2. inlined — url("data:image/jpeg;base64,...")  (the artwork is embedded
+//      in index.html so it survives git-source deploys with a stale build
+//      cache; see commit 928c067 "inline gallery artwork as base64")
+// The inline form is verified against the source file byte-for-byte, so the
+// check stays meaningful instead of just counting data URIs.
+const ART_FILES = ["art-23", "art-25", "art-pg01", "art-cover", "art-splash"];
+ok("hero loop includes the 5 new artworks (/art/*.jpg or inlined base64)", (() => {
   const layers = [...doc.querySelectorAll(".hero .hero-img")].map((i) => i.style.backgroundImage || "");
-  return ["/art/art-23.jpg", "/art/art-25.jpg", "/art/art-pg01.jpg", "/art/art-cover.jpg", "/art/art-splash.jpg"].every((u) => layers.some((l) => l.includes(u)));
+  return ART_FILES.every((name) => {
+    if (layers.some((l) => l.includes(`/art/${name}.jpg`))) return true;
+    const b64 = fs.readFileSync(path.join(__dirname, "..", "art", `${name}.jpg`)).toString("base64");
+    return layers.some((l) => l.includes(b64));
+  });
 })());
 ok("hero crossfade transition defined (opacity 1.4s)", /transition:opacity 1\.4s ease/.test(HTML));
 ok("hero rotation interval is 5000ms (5s)", HTML.includes("}, 5000)"));
