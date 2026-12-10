@@ -964,7 +964,8 @@ const INSTALLMENT_SPLIT={down:50,mid:30,final:20};
 // Which week of the term each installment falls in. Week 7 is the
 // midterms checkpoint and week 12 the final-projects checkpoint — the
 // same two anchors the calendar publishes — and both land on a Monday,
-// so the due dates are class days.
+// so the due dates are class days. The dates are the campaign anchor the
+// term screen already publishes (the Monday of that week).
 const INSTALLMENT_WEEKS={mid:7,final:12};
 // The Monday of the given 1-based week of a term.
 const weekDate=(term,week)=>term&&term.startDate?addDays(term.startDate,(week-1)*7):null;

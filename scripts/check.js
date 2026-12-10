@@ -30,6 +30,7 @@ import {
   isEarlyBirdActive,
   activeEarlyBirdTerm,
   nextEarlyBirdWindow,
+  weekStartDate,
 } from "../lib/phase.js";
 import { campaignAnchors, phases } from "../data/program.js";
 
@@ -308,6 +309,18 @@ section("§10b installment plan — 50 / 30 / 20", () => {
   // Both fall on a Monday, so the due dates are class days.
   assert.ok(isWeekday(mid.dueOn, 1), "the mid-term due date is a Monday");
   assert.ok(isWeekday(last.dueOn, 1), "the final due date is a Monday");
+  // The dates are the campaign anchors themselves, not a hand-kept copy:
+  // the term screen publishes the same day for "Week 7 — Midterms" and
+  // "Week 12 — Final Projects".
+  const term1 = terms.find((t) => t.id === "term-1");
+  assert.equal(mid.dueOn, weekStartDate(term1, 7), "30% due on the week-7 campaign anchor");
+  assert.equal(last.dueOn, weekStartDate(term1, 12), "20% due on the week-12 campaign anchor");
+  // A due date must not depend on the reader's timezone.
+  assert.equal(
+    weekStartDate(term1, 7),
+    "2027-02-22",
+    "the week-7 anchor is the Monday of that week, everywhere",
+  );
 
   // A multi-term plan is billed across the whole programme, not inside
   // its first term.
@@ -319,6 +332,11 @@ section("§10b installment plan — 50 / 30 / 20", () => {
     full.total,
     "the full-year installments still sum to the total",
   );
+  // Same rule for every term the anchor can land on.
+  const term2 = terms.find((t) => t.id === "term-2");
+  const term3 = terms.find((t) => t.id === "term-3");
+  assert.equal(full.payments[1].dueOn, weekStartDate(term2, 7), "30% on Term 2's week-7 anchor");
+  assert.equal(full.payments[2].dueOn, weekStartDate(term3, 12), "20% on Term 3's week-12 anchor");
 
   // The wizard spells the split out so parents see it before choosing.
   const instLabel = SCHEDULES.find((s) => s.id === "installments").label;
