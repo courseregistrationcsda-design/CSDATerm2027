@@ -48,6 +48,7 @@ npm run build      # production build
 npm run check      # verify the contract before shipping
 npm run simulate   # drive the real enroll flow (dry-run emails)
 npm run samples    # regenerate email samples
+npm run optimize:term-logos # compress the transparent hero logo PNGs
 ```
 
 ## The single file that matters

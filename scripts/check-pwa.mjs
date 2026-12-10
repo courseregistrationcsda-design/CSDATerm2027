@@ -107,10 +107,29 @@ if (exists("art/term-logo-2027.png")) {
     "the term logo source is the transparent 1471×459 PNG",
     logo.width === 1471 && logo.height === 459 && logo.format === "png" && logo.hasAlpha,
   );
+  const publicLogoPath = "public/art/term logo 2027.png";
+  const publicLogo = exists(publicLogoPath)
+    ? await sharp(path.join(ROOT, publicLogoPath)).metadata()
+    : null;
   ok(
-    "the Next.js public logo matches the source artwork",
-    exists("public/art/term-logo-2027.png") &&
-      readBin("public/art/term-logo-2027.png").equals(readBin("art/term-logo-2027.png")),
+    "the Next.js public logo is a transparent 1471×459 PNG under 35 KB",
+    publicLogo?.width === 1471 &&
+      publicLogo.height === 459 &&
+      publicLogo.format === "png" &&
+      publicLogo.hasAlpha &&
+      fs.statSync(path.join(ROOT, publicLogoPath)).size < 35_000,
+  );
+  const whiteLogoPath = "public/art/term bw logo 2027.png";
+  const whiteLogo = exists(whiteLogoPath)
+    ? await sharp(path.join(ROOT, whiteLogoPath)).metadata()
+    : null;
+  ok(
+    "the white public logo is a transparent 1471×459 PNG under 35 KB",
+    whiteLogo?.width === 1471 &&
+      whiteLogo.height === 459 &&
+      whiteLogo.format === "png" &&
+      whiteLogo.hasAlpha &&
+      fs.statSync(path.join(ROOT, whiteLogoPath)).size < 35_000,
   );
 }
 
@@ -387,10 +406,19 @@ ok(
 section("Next.js app");
 const HOME = read("components/screens/home.tsx");
 ok(
-  "the Next.js landing uses the transparent logo instead of a visible edition heading",
-  /src="\/art\/term-logo-2027\.png"/.test(HOME) &&
+  "the Next.js landing switches between both transparent logo variants",
+  /TERM_LOGO_COLOR\s*=\s*"\/art\/term%20logo%202027\.png"/.test(HOME) &&
+    /TERM_LOGO_WHITE\s*=\s*"\/art\/term%20bw%20logo%202027\.png"/.test(HOME) &&
+    /updateLogoContrast/.test(HOME) &&
+    /decoding="async"/.test(HOME) &&
+    /fetchPriority="high"/.test(HOME) &&
     /mb-\[15px\]/.test(HOME) &&
     !/\{school\.edition\}/.test(HOME),
+);
+ok(
+  "the Next.js head preloads both logos",
+  /preload" as="image" href="\/art\/term%20logo%202027\.png"/.test(read("app/layout.tsx")) &&
+    /preload" as="image" href="\/art\/term%20bw%20logo%202027\.png"/.test(read("app/layout.tsx")),
 );
 ok("app/manifest.ts exists", exists("app/manifest.ts"));
 if (exists("app/manifest.ts")) {

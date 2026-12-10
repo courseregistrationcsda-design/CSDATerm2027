@@ -9,6 +9,7 @@
     "start": "next start",
     "check": "node scripts/check.js",
     "check:pwa": "node scripts/check-pwa.mjs",
+    "optimize:term-logos": "node scripts/optimize-term-logos.mjs",
     "pwa:assets": "node scripts/build-pwa-assets.mjs",
     "simulate": "node scripts/simulate.mjs",
     "simulate:enroll": "node scripts/simulate-enroll.mjs",

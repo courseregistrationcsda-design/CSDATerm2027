@@ -16,6 +16,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
 <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png" />
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<link rel="preload" as="image" href="/art/term%20logo%202027.png" />
+<link rel="preload" as="image" href="/art/term%20bw%20logo%202027.png" />
 <meta name="application-name" content="CSDA 2027" />
 <meta name="theme-color" content="#231F20" />
 <meta name="color-scheme" content="light dark" />
@@ -299,10 +301,11 @@ window.addEventListener("appinstalled",function(){
   /* Consistent top-to-bottom scrim preserves contrast across the full-bleed
      artwork on every screen size. */
   .hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,.65) 0%,rgba(0,0,0,.55) 50%,rgba(0,0,0,.75) 100%)}
+  .hero[data-dark-overlay="false"]::before{background:none}
   /* Hero foreground is one centered stack measured by the logo. */
   .hero-text{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;width:fit-content;max-width:92vw;margin:0 auto;padding:clamp(6px,1.5vw,18px) clamp(2px,1vw,12px) 0;color:#FFFDF9;hyphens:none}
   .hero-text .kicker{font-size:clamp(.625rem,.55rem + .4vw,.9rem);font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--accent-on-dark);text-shadow:0 1px 8px rgba(0,0,0,.6);white-space:nowrap;overflow-wrap:normal;hyphens:none;text-align:center}
-  .hero-text .hero-logo{display:block;width:clamp(220px,70vw,860px);max-width:100%;height:auto;margin:0 auto 15px;padding:0;border-radius:0;background:transparent}
+  .hero-text .hero-logo{display:block;width:clamp(220px,70vw,860px);max-width:100%;height:auto;margin:0 auto 15px;padding:0;border-radius:0;background:transparent;transition:opacity .2s ease}
   .hero-text p{width:100%;max-width:100%;margin:clamp(8px,1.2vw,14px) 0 0;font-size:clamp(13px,2.4vw,19px);line-height:1.55;overflow-wrap:break-word;text-align:center;text-wrap:balance;text-shadow:0 1px 8px rgba(0,0,0,.6)}
   .hero-text .cta-box{
     margin:clamp(14px,2vw,22px) 0 0;display:flex;width:100%;max-width:100%;align-items:center;justify-content:center;
@@ -1026,6 +1029,8 @@ const SCHOOL = {
   phone:"0925 787 4791", phoneHref:"+639257874791", phoneDisplay:"0925 787 4791"
 };
 const DISCORD_URL="https://discord.gg/auw6AT5pXV";
+const TERM_LOGO_COLOR="/art/term%20logo%202027.png";
+const TERM_LOGO_WHITE="/art/term%20bw%20logo%202027.png";
 const HERO_IMAGES = [
   "/art/ibaga-character-sheet-csda-png.webp",
   "/art/ibaga-character-sheet-2-csda-png.webp",
@@ -1595,7 +1600,7 @@ function renderHome(app){
   // Hero text — allowed to cover almost half the screen (breaks the old
   // "right third" rule), on the hero background
   const ht=el("div"); ht.className="hero-text";
-  ht.innerHTML=`<img class="hero-logo" src="/art/term-logo-2027.png" alt="CSDA 2027 Term Classes logo" width="1471" height="459">
+  ht.innerHTML=`<img class="hero-logo bg-transparent transition-opacity duration-200" src="${TERM_LOGO_WHITE}" alt="CSDA 2027 Term Classes logo" width="1471" height="459" decoding="async" fetchpriority="high">
     <div class="kicker">Cordillera School of Digital Arts, Inc.</div>
     <p>Three 14-week terms of creative digital arts — ${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio. One seat at a time.</p>`;
   // Two distinct hero actions side by side, so navigation and enrollment are
@@ -1627,6 +1632,7 @@ function renderHome(app){
   const eb=el("div"); eb.className="eb-text"; eb.textContent=ebActive?`EARLY BIRD . 15%OFF. LIVE NOW · SAVE ${php(FEES.bundles.earlyBird.save.f2f)}`:`EARLY BIRD . 15%OFF. STARTS ${fmtDate(enrollmentOpenOf(ebTerm))}`;
   ht.appendChild(eb);
   app.appendChild(ht);
+  updateLogoContrast();
   // The original "Explore the masterclass roadmap" fab icon (a circle-plus
   // that opened the info popup) has been removed entirely. The hero's
   // "Navigate Masterclass Roadmap" button is now the single entry point to
@@ -1962,13 +1968,48 @@ function startHeroRotation(){
 function buildHero(){
   if(document.querySelector(".hero")) return;
   const hero=el("section"); hero.className="hero";
+  hero.dataset.logoBackground="auto";
+  hero.dataset.darkOverlay="true";
   const imgs=el("div"); imgs.className="hero-imgs";
   _HERO_ORDER.forEach((o,i)=>{ const src=HERO_IMAGES[o]; const im=el("div"); im.className="hero-img"+(i===0?" active":""); im.style.backgroundImage=`url("${src}")`; imgs.appendChild(im); });
   hero.appendChild(imgs);
+  const contrastObserver=new MutationObserver(updateLogoContrast);
+  contrastObserver.observe(hero,{attributes:true,subtree:true,attributeFilter:["class","style","data-logo-background","data-dark-overlay"]});
   document.body.insertBefore(hero, document.body.firstChild);
 }
 // Per-image average luminance (0..1) — picks readable text color on the hero.
 const HERO_TONES=HERO_IMAGES.map(()=>null);
+let logoSwitchTimer=null;
+let pendingLogoSrc=null;
+function updateLogoContrast(){
+  const logo=document.querySelector(".hero-logo");
+  if(!logo) return;
+  const hero=document.querySelector(".hero");
+  const mode=hero?.dataset.logoBackground;
+  const imageIsActive=!!hero?.querySelector(".hero-img.active");
+  const backgroundColor=hero?getComputedStyle(hero).backgroundColor:"rgb(255,255,255)";
+  const rgb=backgroundColor.match(/[\d.]+/g)?.slice(0,3).map(Number);
+  const luminance=rgb?.length===3
+    ? (0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2])/255
+    : 1;
+  const darkBackground=luminance<0.5;
+  const useWhite=mode==="dark"||mode==="busy"||hero?.dataset.darkOverlay==="true"||darkBackground||imageIsActive;
+  const target=useWhite?TERM_LOGO_WHITE:TERM_LOGO_COLOR;
+  if(logo.getAttribute("src")===target&&pendingLogoSrc===null) return;
+  if(pendingLogoSrc===target) return;
+  window.clearTimeout(logoSwitchTimer);
+  pendingLogoSrc=target;
+  logo.style.opacity="0";
+  logoSwitchTimer=window.setTimeout(()=>{
+    const currentLogo=document.querySelector(".hero-logo");
+    if(currentLogo){
+      currentLogo.src=target;
+      currentLogo.style.opacity="1";
+    }
+    pendingLogoSrc=null;
+    logoSwitchTimer=null;
+  },100);
+}
 function sampleHeroTone(src,idx){
   return new Promise((resolve)=>{
     const img=new Image();
@@ -1976,22 +2017,28 @@ function sampleHeroTone(src,idx){
       try{
         const c=document.createElement("canvas"); c.width=16; c.height=16;
         const ctx=c.getContext("2d");
-        if(!ctx){HERO_TONES[idx]=0.35;resolve();return;}
+        if(!ctx){HERO_TONES[idx]={mean:0.35,variance:0};resolve();return;}
         ctx.drawImage(img,0,0,16,16);
         const d=ctx.getImageData(0,0,16,16).data;
-        let s=0; for(let i=0;i<d.length;i+=4){ s+=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]; }
-        HERO_TONES[idx]=s/(d.length/4)/255;
-      }catch(e){ HERO_TONES[idx]=0.35; }
+        let sum=0,sumSquares=0;
+        for(let i=0;i<d.length;i+=4){
+          const value=(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2])/255;
+          sum+=value; sumSquares+=value*value;
+        }
+        const mean=sum/(d.length/4);
+        HERO_TONES[idx]={mean,variance:Math.max(0,sumSquares/(d.length/4)-mean*mean)};
+      }catch(e){ HERO_TONES[idx]={mean:0.35,variance:0}; }
       resolve();
     };
-    img.onerror=()=>{ HERO_TONES[idx]=0.35; resolve(); };
+    img.onerror=()=>{ HERO_TONES[idx]={mean:0.35,variance:0}; resolve(); };
     img.src=src;
   });
 }
 function applyHeroTone(){
-  const lum=HERO_TONES[heroIdx];
-  const dark = lum===null ? true : lum<0.5;
+  const tone=HERO_TONES[_HERO_ORDER[heroIdx]??0];
+  const dark = tone===null ? true : tone.mean<0.5;
   document.documentElement.style.setProperty("--hero-fg", dark?"#FFFDF9":"#231F20");
+  updateLogoContrast();
 }
 async function initHeroTones(){
   await Promise.all(_HERO_ORDER.map((o,i)=>sampleHeroTone(HERO_IMAGES[o],i)));
