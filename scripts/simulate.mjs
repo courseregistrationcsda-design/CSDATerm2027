@@ -12,7 +12,7 @@
 process.env.EMAIL_DRY_RUN = process.env.EMAIL_DRY_RUN ?? "true";
 
 import assert from "node:assert/strict";
-import { buildQuote, round10, php, midpointDate } from "../lib/quote.js";
+import { buildQuote, round10, php } from "../lib/quote.js";
 import { phaseForTerm } from "../lib/phase.js";
 import { sendEnrollmentEmails, SCHOOL_EMAIL, mailConfig } from "../lib/email.js";
 import { registrarEmail, familyEmail } from "../lib/templates.js";
@@ -85,9 +85,10 @@ check("6 three installments", () => assert.equal(quote.payments.length, 3));
 check("7 splits add up", () =>
   assert.equal(round10(quote.payments.reduce((a, p) => a + p.amount, 0)), quote.total));
 check("8 first due is enrollment", () => assert.equal(quote.payments[0].dueOn, "at enrollment"));
-check("9 second due is term start", () => assert.equal(quote.payments[1].dueOn, "2027-01-11"));
-check("9b third due is term midpoint", () =>
-  assert.equal(quote.payments[2].dueOn, midpointDate("2027-01-11", "2027-04-17")));
+check("9 second due is the midterms checkpoint (week 7 of Term 2)", () =>
+  assert.equal(quote.payments[1].dueOn, "2027-06-14"));
+check("9b third due is the final-projects checkpoint (week 12 of Term 2)", () =>
+  assert.equal(quote.payments[2].dueOn, "2027-07-19"));
 check("10 reference format", () => assert.match(reference, /^CSDA-\d{4}-[A-Z]+$/));
 check("11 registrar copy has html", () => assert.ok(registrar.html.includes("<html>")));
 check("12 registrar copy has text", () => assert.ok(registrar.text.includes("Enrollment request")));

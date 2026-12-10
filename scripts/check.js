@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 import { terms, fees, school, payment, schedule, enrollmentNoticeWindow, faqs, faqCategories } from "../data/program.js";
-import { buildQuote, PLANS, round10, MODES, SCHEDULES, midpointDate } from "../lib/quote.js";
+import { buildQuote, PLANS, round10, MODES, SCHEDULES } from "../lib/quote.js";
 import {
   phaseForTerm,
   earlyBirdUntilOf,
@@ -263,16 +263,12 @@ section("§10 quote — payment schemes", () => {
   const halfSum = comboHalf.payments.reduce((a, p) => a + p.amount, 0);
   assert.equal(round10(halfSum), comboHalf.total, "half splits add up");
 
-  // installments — 3 payments: enrollment, term start, term midpoint
+  // installments — 3 payments: 50% down, 30% mid-term, 20% at the end
   const comboInst = buildQuote({ plan: "combo", termId: "term-1", schedule: "installments" });
   assert.equal(comboInst.payments.length, 3, "installments = three payments");
   assert.equal(comboInst.payments[0].dueOn, "at enrollment");
-  assert.equal(comboInst.payments[1].dueOn, "2027-01-11");
-  assert.equal(
-    comboInst.payments[2].dueOn,
-    midpointDate("2027-01-11", "2027-04-17"),
-    "third due at term midpoint",
-  );
+  assert.equal(comboInst.payments[1].dueOn, "2027-06-14", "30% due at week 7 of Term 2");
+  assert.equal(comboInst.payments[2].dueOn, "2027-07-19", "20% due at week 12 of Term 2");
   const instSum = comboInst.payments.reduce((a, p) => a + p.amount, 0);
   assert.equal(round10(instSum), comboInst.total, "installments add up");
 
@@ -289,6 +285,45 @@ section("§10 quote — payment schemes", () => {
     mode: "online",
   });
   assert.equal(comboOnline.total, fees.bundles.combo.online);
+});
+
+// §10b — The 3-installment plan: 50% down, 30% mid-term, 20% at the end
+section("§10b installment plan — 50 / 30 / 20", () => {
+  const q = buildQuote({ plan: "single", termId: "term-1", schedule: "installments" });
+  assert.equal(q.payments.length, 3, "three payments");
+
+  // Amounts: 50% down, 30% mid-term, and whatever is left at the end.
+  const [down, mid, last] = q.payments;
+  assert.equal(down.amount, round10(q.total * 0.5), "50% down");
+  assert.equal(mid.amount, round10(q.total * 0.3), "30% mid-term");
+  assert.equal(down.amount + mid.amount + last.amount, q.total, "the three payments sum to the total");
+  assert.equal(down.dueOn, "at enrollment", "the down payment falls at enrollment");
+  assert.equal(down.label, "50% down");
+  assert.equal(mid.label, "30% mid-term");
+  assert.equal(last.label, "20% final");
+
+  // Dates: week 7 (midterms) and week 12 (final projects) of the term.
+  assert.equal(mid.dueOn, "2027-02-22", "30% due at week 7 — the midterms checkpoint");
+  assert.equal(last.dueOn, "2027-03-29", "20% due at week 12 — the final-projects checkpoint");
+  // Both fall on a Monday, so the due dates are class days.
+  assert.ok(isWeekday(mid.dueOn, 1), "the mid-term due date is a Monday");
+  assert.ok(isWeekday(last.dueOn, 1), "the final due date is a Monday");
+
+  // A multi-term plan is billed across the whole programme, not inside
+  // its first term.
+  const full = buildQuote({ plan: "fullYear", termId: "term-1", schedule: "installments" });
+  assert.equal(full.payments[1].dueOn, "2027-06-14", "30% at week 7 of Term 2");
+  assert.equal(full.payments[2].dueOn, "2027-11-08", "20% at week 12 of Term 3");
+  assert.equal(
+    full.payments.reduce((a, p) => a + p.amount, 0),
+    full.total,
+    "the full-year installments still sum to the total",
+  );
+
+  // The wizard spells the split out so parents see it before choosing.
+  const instLabel = SCHEDULES.find((s) => s.id === "installments").label;
+  assert.ok(instLabel.includes("50%") && instLabel.includes("30%") && instLabel.includes("20%"),
+    "the 3-part option states the 50/30/20 split");
 });
 
 // §11 — Quote engine: barkada & legacy tiers (non-stackable)

@@ -955,26 +955,64 @@ const PLANS=[
   {id:"testDrive",label:"Test Drive",subtitle:"Week 1 · 3 online sessions",termsCovered:0,sessions:3,discount:0}
 ];
 const MODES=[{id:"f2f",label:"Face-to-Face (F2F)"},{id:"online",label:"Online / After-Office (+10%)"}];
-const SCHEDULES=[{id:"full",label:"Pay in full"},{id:"half",label:"Pay half — 50% now, 50% at term start"},{id:"installments",label:"Pay in 3 times"}];
-const PAYMENT_SCHEMES={full:"Pay in full",half:"Pay half — 50% now, 50% at term start",installments:"Pay in 3 times"};
-// Midpoint date between two ISO dates (calendar-based).
-const midpointDate=(startIso,endIso)=>{ const s=parseDate(startIso),e=parseDate(endIso); const days=Math.round((e-s)/86400000); return addDays(startIso,Math.floor(days/2)); };
+const SCHEDULES=[{id:"full",label:"Pay in full"},{id:"half",label:"Pay half — 50% now, 50% at term start"},{id:"installments",label:"Pay in 3 — 50% down, 30% mid-term, 20% at the end"}];
+const PAYMENT_SCHEMES={full:"Pay in full",half:"Pay half — 50% now, 50% at term start",installments:"Pay in 3 — 50% down, 30% mid-term, 20% at the end"};
+// The 3-installment plan: how much falls at each point. The final
+// installment takes whatever is left, so the three payments always sum
+// to the total exactly.
+const INSTALLMENT_SPLIT={down:50,mid:30,final:20};
+// Which week of the term each installment falls in. Week 7 is the
+// midterms checkpoint and week 12 the final-projects checkpoint — the
+// same two anchors the calendar publishes — and both land on a Monday,
+// so the due dates are class days.
+const INSTALLMENT_WEEKS={mid:7,final:12};
+// The Monday of the given 1-based week of a term.
+const weekDate=(term,week)=>term&&term.startDate?addDays(term.startDate,(week-1)*7):null;
+// The terms a plan covers: the first covered term, the last one, and the
+// list between them. A plan that starts at Term 2 and covers two terms
+// runs Term 2 → Term 3.
+function coveredSpan(term,termsCovered){
+  if(!term) return {first:null,last:null,list:[]};
+  const idx=TERMS.findIndex(t=>t.id===term.id);
+  if(idx<0) return {first:term,last:term,list:[term]};
+  const count=Math.max(1,termsCovered||1);
+  const list=TERMS.slice(idx,idx+count);
+  return {first:list[0]||term,last:list[list.length-1]||term,list};
+}
+// The term that holds the midpoint of the covered programme — the term
+// whose midterms checkpoint the 30% installment lands on. When the
+// midpoint falls in a break between terms, it is the term that follows.
+function midTermOf(span){
+  const {first,last,list}=span;
+  if(!first||!last) return null;
+  const days=Math.round((parseDate(last.endDate)-parseDate(first.startDate))/86400000);
+  const midIso=addDays(first.startDate,Math.floor(days/2));
+  return list.find(t=>t.endDate>=midIso)||last;
+}
 // Build an accurate payment schedule for a total, anchored to the term's
 // calendar dates. full = 1 payment (due at term start); half = 2 payments
-// (50% at enrollment, 50% at term start); installments = 3 equal payments
-// (at enrollment, term start, term midpoint). Amounts are rounded to ₱10 and
-// the final installment absorbs the rounding so the sum equals the total.
-function paymentSchedule(planTotal,schedule,term){
+// (50% at enrollment, 50% at term start); installments = 3 payments
+// (50% down at enrollment, 30% at the midterms checkpoint — week 7 — and
+// the remaining 20% at the final-projects checkpoint — week 12).
+// The installment dates follow the whole covered programme, so a
+// multi-term plan is not asked for its last payment in Term 1: the 30%
+// falls at week 7 of the term holding the programme's midpoint, and the
+// final 20% at week 12 of the last term it covers.
+// Amounts are rounded to ₱10 and the final installment absorbs the
+// rounding so the sum equals the total.
+function paymentSchedule(planTotal,schedule,term,termsCovered=1){
   const total=round10(planTotal);
   const tStart=term?term.startDate:null;
-  const tMid=term&&term.startDate&&term.endDate?midpointDate(term.startDate,term.endDate):null;
   if(schedule==="half"){
     const first=round10(total/2);
-    return [{label:"Enrollment (50%)",amount:first,dueOn:"at enrollment"},{label:"Term start (50%)",amount:round10(total-first),dueOn:tStart}];
+    return [{label:"50% deposit",amount:first,dueOn:"at enrollment"},{label:"50% balance",amount:round10(total-first),dueOn:tStart}];
   }
   if(schedule==="installments"){
-    const each=round10(total/3);
-    return [{label:"1st installment",amount:each,dueOn:"at enrollment"},{label:"2nd installment",amount:each,dueOn:tStart},{label:"3rd installment",amount:round10(total-2*each),dueOn:tMid}];
+    const down=round10(total*INSTALLMENT_SPLIT.down/100);
+    const mid=round10(total*INSTALLMENT_SPLIT.mid/100);
+    const rest=total-down-mid;
+    const span=coveredSpan(term,termsCovered);
+    return [{label:"50% down",amount:down,dueOn:"at enrollment"},{label:"30% mid-term",amount:mid,dueOn:weekDate(midTermOf(span),INSTALLMENT_WEEKS.mid)},{label:"20% final",amount:rest,dueOn:weekDate(span.last,INSTALLMENT_WEEKS.final)}];
   }
   return [{label:"Full payment",amount:total,dueOn:tStart}];
 }
@@ -1009,7 +1047,7 @@ function buildQuote({plan,mode="f2f",termId,schedule,moduleIds=[],legacyScope="t
     termsCovered=plan==="legacy"?(legacyScope==="fullYear"?3:1):planDef.termsCovered;
   }
   const adminFee=plan==="testDrive"?FEES.testDriveAdminFee:0;
-  const payments=paymentSchedule(planTotal,schedule,term);
+  const payments=paymentSchedule(planTotal,schedule,term,termsCovered);
   const lines=[];
   if(plan==="testDrive"){
     lines.push({label:`Test drive — ${FEES.testDriveSessions} sessions`,amount:FEES.testDriveAttended});

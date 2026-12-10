@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
+import { buildQuote as serverBuildQuote } from "../lib/quote.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HTML = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
@@ -470,6 +471,48 @@ ok("landing: CTA and countdown share the same max-width (480px cap, no cut-off)"
   const cta = [...doc.querySelectorAll("style")].map((s) => s.textContent).join("");
   return /\.hero-text \.cta-box\{[^}]*max-width:min\(480px,100%\)/.test(cta) && /\.hero-text \.cd-big\{[^}]*max-width:min\(480px,100%\)/.test(cta);
 })());
+
+// ======================= PAGE ENGINE vs SERVER ENGINE =======================
+// index.html carries its own copy of the quote engine (the browser quotes
+// live in the page; /api/enroll rebuilds the quote server-side before the
+// email goes out). If the two copies drift, a parent sees one number and
+// the registrar's email says another — so they are compared case by case.
+{
+  const cases = [
+    { plan: "single", termId: "term-1", mode: "f2f", schedule: "installments" },
+    { plan: "earlyBird", termId: "term-1", mode: "f2f", schedule: "installments" },
+    { plan: "barkada", termId: "term-1", mode: "f2f", schedule: "installments" },
+    { plan: "combo", termId: "term-1", mode: "f2f", schedule: "installments" },
+    { plan: "combo", termId: "term-2", mode: "online", schedule: "installments" },
+    { plan: "fullYear", termId: "term-1", mode: "f2f", schedule: "installments" },
+    { plan: "legacy", termId: "term-1", mode: "f2f", schedule: "installments", legacyScope: "fullYear" },
+    { plan: "modules", termId: "term-1", mode: "f2f", schedule: "installments", moduleIds: [1, 2] },
+    { plan: "single", termId: "term-1", mode: "f2f", schedule: "half" },
+    { plan: "single", termId: "term-1", mode: "online", schedule: "full" },
+  ];
+  for (const c of cases) {
+    const page = win.buildQuote(c);
+    const server = serverBuildQuote(c);
+    ok(
+      `quote engine: page and server agree — ${c.plan}/${c.schedule}`,
+      page.total === server.total &&
+        JSON.stringify(page.payments) === JSON.stringify(server.payments),
+    );
+  }
+
+  // The 3-installment plan: 50% down, 30% mid-term, 20% at the end.
+  const inst = serverBuildQuote({ plan: "single", termId: "term-1", mode: "f2f", schedule: "installments" });
+  ok(
+    "installments: 50% down / 30% mid-term / 20% final",
+    inst.payments.map((p) => p.label).join(" / ") === "50% down / 30% mid-term / 20% final",
+  );
+  ok("installments: mid-term falls on the week-7 midterms checkpoint", inst.payments[1].dueOn === "2027-02-22");
+  ok("installments: final falls on the week-12 final-projects checkpoint", inst.payments[2].dueOn === "2027-03-29");
+  ok(
+    "installments: the three payments sum to the total",
+    inst.payments.reduce((a, p) => a + p.amount, 0) === inst.total,
+  );
+}
 
 console.log(`\n${pass}/${pass + fail} landing/fees/enroll render checks passed`);
 if (errors.length) { console.log("JS errors:", errors); }

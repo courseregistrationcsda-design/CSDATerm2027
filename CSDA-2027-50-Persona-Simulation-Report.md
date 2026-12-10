@@ -16,7 +16,7 @@ The 50 personas cover six segments: **Student, Parent, Professional, Creative, A
 Each persona was priced with:
 - the persona's chosen **plan** (single / barkada / combo / earlyBird / fullYear / legacy / modules / testDrive),
 - delivery **mode** (Face-to-Face or Online/After-Office),
-- a **payment schedule** (Pay in full / Pay half / Pay in 3 times),
+- a **payment schedule** (Pay in full / Pay half / Pay in 3 — 50% down, 30% mid-term, 20% at the end),
 - **term window** status as of today (2026-12-07) — *open now / not yet open / closed*.
 
 Term-window note: **Term 1** is the only term **open for enrollment now** (window `2026-12-01 → 2027-01-10`, early-bird inside it). Term 2 (opens `2027-04-18`) and Term 3 (opens `2027-08-07`) are **not yet open**, so personas targeting them are flagged and routed accordingly.
