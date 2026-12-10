@@ -50,10 +50,40 @@ ok("hero present (.hero)", !!doc.querySelector(".hero"));
 ok("hero is FULL-BLEED (fixed, covers viewport, no clipping box)", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML) && !/\.hero\{[^}]*border-radius/.test(HTML));
 ok("hero has stacked image layers (.hero-imgs)", !!doc.querySelector(".hero .hero-imgs"));
 ok("hero image layers use cover (zoom to fill box)", /background-size:cover;background-position:center/.test(HTML));
-ok("hero images count = 7 layers (artwork plus December banner)", doc.querySelectorAll(".hero .hero-img").length === 7);
-// The hero artwork loop serves uploaded artwork and the December banner in
+const UPLOADED_ART = [
+  "10.webp",
+  "11.webp",
+  "12.webp",
+  "15.webp",
+  "1-cover-art-final.webp",
+  "3dviewport1.webp",
+  "6-background.webp",
+  "8.webp",
+  "alchemy-main-005.webp",
+  "bar-coverart.webp",
+  "cassandra-kellion-sheet.webp",
+  "cover-final.webp",
+  "cover-art-chelsea.webp",
+  "final-cover-title.webp",
+  "foundations-of-a-dream-page-5.webp",
+  "ilu26-olea-charactersheet-cyniko.webp",
+  "ilu26-olea-charactersheet-grant.webp",
+  "illustration86.webp",
+  "nicocka-v3.webp",
+  "rend-posterbordered.webp",
+  "sqntl-3.webp",
+  "sqntl-5.webp",
+  "story-pages-04.webp",
+  "story-pages-05.webp",
+  "story-pages-10.webp",
+  "tba-props.webp",
+  "martinez-characterkey.webp",
+  "poster2.webp",
+];
+ok("hero images include all 28 uploaded WebP artworks plus existing slides", doc.querySelectorAll(".hero .hero-img").length === 35);
+// The hero artwork loop includes the existing and newly uploaded art in
 // random order on every page load.
-const UPLOAD_ART = [
+const EXISTING_HERO_ART = [
   "3d-showcase-csda-jpg.webp",
   "axetransparent-3d-asset-csda-png.webp",
   "ibaga-character-sheet-2-csda-png.webp",
@@ -61,9 +91,10 @@ const UPLOAD_ART = [
   "pinnading-character-process-csda-png.webp",
   "sea-slugs-character-sheet-csda-png.webp",
 ];
-ok("hero loop includes all 6 uploaded artworks (/art/*.webp)", (() => {
+ok("hero loop retains all six existing WebP artworks", (() => {
   const layers = [...doc.querySelectorAll(".hero .hero-img")].map((i) => i.style.backgroundImage || "");
-  return UPLOAD_ART.every((name) => layers.some((l) => l.includes(`/art/${name}`)));
+  return EXISTING_HERO_ART.every((name) => layers.some((l) => l.includes(`/art/${name}`))) &&
+    UPLOADED_ART.every((name) => layers.some((l) => l.includes(`/art/optimized/${name}`)));
 })());
 ok("hero loop includes the December banner", [...doc.querySelectorAll(".hero .hero-img")].some((layer) => (layer.style.backgroundImage || "").includes("/art/december-banner.jpg")));
 ok("hero crossfade transition defined (opacity 1.4s)", /transition:opacity 1\.4s ease/.test(HTML));
@@ -405,6 +436,11 @@ ok("roadmap: enrollment-opens nudge on upcoming terms (recommendation #3)", /Enr
 
 doc.querySelector("#rm-syllabus")?.click(); await sleep(120);            // → term detail
 ok("term detail: single-column syllabus layout (.term-layout, no .term-side)", !!doc.querySelector("#app .term-layout") && !!doc.querySelector("#app .term-main") && !doc.querySelector("#app .term-side"));
+ok("term detail gallery includes all 28 uploaded WebP artworks", (() => {
+  const sources = [...doc.querySelectorAll("#app .term-gallery .home-gallery-item img")]
+    .map((image) => image.getAttribute("src"));
+  return UPLOADED_ART.every((name) => sources.includes(`/art/optimized/${name}`));
+})());
 ok("term detail: NO Tuition Summary in this window (redundant)", !/Tuition Summary/.test(doc.querySelector("#app .term-layout")?.textContent || ""));
 ok("term detail: 'Build course workflow' button removed from syllabus", !doc.querySelector("#app .term-layout .btn-wf"));
 ok("term detail: perk pill badge in header (studio lab access)", /Free Off-Peak Studio Lab Access at Upper Bonifacio Studio/.test(doc.querySelector("#app").textContent));
