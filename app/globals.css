@@ -11,7 +11,7 @@ body {
 .term-gallery {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   overflow: hidden;
   margin-top: clamp(24px, 4vw, 40px);
 }
@@ -20,17 +20,18 @@ body {
 }
 .tg-list {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 10px;
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  max-height: clamp(140px, 22vh, 200px);
+  overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: thin;
   scrollbar-color: #d9ccb9 transparent;
 }
 .tg-list::-webkit-scrollbar {
-  width: 6px;
+  height: 6px;
 }
 .tg-list::-webkit-scrollbar-thumb {
   background: #d9ccb9;
@@ -58,7 +59,7 @@ body {
   box-shadow: 0 0 0 2px #ead9b8 inset;
 }
 .tg-thumb {
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 2 / 1;
   overflow: hidden;
   background: #f5efe6;
 }
