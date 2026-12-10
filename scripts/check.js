@@ -647,6 +647,70 @@ section("§19 campaign anchors & calendar content", () => {
   }
 });
 
+// §20 — The in-app "Check email" preview mirrors the family email the
+// server actually sends (lib/templates.js → familyEmail).
+section("§20 confirmation email preview mirrors the sent email", () => {
+  const indexHtml = readFileSync(join(__dirname, "..", "index.html"), "utf8");
+  const templates = readFileSync(join(__dirname, "..", "lib", "templates.js"), "utf8");
+
+  // The preview is built from the same quote the server quotes with.
+  assert.ok(
+    /function familyEmailHtml\(r\)/.test(indexHtml),
+    "the preview has its own family-email builder",
+  );
+  assert.ok(
+    /buildQuote\(\{plan:e\.plan,mode:e\.mode,termId:e\.termId,schedule:e\.schedule/.test(indexHtml),
+    "the preview quotes with the same plan/mode/term/schedule",
+  );
+
+  // Next steps: the client list and the server list must be the same words.
+  const serverSteps = [...templates.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1].trim());
+  assert.ok(serverSteps.length >= 4, "the server email carries its next-steps list");
+  for (const step of serverSteps) {
+    assert.ok(
+      indexHtml.includes(step),
+      `the preview repeats the server's next step — "${step}"`,
+    );
+  }
+
+  // Structure: reference, what you picked, payment schedule, total, perk.
+  for (const marker of [
+    "Reference number:",
+    "What you picked",
+    "Payment schedule",
+    "Total:",
+    "Value-added perk",
+  ]) {
+    assert.ok(indexHtml.includes(marker), `the preview renders "${marker}"`);
+    assert.ok(templates.includes(marker), `the sent email renders "${marker}"`);
+  }
+
+  // Bank details stay in the email only — never in the app preview.
+  const previewFn = indexHtml.slice(
+    indexHtml.indexOf("function familyEmailHtml(r)"),
+    indexHtml.indexOf("function enrollmentSubject(r)"),
+  );
+  assert.ok(
+    !/PAYMENT\.accountNumber/.test(previewFn) && !/Security Bank/.test(previewFn),
+    "the preview never exposes the bank account number",
+  );
+  assert.ok(
+    /CSDA never shows them on the app/.test(previewFn),
+    "the preview says where the bank details are",
+  );
+
+  // The reply action must target the school inbox, not the recipient.
+  assert.ok(
+    /function replyHref\(r\)/.test(indexHtml) &&
+      /mailto:"\+SCHOOL\.enrollmentInbox/.test(indexHtml),
+    "the reply link addresses the school enrollment inbox",
+  );
+  assert.ok(
+    !/mailto:"\+recip/.test(indexHtml),
+    "no mailto still addresses the recipient directly",
+  );
+});
+
 console.log(`\n${passed} sections passed, ${failed} failed`);
 if (failed > 0) {
   process.exit(1);

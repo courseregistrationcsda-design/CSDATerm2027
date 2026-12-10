@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { JSDOM } from "jsdom";
+import { JSDOM, VirtualConsole } from "jsdom";
 import { buildQuote as serverBuildQuote } from "../lib/quote.js";
 import { formatDateLong as serverFormatDate, termMilestones as serverMilestones } from "../lib/phase.js";
 import { terms as serverTerms } from "../data/program.js";
@@ -9,10 +9,13 @@ import { terms as serverTerms } from "../data/program.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HTML = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
 const errors = [];
+const vc = new VirtualConsole();
+vc.on("jsdomError", (e) => { errors.push("jsdomError: " + e.message + " | " + (e.detail && e.detail.stack ? e.detail.stack.split("\n").slice(0, 4).join(" ⏎ ") : "")); });
 const dom = new JSDOM(HTML, {
   runScripts: "dangerously",
   pretendToBeVisual: true,
   url: "http://localhost/",
+  virtualConsole: vc,
   beforeParse(win) {
     win.scrollTo = () => {};
     win.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true, reference: "X", emails: {} }) });
@@ -443,10 +446,17 @@ ok("enroll: realtime tuition summary recomputes from enroll state", /function re
 ok("r8: enrollment 'Done' button returns to the landing page (screen=home)", /done-btn"\)\.onclick=\(\)=>\{[^}]*screen="home"/.test(HTML) && /done-btn"\)\.onclick[\s\S]{0,120}?render\(\)/.test(HTML));
 ok("r8: enrollment inbox is the registrar's gmail", /enrollmentInbox:"horizonenrollments\.csda@gmail\.com"/.test(HTML));
 
-// ===== Check email button opens CSDA's confirmation response to the recipient =====
-ok("r10: 'Check email' button opens a mailto to the recipient (parent email)", /check-email-btn"\)\.onclick=\(\)=>\{[^}]*mailto:[^}]*recip/.test(HTML));
-ok("r10: Check email body is built by confirmationEmailBody(r)", /function confirmationEmailBody\(r\)/.test(HTML) && /check-email-btn"\)\.onclick[\s\S]{0,200}?confirmationEmailBody\(r\)/.test(HTML));
-ok("r10: confirmation email includes reference + next steps", /Reference number: "\+r\.reference/.test(HTML) && /NEXT STEPS/.test(HTML) && /A registrar will call you/.test(HTML));
+// ===== Check email shows the confirmation the recipient received ==========
+// It opens the email CSDA sent the parent — From CSDA, To the parent's
+// address — not a mailto that asks the parent to write to themselves.
+ok("r10: 'Check email' opens the received-email preview, not a mailto", /check-email-btn"\)\.onclick=\(\)=>\{\s*openCheckEmailPop\(r\)/.test(HTML) && !/check-email-btn"\)\.onclick[\s\S]{0,200}?mailto:/.test(HTML));
+ok("r10: the preview is built by familyEmailHtml(r)", /function familyEmailHtml\(r\)/.test(HTML) && /openCheckEmailPop[\s\S]{0,900}?familyEmailHtml\(r\)/.test(HTML));
+ok("r10: the preview is addressed from CSDA to the recipient", /mail-row[\s\S]{0,400}?From[\s\S]{0,200}?To/.test(HTML) && /SCHOOL\.enrollmentInbox/.test(HTML));
+ok("r10: the preview carries the subject line the server sends", /function enrollmentSubject\(r\)/.test(HTML) && /New enrollment — /.test(HTML) && /Pool request — /.test(HTML));
+ok("r10: confirmation email includes reference + next steps", /Reference number: <strong style="font-size:16px">\$\{esc\(r\.reference\)\}/.test(HTML) && /PAYMENT\.order\.map/.test(HTML) && /PAYMENT\.notice/.test(HTML));
+ok("r10: the preview keeps bank details out of the app", /CSDA never shows them on the app/.test(HTML) && !/familyEmailHtml[\s\S]{0,4000}?PAYMENT\.accountNumber/.test(HTML));
+ok("r10: 'Reply to CSDA' replies to the school inbox, not the parent",
+  /function replyHref\(r\)/.test(HTML) && /mailto:"\+SCHOOL\.enrollmentInbox/.test(HTML));
 ok("dev: Nino Jose B. Seriosa credited as developer & concept (source + footer)", /Developer & concept: Nino Jose B\. Seriosa/.test(HTML) && /Developed & conceptualized by Nino Jose B\. Seriosa/.test(HTML));
 
 // ======================= ROADMAP WINDOW — pool/FAQ no longer below the roadmap =======================
@@ -536,6 +546,91 @@ ok("landing: CTA and countdown share the same max-width (480px cap, no cut-off)"
     "installments: the three payments sum to the total",
     inst.payments.reduce((a, p) => a + p.amount, 0) === inst.total,
   );
+}
+
+// ======================= CONFIRMATION: CHECK EMAIL + DONE =======================
+// Drive it for real: enroll on the 3-installment plan, open the email the
+// recipient got, then press Done and make sure we are back on the landing
+// page.
+{
+  doc.querySelector("#home-btn")?.click(); await sleep(100);
+  const nav3 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
+  nav3?.click(); await sleep(140);
+  // Pick Term 1 (the term that is open for enrollment) before opening its
+  // syllabus — earlier checks left the roadmap on Term 2.
+  doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(140);
+  doc.querySelector("#rm-syllabus")?.click(); await sleep(160);
+  Array.from(doc.querySelectorAll("#app .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
+  await sleep(160);
+
+  setVal("e-student", "Preview Student");
+  setVal("e-parent", "Preview Parent");
+  setVal("e-email", "preview@example.com");
+
+  const cont = () => Array.from(doc.querySelectorAll(".foot button")).find((b) => b.textContent === "Continue");
+  cont()?.click(); await sleep(100);   // step 0 -> 1 (plan)
+  cont()?.click(); await sleep(140);   // step 1 -> 2 (payment)
+
+  // Pick the 3-installment plan so the preview shows the 50/30/20 split.
+  const schedSel = doc.getElementById("e-sched2") || doc.getElementById("e-sched");
+  ok("confirmation: the payment schedule can be set to the 3-installment plan",
+    !!schedSel && Array.from(schedSel.options).some((o) => /Pay in 3/.test(o.textContent || "")));
+  if (schedSel) {
+    schedSel.value = "installments";
+    schedSel.dispatchEvent(new win.Event("change", { bubbles: true }));
+    await sleep(120);
+  }
+  const rows = Array.from(doc.querySelectorAll("#app .es-pay")).map((n) => (n.textContent || "").replace(/\s+/g, " ").trim());
+  ok("confirmation: the enrollment screen shows the 50/30/20 split with long dates",
+    rows.some((r) => /50% down/.test(r)) &&
+      rows.some((r) => /30% mid-term/.test(r) && /February 22, 2027/.test(r)) &&
+      rows.some((r) => /20% final/.test(r) && /March 29, 2027/.test(r)));
+
+  cont()?.click(); await sleep(140);   // step 2 -> 3 (review)
+  const ack = doc.querySelector("#e-policy");
+  if (ack) { ack.checked = true; ack.dispatchEvent(new win.Event("change", { bubbles: true })); }
+  await sleep(60);
+  Array.from(doc.querySelectorAll(".foot button")).find((b) => /Submit enrollment/.test(b.textContent || ""))?.click();
+  await sleep(300);
+
+  const conf = doc.querySelector("#app .conf");
+  ok("confirmation: the seat is confirmed with a reference number", !!conf && !!conf.querySelector(".ref"));
+  ok("confirmation: 'Done' and 'Check email' are both offered",
+    !!doc.getElementById("done-btn") && !!doc.getElementById("check-email-btn"));
+
+  // --- Check email opens the message the recipient received ---
+  doc.getElementById("check-email-btn")?.click(); await sleep(160);
+  const mail = doc.querySelector(".mail-card");
+  ok("confirmation: 'Check email' opens the received-email preview", !!mail);
+  if (mail) {
+    const hdr = (mail.querySelector(".mail-hdr")?.textContent || "").replace(/\s+/g, " ");
+    const body = (mail.querySelector(".mail-body")?.textContent || "").replace(/\s+/g, " ");
+    ok("confirmation: the preview is from CSDA to the recipient's address",
+      /From/.test(hdr) && /Cordillera School of Digital Arts/.test(hdr) &&
+        /To/.test(hdr) && /preview@example\.com/.test(hdr) && /Subject/.test(hdr));
+    ok("confirmation: the preview carries the recipient's reference number",
+      body.includes((conf.querySelector(".ref")?.textContent || "").trim()));
+    ok("confirmation: the preview shows the 50/30/20 payment schedule with long dates",
+      /50% down/.test(body) && /30% mid-term/.test(body) && /February 22, 2027/.test(body) &&
+        /20% final/.test(body) && /March 29, 2027/.test(body));
+    ok("confirmation: the preview shows no raw ISO date", !/\b20\d\d-\d\d-\d\d\b/.test(body));
+    ok("confirmation: the preview does not leak bank details into the app",
+      !/0000007820893/.test(body) && !/Security Bank/.test(body));
+    const reply = doc.getElementById("mail-reply");
+    ok("confirmation: 'Reply to CSDA' points at the school enrollment inbox",
+      !!reply && (reply.getAttribute("href") || "").startsWith("mailto:horizonenrollments.csda@gmail.com"));
+    ok("confirmation: the reply link does not address the parent",
+      !!reply && !(reply.getAttribute("href") || "").includes("preview@example.com"));
+    ok("confirmation: the reply link carries the reference number",
+      !!reply && decodeURIComponent(reply.getAttribute("href") || "").includes((conf.querySelector(".ref")?.textContent || "").trim()));
+    doc.getElementById("mail-close")?.click(); await sleep(80);
+  }
+  ok("confirmation: closing the preview removes it", !doc.querySelector(".mail-card"));
+
+  // --- Done goes back to the landing page ---
+  doc.getElementById("done-btn")?.click(); await sleep(160);
+  ok("confirmation: 'Done' returns to the landing page",
+    !doc.querySelector("#app .conf") && !!doc.querySelector(".hero-text") && !doc.querySelector("#app .steps"));
 }
 
 console.log(`\n${pass}/${pass + fail} landing/fees/enroll render checks passed`);
