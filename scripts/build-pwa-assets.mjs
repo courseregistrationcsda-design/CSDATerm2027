@@ -1,7 +1,7 @@
 /**
  * scripts/build-pwa-assets.mjs — generate the PWA icon set + share it.
  *
- * Source of truth: art/term-logo-2027.png (the CSDA "2027 TERM" logo).
+ * Source of truth: art/termlogo2027.png (the CSDA "2027 TERM" logo).
  *
  * Produces, for BOTH deployment targets:
  *   - icons/icon-192.png          192×192  "any"      (root, static SPA)
@@ -28,7 +28,7 @@ import sharp from "sharp";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
-const SRC = path.join(ROOT, "art", "term-logo-2027.png");
+const SRC = path.join(ROOT, "art", "termlogo2027.png");
 
 /** Brand charcoal — matches --charcoal / --brand in index.html. */
 const BRAND = "#231F20";

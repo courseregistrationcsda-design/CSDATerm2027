@@ -298,8 +298,8 @@ window.addEventListener("appinstalled",function(){
   .hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,rgba(20,18,16,.30) 0%,rgba(20,18,16,.12) 65%,transparent 100%),linear-gradient(180deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,.22) 50%,rgba(0,0,0,.40) 100%)}
   /* Hero foreground is one centered stack measured by the logo. */
   .hero-text{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;width:fit-content;max-width:92vw;margin:0 auto;padding:clamp(6px,1.5vw,18px) clamp(2px,1vw,12px) 0;color:#FFFDF9;hyphens:none}
-  .hero-text .hero-logo{display:block;width:100%;max-width:340px;height:auto;margin:0 auto .75rem;padding:0;border-radius:0;background:transparent;filter:drop-shadow(0 0 1px rgba(250,247,242,.55)) drop-shadow(0 2px 12px rgba(0,0,0,.45))}
-  .hero-text .hero-logo-fallback{display:flex;align-items:center;justify-content:center;aspect-ratio:1471/459;width:100%;max-width:340px;margin:0 auto .75rem;padding:0 4px;color:#FFFDF9;font-size:clamp(1.35rem,5vw,2rem);font-weight:900;letter-spacing:.04em;line-height:1.05;text-align:center;text-wrap:balance;text-shadow:0 2px 12px rgba(0,0,0,.55)}
+  .hero-text .hero-logo{display:block;width:100%;max-width:360px;height:auto;margin:0 auto .75rem;padding:0;border-radius:0;background:transparent;filter:drop-shadow(0 2px 12px rgba(0,0,0,.45))}
+  .hero-text .hero-logo-fallback{display:flex;align-items:center;justify-content:center;aspect-ratio:1471/459;width:100%;max-width:360px;margin:0 auto .75rem;padding:0 4px;color:#FFFDF9;font-size:clamp(1.35rem,5vw,2rem);font-weight:900;letter-spacing:.04em;line-height:1.05;text-align:center;text-wrap:balance;text-shadow:0 2px 12px rgba(0,0,0,.55)}
   .hero-text h1{margin:0;color:#FFFDF9;font-size:clamp(1.25rem,3vw,2rem);font-weight:800;letter-spacing:-.02em;text-shadow:0 2px 12px rgba(0,0,0,.45)}
   @media(min-width:640px){.hero-text .hero-logo,.hero-text .hero-logo-fallback{max-width:420px}}
   .hero-text p{width:100%;max-width:100%;margin:clamp(8px,1.2vw,14px) 0 0;font-size:clamp(13px,2.4vw,19px);line-height:1.55;overflow-wrap:break-word;text-align:center;text-wrap:balance;text-shadow:0 1px 8px rgba(0,0,0,.6)}
@@ -1596,7 +1596,7 @@ function renderHome(app){
   // Hero text — allowed to cover almost half the screen (breaks the old
   // "right third" rule), on the hero background
   const ht=el("div"); ht.className="hero-text";
-  ht.innerHTML=`<img class="hero-logo mx-auto block bg-transparent mb-3" src="/art/term%20logo%202027.png" alt="Cordillera School of Digital Arts 2027 Term Classes" width="1471" height="459" decoding="async" fetchpriority="high">
+  ht.innerHTML=`<img class="hero-logo mx-auto block bg-transparent mb-3" src="/art/termlogo2027.png" alt="Cordillera School of Digital Arts 2027 Term Classes" width="1471" height="459" decoding="async" fetchpriority="high">
     <h1>CSDA 2027 Term Class</h1>
     <p>Three 14-week terms of creative digital arts — ${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio. One seat at a time.</p>`;
   const heroLogo=ht.querySelector(".hero-logo");

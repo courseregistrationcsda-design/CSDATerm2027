@@ -5,7 +5,7 @@ import sharp from "sharp";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LOGOS = [
-  path.join(ROOT, "public/art/term logo 2027.png"),
+  path.join(ROOT, "public/art/termlogo2027.png"),
   path.join(ROOT, "public/art/term bw logo 2027.png"),
 ];
 const MAX_BYTES = 35_000;

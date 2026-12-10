@@ -69,13 +69,13 @@ export function HomeScreen({
             <div
               role="img"
               aria-label="CSDA 2027 Term Classes"
-              className="mx-auto mb-3 flex aspect-[1471/459] w-full max-w-[340px] items-center justify-center px-1 text-center text-[clamp(1.35rem,5vw,2rem)] font-black uppercase leading-tight tracking-wide text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:max-w-[420px]"
+              className="mx-auto mb-3 flex aspect-[1471/459] w-full max-w-[360px] items-center justify-center px-1 text-center text-[clamp(1.35rem,5vw,2rem)] font-black uppercase leading-tight tracking-wide text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:max-w-[420px]"
             >
               CSDA 2027 TERM CLASSES
             </div>
           ) : (
             <Image
-              src="/art/term%20logo%202027.png"
+              src="/art/termlogo2027.png"
               alt="Cordillera School of Digital Arts 2027 Term Classes"
               width={1471}
               height={459}
@@ -84,7 +84,7 @@ export function HomeScreen({
               loading="eager"
               unoptimized
               onError={() => setLogoLoadFailed(true)}
-              className="mx-auto block bg-transparent mb-3 w-full max-w-[340px] h-auto drop-shadow-[0_0_1px_rgba(250,247,242,0.55)] drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:max-w-[420px]"
+              className="mx-auto block bg-transparent mb-3 w-full max-w-[360px] h-auto drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:max-w-[420px]"
             />
           )}
           <h1 className="text-center text-2xl font-bold text-white md:text-3xl">

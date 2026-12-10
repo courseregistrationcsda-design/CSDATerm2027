@@ -100,14 +100,14 @@ if (manifest) {
 // 2. The generated icon set
 // ============================================================
 section("icons");
-ok("the CSDA 2027 term logo source is committed", exists("art/term-logo-2027.png"));
-if (exists("art/term-logo-2027.png")) {
-  const logo = await sharp(path.join(ROOT, "art/term-logo-2027.png")).metadata();
+ok("the CSDA 2027 term logo source exists", exists("art/termlogo2027.png"));
+if (exists("art/termlogo2027.png")) {
+  const logo = await sharp(path.join(ROOT, "art/termlogo2027.png")).metadata();
   ok(
     "the term logo source is the transparent 1471×459 PNG",
     logo.width === 1471 && logo.height === 459 && logo.format === "png" && logo.hasAlpha,
   );
-  const publicLogoPath = "public/art/term logo 2027.png";
+  const publicLogoPath = "public/art/termlogo2027.png";
   const publicLogo = exists(publicLogoPath)
     ? await sharp(path.join(ROOT, publicLogoPath)).metadata()
     : null;
@@ -259,8 +259,8 @@ ok(
 );
 ok(
   "the landing logo is pre-cached and served network-first",
-  /const VERSION = "csda-v2"/.test(SW) &&
-    /const LOGO_PATH = "\/art\/term%20logo%202027\.png"/.test(SW) &&
+  /const VERSION = "csda-v3"/.test(SW) &&
+    /const LOGO_PATH = "\/art\/termlogo2027\.png"/.test(SW) &&
     /SHELL_ASSETS[\s\S]*?LOGO_PATH/.test(SW) &&
     /url\.pathname === LOGO_PATH[\s\S]*?handleLogo\(request\)/.test(SW) &&
     /async function handleLogo\(request\)[\s\S]*?fetch\(request,\s*\{\s*cache:\s*"no-cache"\s*\}\)/.test(SW) &&
@@ -416,12 +416,12 @@ section("Next.js app");
 const HOME = read("components/screens/home.tsx");
 ok(
   "the Next.js landing uses the static full-color logo",
-  /src="\/art\/term%20logo%202027\.png"/.test(HOME) &&
+  /src="\/art\/termlogo2027\.png"/.test(HOME) &&
     /alt="Cordillera School of Digital Arts 2027 Term Classes"/.test(HOME) &&
     !/logoForBackground|updateLogoContrast|MutationObserver/.test(HOME) &&
     /decoding="async"/.test(HOME) &&
     /fetchPriority="high"/.test(HOME) &&
-    /max-w-\[340px\].*sm:max-w-\[420px\]/.test(HOME) &&
+    /max-w-\[360px\].*sm:max-w-\[420px\]/.test(HOME) &&
     /CSDA 2027 Term Class/.test(HOME) &&
     !/\{school\.edition\}/.test(HOME),
 );
@@ -429,7 +429,7 @@ ok(
   "the Next.js landing shows a width-matched text fallback if the logo fails",
   /onError=\{\(\) => setLogoLoadFailed\(true\)\}/.test(HOME) &&
     /CSDA 2027 TERM CLASSES/.test(HOME) &&
-    /max-w-\[340px\].*sm:max-w-\[420px\]/.test(HOME),
+    /max-w-\[360px\].*sm:max-w-\[420px\]/.test(HOME),
 );
 ok(
   "the Next.js early-bird announcement displays its deadline",

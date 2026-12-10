@@ -17,10 +17,10 @@
      - Cross-origin requests are never intercepted.
    ============================================================ */
 
-const VERSION = "csda-v2";
+const VERSION = "csda-v3";
 const SHELL_CACHE = `csda-shell-${VERSION}`;
 const RUNTIME_CACHE = `csda-runtime-${VERSION}`;
-const LOGO_PATH = "/art/term%20logo%202027.png";
+const LOGO_PATH = "/art/termlogo2027.png";
 
 /* The shell: the app document + the install assets. */
 const SHELL_ASSETS = [
