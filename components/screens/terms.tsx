@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { terms, schedule, campaignAnchors } from "@/data/program";
 import { useNow } from "@/components/use-now";
-import { phaseForTerm, phaseSummary, countdownParts, weekStartDate } from "@/lib/phase";
+import { phaseForTerm, phaseSummary, countdownParts, weekStartDate, formatDateLong } from "@/lib/phase";
 
 /**
  * Terms — the three terms in poster order, each its own colour. Tapping a
@@ -91,7 +91,7 @@ function TermPoster({
       </div>
       <h2 className="mt-2 text-lg font-bold text-zinc-900">{term.name}</h2>
       <p className="mt-1 text-sm text-zinc-500">
-        {term.startDate} – {term.endDate}
+        {formatDateLong(term.startDate)} – {formatDateLong(term.endDate)}
       </p>
       <p className="mt-3 text-xs text-zinc-500">
         {term.weeks} weeks · {term.sessions} sessions
@@ -161,7 +161,7 @@ function TermDetail({
         </p>
         <h1 className="mt-1 text-2xl font-bold md:text-3xl">{term.name}</h1>
         <p className="mt-2 text-sm text-white/80">
-          {term.startDate} – {term.endDate} · {term.weeks} weeks · {term.sessions} sessions
+          {formatDateLong(term.startDate)} – {formatDateLong(term.endDate)} · {term.weeks} weeks · {term.sessions} sessions
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-xs">
           <span className="rounded-full bg-white/20 px-3 py-1 font-medium">
@@ -265,15 +265,15 @@ function TermDetail({
           <div className="rounded-xl border border-zinc-200 bg-white p-4">
             <p className="text-sm font-semibold text-zinc-900">Week 7 — Midterms</p>
             <p className="mt-1 text-xs text-zinc-600">
-              Around {week7}. A checkpoint where students show their
-              progress mid-term.
+              Around {formatDateLong(week7)}. A checkpoint where students
+              show their progress mid-term.
             </p>
           </div>
           <div className="rounded-xl border border-zinc-200 bg-white p-4">
             <p className="text-sm font-semibold text-zinc-900">Week 12 — Final Projects</p>
             <p className="mt-1 text-xs text-zinc-600">
-              Around {week12}. The culmination of the term — final projects and
-              portfolio pieces are due.
+              Around {formatDateLong(week12)}. The culmination of the term — final
+              projects and portfolio pieces are due.
             </p>
           </div>
         </div>

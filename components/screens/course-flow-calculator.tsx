@@ -14,6 +14,7 @@ import { useNow } from "@/components/use-now";
 import {
   earlyBirdUntilOf,
   isEarlyBirdActive,
+  formatDateLong,
 } from "@/lib/phase";
 
 /**
@@ -174,7 +175,7 @@ export function CourseFlowCalculator({
           >
             {terms.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name} · {t.startDate} – {t.endDate}
+                {t.name} · {formatDateLong(t.startDate)} – {formatDateLong(t.endDate)}
               </option>
             ))}
           </select>
@@ -333,7 +334,9 @@ export function CourseFlowCalculator({
                       <span>
                         {p.label}
                         {p.dueOn ? (
-                          <span className="text-ink-400"> · due {p.dueOn}</span>
+                          <span className="text-ink-400">
+                            · due {p.dueOn === "at enrollment" ? p.dueOn : formatDateLong(p.dueOn)}
+                          </span>
                         ) : null}
                       </span>
                       <span className="tabular-nums text-ink-900">

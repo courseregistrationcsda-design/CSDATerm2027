@@ -3,6 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import { buildQuote as serverBuildQuote } from "../lib/quote.js";
+import { formatDateLong as serverFormatDate, termMilestones as serverMilestones } from "../lib/phase.js";
+import { terms as serverTerms } from "../data/program.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HTML = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
@@ -341,6 +343,21 @@ ok("term detail: curriculum module dates + days (no 'Final' word)", (() => {
   return !/Final:/.test(t) && /Curriculum/.test(t) && /Mon · Wed · Fri/.test(t);
 })());
 ok("term detail: timeline — 2 milestone markers", doc.querySelectorAll("#app .tl-dot").length === 2 && /Week 7 · Midterms/.test(doc.querySelector("#app").textContent) && /Week 12 · Final Projects/.test(doc.querySelector("#app").textContent));
+// The milestone markers carry the campaign anchors — the same dates the
+// payment plan bills against — written the way a parent reads them.
+{
+  const term = serverTerms[0];
+  const ms = serverMilestones(term);
+  const t = doc.querySelector("#app").textContent || "";
+  ok("term detail: week-7 milestone shows the campaign anchor date",
+    t.includes(serverFormatDate(ms.mid)) && t.includes("Week 7 · Midterms"));
+  ok("term detail: week-12 milestone shows the campaign anchor date",
+    t.includes(serverFormatDate(ms.final)) && t.includes("Week 12 · Final Projects"));
+  ok("term detail: term range reads in long format",
+    t.includes(`${serverFormatDate(term.startDate)} – ${serverFormatDate(term.endDate)}`));
+  ok("term detail: no raw ISO date is shown to the user",
+    !/\b20\d\d-\d\d-\d\d\b/.test(t));
+}
 ok("term detail: no separate milestones section (milestones-row removed)", !doc.querySelector(".milestones-row"));
 ok("term detail: NO 'Where to read policies' pointer", !/Where to read policies/.test(doc.querySelector("#app").textContent));
 ok("term detail: back button jumps to masterclass roadmap ('← Back to masterclass roadmap')", /← Back to masterclass roadmap/.test(doc.querySelector(".back-btn")?.textContent || ""));
@@ -390,6 +407,13 @@ ok("enroll payment step reached (payment schedule shown)", /Payment schedule|Pro
 ok("enroll payment: no bank name in app", !/Security Bank/.test(doc.querySelector("#app").textContent));
 ok("enroll payment: no account number in app", !/0000007820893/.test(doc.querySelector("#app").textContent));
 ok("enroll payment: value-added perk shown", /free facility use|Value-added/.test(doc.querySelector("#app").textContent));
+// Due dates are shown the way a parent reads them, never as raw ISO.
+ok("enroll payment: due dates are in long format", (() => {
+  const rows = Array.from(doc.querySelectorAll("#app .es-pay")).map((n) => n.textContent || "");
+  const withDates = rows.filter((r) => /due|·/.test(r));
+  if (!withDates.length) return false;
+  return withDates.every((r) => !/\b20\d\d-\d\d-\d\d\b/.test(r));
+})());
 
 // ---- step 2 -> 3 (review) : policies + reading emphasis before submit ----
 conts()?.click(); await sleep(90);

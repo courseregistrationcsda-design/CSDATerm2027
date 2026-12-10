@@ -967,8 +967,6 @@ const INSTALLMENT_SPLIT={down:50,mid:30,final:20};
 // so the due dates are class days. The dates are the campaign anchor the
 // term screen already publishes (the Monday of that week).
 const INSTALLMENT_WEEKS={mid:7,final:12};
-// The Monday of the given 1-based week of a term.
-const weekDate=(term,week)=>term&&term.startDate?addDays(term.startDate,(week-1)*7):null;
 // The terms a plan covers: the first covered term, the last one, and the
 // list between them. A plan that starts at Term 2 and covers two terms
 // runs Term 2 → Term 3.
@@ -1083,33 +1081,35 @@ function enrollmentOpenOf(term){ return term.enrollmentFrom||(term.startDate?add
 function earlyBirdUntilOf(term){ const open=enrollmentOpenOf(term); return open?addDays(open,10):null; }
 
 /* ============================================================
-   HOLIDAY-ADJUSTED SESSION CALENDAR
-   Class days are Monday / Wednesday / Friday. National holidays that fall
-   on a class day are skipped (no class), so every session — and therefore
-   every module's final date and milestone — is shifted forward. Adjust
-   HOLIDAYS here when the official 2027 list changes.
+   SESSION CALENDAR
+   Class days are Monday / Wednesday / Friday for 14 weeks — 42 sessions,
+   the number every term is sold and priced on. The published term windows
+   (Jan 11 – Apr 17, May 3 – Aug 6, Aug 23 – Nov 27) are sized for exactly
+   that walk, and the 2-week breaks between them follow on directly, so the
+   last session of every term lands inside its own window.
+
+   This walk used to skip national holidays. Two of those fall on a class
+   day in Term 1 and two more in Term 3, which pushed those terms' last
+   class past their own end date — Term 1 ran on to April 21 while the
+   term was published as ending April 17 — and shrank the 2-week break
+   after it to 11 days. The published calendar wins.
+
+   Dates are built from local calendar parts, never a UTC conversion, so
+   every date reads the same in every timezone.
    ============================================================ */
-// Philippine national holidays on class days during the 2027 term windows.
-// (Easter 2027 = March 28, so Maundy Thursday = Mar 25, Good Friday = Mar 26.)
-const HOLIDAYS = new Set([
-  "2027-01-01", // New Year's Day
-  "2027-03-26", // Good Friday
-  "2027-04-09", // Araw ng Kagitingan
-  "2027-08-30", // National Heroes Day (last Monday of August)
-  "2027-11-01", // All Saints' Day
-  "2027-11-30", // Bonifacio Day
-  "2027-12-25", // Christmas Day
-]);
 function isClassDay(d){ const g=d.getDay(); return g===1||g===3||g===5; } // Mon/Wed/Fri
-function isHoliday(d){ return HOLIDAYS.has(d.toISOString().slice(0,10)); }
-/** Walk MWF days from `startIso`, skipping holidays, returning N session Dates. */
+/** Walk MWF days from `startIso`, returning N session Dates. */
 function sessionDates(startIso, n){
   const out=[]; let d=parseDate(startIso);
-  while(out.length<n){ if(isClassDay(d)&&!isHoliday(d)) out.push(new Date(d)); d.setDate(d.getDate()+1); }
+  while(out.length<n){ if(isClassDay(d)) out.push(new Date(d)); d.setDate(d.getDate()+1); }
   return out;
 }
-/** The 42 holiday-adjusted session dates for a term, as ISO strings. */
+/** The 42 session dates for a term, as ISO strings. */
 function termSessionIso(term){ return sessionDates(term.startDate, term.sessions).map(toIso); }
+/** The Monday that starts the given 1-based week of a term — the campaign anchor
+    date ("Week 7 — Midterms", "Week 12 — Final Projects") and the date the
+    installment plan bills against. */
+function weekDate(term,week){ return term&&term.startDate ? addDays(term.startDate,(week-1)*7) : null; }
 /** Build per-module schedules: { name, sessions, finalIso, firstIso, days }. */
 function moduleSchedule(term){
   const sd=termSessionIso(term);
@@ -1781,12 +1781,17 @@ function renderTermCurriculum(app,t){
   sec.appendChild(flow); app.appendChild(sec);
 }
 
-/* Bottom milestone timeline: thin line, two markers. */
+/* Bottom milestone timeline: thin line, two markers.
+   The two checkpoints are the campaign anchors — the Monday that starts
+   week 7 and the Monday that starts week 12. They are the same dates the
+   payment plan bills against, so a parent reading the term screen and a
+   parent reading their payment schedule see one date, not two.
+   The marker sits where that date actually falls on the term's span. */
 function renderTermTimeline(app,t){
-  const sdIso=termSessionIso(t);
-  const midIso=sdIso[20], finIso=sdIso[35];
-  const total=t.sessions;
-  const midPct=(21/total*100), finPct=(36/total*100).toFixed(2);
+  const midIso=weekDate(t,7), finIso=weekDate(t,12);
+  const span=Math.round((parseDate(t.endDate)-parseDate(t.startDate))/86400000);
+  const pct=iso=>((parseDate(iso)-parseDate(t.startDate))/86400000/span*100).toFixed(2);
+  const midPct=pct(midIso), finPct=pct(finIso);
   const sec=el("section"); sec.className="tld-sec";
   sec.innerHTML=`<h2 class="tld-h2">Milestone</h2>
     <div class="tl-track">
@@ -2432,7 +2437,7 @@ function renderEnrollSummary(box,term,phase,quote){
   if(quote.savings>0) h+=`<div class="es-save">You save ${php(quote.savings)}</div>`;
   if(quote.payments&&quote.payments.length){
     h+=`<h4 class="es-sub">Payment schedule</h4><div class="es-pays">`;
-    quote.payments.forEach(p=>{ h+=`<div class="es-pay"><span>${esc(p.label)}${p.dueOn&&p.dueOn!=="at enrollment"?" · "+esc(p.dueOn):""}</span><b>${php(p.amount)}</b></div>`; });
+    quote.payments.forEach(p=>{ h+=`<div class="es-pay"><span>${esc(p.label)}${p.dueOn&&p.dueOn!=="at enrollment"?" · "+esc(fmtDate(p.dueOn)):""}</span><b>${php(p.amount)}</b></div>`; });
     h+=`</div>`;
   }
   if(poolMode) h+=`<p class="es-pool">Pool request — no payment due yet. The schedule above is your prospective plan.</p>`;
@@ -2545,7 +2550,7 @@ function renderEnrollPayment(box,term,phase){
     const title=poolMode?"Prospective payment schedule":"Payment schedule";
     d.innerHTML=`<p style="font-weight:700;font-size:14px;margin:0">${title}</p><div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">`;
     q.payments.forEach(p=>{ const r=el("div"); r.style.cssText="display:flex;justify-content:space-between;background:var(--paper);border-radius:10px;padding:10px 12px;font-size:13px";
-      r.innerHTML=`<span class="muted">${p.label}${p.dueOn?` · due ${p.dueOn}`:""}</span><b>${php(p.amount)}</b>`; d.appendChild(r); });
+      r.innerHTML=`<span class="muted">${p.label}${p.dueOn?` · due ${p.dueOn==="at enrollment"?p.dueOn:fmtDate(p.dueOn)}`:""}</span><b>${php(p.amount)}</b>`; d.appendChild(r); });
     d.innerHTML+=`</div>`;
     box.appendChild(d);
   }
@@ -2640,7 +2645,7 @@ function confirmationEmailBody(r){
   const e=enroll;
   let q=null; try{ q=buildQuote({plan:e.plan,mode:e.mode,termId:e.termId,schedule:e.schedule,moduleIds:e.moduleIds,legacyScope:e.legacyScope}); }catch(_){}
   const term=TERMS.find(t=>t.id===e.termId);
-  const payLines=(q?q.payments:[]).map(p=>"- "+p.label+": "+php(p.amount)+(p.dueOn&&p.dueOn!=="at enrollment"?" (due "+p.dueOn+")":""));
+  const payLines=(q?q.payments:[]).map(p=>"- "+p.label+": "+php(p.amount)+(p.dueOn&&p.dueOn!=="at enrollment"?" (due "+fmtDate(p.dueOn)+")":""));
   return [
     "Thank you, "+e.parentName+"!",
     "",

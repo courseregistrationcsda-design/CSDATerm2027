@@ -58,6 +58,24 @@ export const schedule = {
   format: "Face-to-Face (F2F) + Online",
 };
 
+/**
+ * The 2027 non-class days. Classes run Mon/Wed/Fri; these are the days
+ * the studio is closed, so the session calendar skips them.
+ *
+ * The standalone build (index.html) carries its own copy of this list
+ * because it is a self-contained file — scripts/check.js asserts the two
+ * agree, so they cannot drift apart.
+ */
+export const holidays = [
+  "2027-01-01", // New Year's Day
+  "2027-03-26", // Good Friday
+  "2027-04-09", // Araw ng Kagitingan
+  "2027-08-30", // National Heroes Day (last Monday of August)
+  "2027-11-01", // All Saints' Day
+  "2027-11-30", // Bonifacio Day
+  "2027-12-25", // Christmas Day
+];
+
 /** Campaign anchors — things to look forward to, shown on the Terms tab. */
 export const campaignAnchors = [
   {

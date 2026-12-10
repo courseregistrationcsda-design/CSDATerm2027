@@ -16,6 +16,7 @@ import {
   activeEarlyBirdTerm,
   countdownParts,
   earlyBirdUntilOf,
+  formatDateLong,
   nextEarlyBirdWindow,
   nextTermStart,
 } from "@/lib/phase";
@@ -228,7 +229,7 @@ function EarlyBirdCta({
               <strong className="tabular-nums">
                 {days.days}d {days.hours}h {days.minutes}m {days.seconds}s
               </strong>{" "}
-              — {activeTerm.startDate} start.
+              — {formatDateLong(activeTerm.startDate)} start.
             </p>
           </div>
           {f2fPrice != null ? (

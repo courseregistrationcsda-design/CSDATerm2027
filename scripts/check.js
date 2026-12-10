@@ -31,6 +31,11 @@ import {
   activeEarlyBirdTerm,
   nextEarlyBirdWindow,
   weekStartDate,
+  termMilestones,
+  termSessions,
+  formatDateLong,
+  isClassDay,
+  isHoliday,
 } from "../lib/phase.js";
 import { campaignAnchors, phases } from "../data/program.js";
 
@@ -110,6 +115,56 @@ section("§3b term names & capstone", () => {
   assert.equal(terms[2].culminatingOutput, "Final Capstone — Original Animated Short");
 });
 
+// §3c — The session calendar fits inside the published term windows
+section("§3c session calendar fits the term windows", () => {
+  for (const term of terms) {
+    const sessions = termSessions(term);
+    assert.equal(sessions.length, term.sessions, `${term.name} has ${term.sessions} class days`);
+    assert.equal(sessions[0], term.startDate, `${term.name} starts on its first class day`);
+
+    // The last class must fall inside the term's own window. It used to
+    // overrun (the walk skipped national holidays but still counted 42
+    // sessions, so Term 1 ran on to April 21 while the term was published
+    // as ending April 17).
+    assert.ok(
+      sessions[sessions.length - 1] <= term.endDate,
+      `${term.name} ends on or before its published end date ` +
+        `(${sessions[sessions.length - 1]} <= ${term.endDate})`,
+    );
+
+    // Every module's run of sessions sits inside the term window too.
+    let cursor = 0;
+    for (const mod of term.modules) {
+      const first = sessions[cursor];
+      const last = sessions[cursor + mod.sessions - 1];
+      assert.ok(first >= term.startDate && last <= term.endDate,
+        `${term.name} · ${mod.name} runs inside the term window (${first} – ${last})`);
+      cursor += mod.sessions;
+    }
+    assert.equal(cursor, term.sessions, `${term.name} modules consume every session`);
+
+    // The milestone checkpoints are real class days, and not a national
+    // holiday — a payment deadline has to land on a day school is open.
+    for (const [label, iso] of Object.entries(termMilestones(term))) {
+      assert.ok(isClassDay(parseDate(iso)), `${term.name} ${label} checkpoint is a class day (${iso})`);
+      assert.ok(!isHoliday(parseDate(iso)), `${term.name} ${label} checkpoint is not a holiday (${iso})`);
+    }
+  }
+});
+
+// §3d — Dates read the way a parent reads them
+section("§3d long date format", () => {
+  assert.equal(formatDateLong("2027-02-22"), "February 22, 2027");
+  assert.equal(formatDateLong("2027-03-29"), "March 29, 2027");
+  assert.equal(formatDateLong("2027-11-08"), "November 8, 2027");
+  assert.equal(formatDateLong("2027-04-17"), "April 17, 2027");
+  assert.equal(formatDateLong(null), "", "no date renders as nothing");
+  // A long date never contains an ISO fragment.
+  assert.ok(!/\d{4}-\d{2}-\d{2}/.test(formatDateLong("2027-01-11")));
+  // The format does not depend on the reader's timezone.
+  assert.equal(formatDateLong("2027-02-22"), "February 22, 2027");
+});
+
 // §4 — Terms are contiguous with 2-week breaks
 section("§4 term breaks are ~2 weeks", () => {
   const daysBetween = (a, b) => Math.round((parseDate(b) - parseDate(a)) / 86400000);
@@ -117,6 +172,33 @@ section("§4 term breaks are ~2 weeks", () => {
   assert.equal(daysBetween(terms[0].endDate, terms[1].startDate), 16);
   // Term 2 ends Aug 6, Term 3 starts Aug 23 → 17-day gap (2-week break).
   assert.equal(daysBetween(terms[1].endDate, terms[2].startDate), 17);
+});
+
+// §4b — The roadmap calendar matches the term data
+section("§4b roadmap periods match the terms", () => {
+  // The roadmap writes each period by hand ("Jan 11 – Apr 17"). It has to
+  // agree with the term data, or the timeline and the term screen tell
+  // different stories.
+  const short = (iso) => {
+    const d = parseDate(iso);
+    const month = d.toLocaleDateString("en-US", { month: "short" });
+    return `${month} ${d.getDate()}`;
+  };
+  const phaseByName = (name) => phases.find((p) => p.name === name);
+  for (const term of terms) {
+    const phase = phaseByName(`Term ${term.index}`);
+    assert.ok(phase, `the roadmap has a phase for ${term.name}`);
+    assert.equal(phase.period, `${short(term.startDate)} – ${short(term.endDate)}`,
+      `${term.name} reads "${short(term.startDate)} – ${short(term.endDate)}" on the roadmap`);
+  }
+  // The breaks run from the day after a term ends to the day before the
+  // next one starts.
+  const break1 = phaseByName("Term Break 1");
+  assert.equal(break1.period,
+    `${short(addDays(terms[0].endDate, 1))} – ${short(addDays(terms[1].startDate, -1))}`);
+  const break2 = phaseByName("Term Break 2");
+  assert.equal(break2.period,
+    `${short(addDays(terms[1].endDate, 1))} – ${short(addDays(terms[2].startDate, -1))}`);
 });
 
 // §5 — Enrollment windows and inheritance
