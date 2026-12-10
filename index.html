@@ -459,10 +459,7 @@ window.addEventListener("appinstalled",function(){
   .term-layout{background:#F7F1E8;border:1px solid var(--line);border-radius:22px;padding:var(--sp-4) var(--sp-3)}
   .term-main{min-width:0}
   .term-side{position:sticky;top:74px;align-self:start}
-  /* Syllabus window: 3-part grid — 2/3 content + 1/3 gallery */
-  .term-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(18px,2.6vw,36px);align-items:start}
-  @media (max-width:980px){.term-grid{grid-template-columns:1fr}}
-  .term-gallery{position:sticky;top:74px;align-self:start;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+  .term-gallery{display:flex;flex-direction:column;gap:12px;overflow:hidden;margin-top:clamp(24px,4vw,40px)}
   .tg-head{padding-bottom:2px}
   .tg-list{display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
   .tg-list::-webkit-scrollbar{width:6px}
@@ -477,9 +474,6 @@ window.addEventListener("appinstalled",function(){
   .tg-kind{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
   .tg-grip{position:absolute;top:8px;right:8px;font-size:15px;color:var(--ink5);opacity:.55;cursor:grab;user-select:none}
   .tg-note{font-size:11px;color:var(--ink5);line-height:1.45;margin:0}
-  /* Landing page gallery below the Enroll now button — square clip grid. */
-  .home-gallery{margin:clamp(24px,4vw,40px) 0;display:flex;flex-direction:column;gap:12px}
-  .home-gallery-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(140px,20vw,220px),1fr));gap:10px}
   .gallery-lb{position:fixed;inset:0;z-index:60;background:rgba(20,18,16,.86);display:flex;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(4px)}
   .gallery-lb-card{position:relative;max-width:min(720px,92vw);max-height:92vh;display:flex;flex-direction:column;align-items:center;gap:14px}
   .gallery-lb-card img{max-width:100%;max-height:74vh;object-fit:contain;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -1461,20 +1455,6 @@ function renderHome(app){
   ctaRow.appendChild(cta);
   ctaRow.appendChild(navCta);
   ht.appendChild(ctaRow);
-  // Gallery below the hero actions — all artworks shown as square clips,
-  // clickable to open full-size in a lightbox.
-  const homeGallery=el("section"); homeGallery.className="home-gallery";
-  homeGallery.innerHTML=`<h2 class="tld-h2">Gallery</h2>
-    <div class="home-gallery-list"></div>`;
-  const glist=homeGallery.querySelector(".home-gallery-list");
-  TERM_GALLERY.forEach((item,idx)=>{
-    const card=el("div"); card.className="tg-item";
-    card.innerHTML=`<div class="tg-thumb"><img src="${item.src}" alt="${item.cap}" loading="lazy"></div>
-      <span class="tg-grip" aria-hidden>⠿</span>`;
-    card.onclick=()=>openGalleryLightbox(idx);
-    glist.appendChild(card);
-  });
-  app.appendChild(homeGallery);
   // Count down to the NEXT term that hasn't started yet (always a future,
   // meaningful target). With enrollment opening a week after launch, the
   // active enrollable term may already be in progress, so "Term N starts in"
@@ -1923,31 +1903,21 @@ function renderTermDetail(app,t){
   back.onclick=()=>{ screen="roadmap"; render(); scrollTop(); };
   app.appendChild(back);
 
-  // Syllabus window: a 3-part grid — 2/3 curriculum + timeline content on the
-  // left, 1/3 clickable/draggable artwork & student-work gallery on the right.
-  const layout=el("div"); layout.className="term-layout term-grid";
+  // Syllabus window — single column. Curriculum + timeline on top, the
+  // "Enroll now" / "Join the pool" CTA below it, then the artwork gallery
+  // underneath. Uploaded artworks (WebP) only appear in Term 1's gallery.
+  const layout=el("div"); layout.className="term-layout";
   const main=el("div"); main.className="term-main";
   renderTermLeft(main, t);
   layout.appendChild(main);
+  app.appendChild(layout);
   const gallery=el("aside"); gallery.className="term-gallery";
   renderTermGallery(gallery, t);
-  layout.appendChild(gallery);
-  app.appendChild(layout);
-  // Match the gallery's height to the content column so its bottom edge lines
-  // up with the CTA button (the last element of the content column).
-  syncTermGalleryHeight(main, gallery);
+  app.appendChild(gallery);
 }
 
 /* Keep the gallery column exactly as tall as the content column (whose CTA
-   button is its last element), so the gallery bottom sits in line with the
-   CTA. The gallery list scrolls internally if more pieces than fit are added. */
-function syncTermGalleryHeight(main, gallery){
-  if(!main||!gallery) return;
-  const h=main.offsetHeight;
-  if(h>0) gallery.style.height=h+"px";
-}
-
-/* Right column — a clickable + draggable gallery of artworks and student
+/* Gallery — a clickable + draggable gallery of artworks and student
    works. Click a piece to open it full-size in a lightbox; drag a piece onto
    another to reorder the wall. */
 const TERM_GALLERY=[
@@ -3208,11 +3178,6 @@ initHeroTones();
 render();
 tryAutoFullscreen();
 window.addEventListener("resize",measureSafeZone);
-window.addEventListener("resize",()=>{
-  const main=document.querySelector(".term-grid .term-main");
-  const gallery=document.querySelector(".term-gallery");
-  syncTermGalleryHeight(main, gallery);
-});
 measureSafeZone();
 setInterval(()=>{ tickCountdowns(); },1000);
 </script>
