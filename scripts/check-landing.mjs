@@ -50,22 +50,20 @@ ok("hero present (.hero)", !!doc.querySelector(".hero"));
 ok("hero is FULL-BLEED (fixed, covers viewport, no clipping box)", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML) && !/\.hero\{[^}]*border-radius/.test(HTML));
 ok("hero has stacked image layers (.hero-imgs)", !!doc.querySelector(".hero .hero-imgs"));
 ok("hero image layers use cover (zoom to fill box)", /background-size:cover;background-position:center/.test(HTML));
-ok("hero images count = 9 layers (4 base + 5 new artworks)", doc.querySelectorAll(".hero .hero-img").length === 9);
-// The hero artwork is served in one of two forms, and both are valid:
-//   1. a path  — url("/art/art-23.jpg")
-//   2. inlined — url("data:image/jpeg;base64,...")  (the artwork is embedded
-//      in index.html so it survives git-source deploys with a stale build
-//      cache; see commit 928c067 "inline gallery artwork as base64")
-// The inline form is verified against the source file byte-for-byte, so the
-// check stays meaningful instead of just counting data URIs.
-const ART_FILES = ["art-23", "art-25", "art-pg01", "art-cover", "art-splash"];
-ok("hero loop includes the 5 new artworks (/art/*.jpg or inlined base64)", (() => {
+ok("hero images count = 6 layers (all uploaded artworks)", doc.querySelectorAll(".hero .hero-img").length === 6);
+// The hero artwork loop now serves all uploaded artworks as /art/*.webp URLs
+// in random order on every page load.
+const UPLOAD_ART = [
+  "3d-showcase-csda-jpg.webp",
+  "axetransparent-3d-asset-csda-png.webp",
+  "ibaga-character-sheet-2-csda-png.webp",
+  "ibaga-character-sheet-csda-png.webp",
+  "pinnading-character-process-csda-png.webp",
+  "sea-slugs-character-sheet-csda-png.webp",
+];
+ok("hero loop includes all 6 uploaded artworks (/art/*.webp)", (() => {
   const layers = [...doc.querySelectorAll(".hero .hero-img")].map((i) => i.style.backgroundImage || "");
-  return ART_FILES.every((name) => {
-    if (layers.some((l) => l.includes(`/art/${name}.jpg`))) return true;
-    const b64 = fs.readFileSync(path.join(__dirname, "..", "art", `${name}.jpg`)).toString("base64");
-    return layers.some((l) => l.includes(b64));
-  });
+  return UPLOAD_ART.every((name) => layers.some((l) => l.includes(`/art/${name}`)));
 })());
 ok("hero crossfade transition defined (opacity 1.4s)", /transition:opacity 1\.4s ease/.test(HTML));
 ok("hero rotation interval is 5000ms (5s)", HTML.includes("}, 5000)"));

@@ -298,6 +298,12 @@ const TERM_GALLERY = [
   { src: "/art/art-23.jpg", cap: "Composition No. 23", kind: "Artwork" },
   { src: "/art/art-25.jpg", cap: "Composition No. 25", kind: "Student work" },
   { src: "/art/art-pg01.jpg", cap: "Process page — sketch → finish", kind: "Student work" },
+  { src: "/art/3d-showcase-csda-jpg.webp", cap: "3D Showcase — rigged character turntable", kind: "Artwork" },
+  { src: "/art/axetransparent-3d-asset-csda-png.webp", cap: "Axe — 3D asset study", kind: "Artwork" },
+  { src: "/art/ibaga-character-sheet-2-csda-png.webp", cap: "Ibaga — character sheet 2", kind: "Artwork" },
+  { src: "/art/ibaga-character-sheet-csda-png.webp", cap: "Ibaga — character sheet", kind: "Artwork" },
+  { src: "/art/pinnading-character-process-csda-png.webp", cap: "Pinading — character process", kind: "Artwork" },
+  { src: "/art/sea-slugs-character-sheet-csda-png.webp", cap: "Sea Slugs — character sheet", kind: "Artwork" },
 ] as const;
 
 /**
@@ -307,7 +313,7 @@ const TERM_GALLERY = [
  * the wall.
  */
 function TermGallery() {
-  const [order, setOrder] = useState<number[]>([0, 1, 2, 3, 4]);
+  const [order, setOrder] = useState<number[]>([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const [active, setActive] = useState<number | null>(null);
