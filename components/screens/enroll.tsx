@@ -519,7 +519,8 @@ function StepPayment({
           personal account.
         </p>
         <p className="mt-3 text-xs text-amber-800">
-          Change the schedule above if you&apos;d rather pay per term.
+          Change the schedule above if you&apos;d rather pay in full, split
+          it in half, or pay in three parts.
         </p>
       </div>
 
