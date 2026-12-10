@@ -158,50 +158,40 @@ window.addEventListener("appinstalled",function(){
   @media(min-width:1600px){ .wrap{max-width:var(--container-xl) } }
   .tabbar{flex:0 0 auto}
   .footer{margin-top:0;flex:0 0 auto}
-  /* Landing: hero text (countdown, title, etc.) on the LEFT, browse-term-classes on the RIGHT. */
-  /* Landing: the title/counter column sits on the vertical center of the
-     window, all left-aligned. The 4 info boxes are small accent chips. */
+  /* Landing: center the hero stack on the logo's intrinsic measure. */
   /* Landing content lives inside the viewport-locked shell: it is centered
      (safe center) when it fits the header→footer safe zone, and top-aligned
      + scrollable when it doesn't. The bottom padding keeps every element
      above the footer + safe-buffer boundary in fullscreen OR regular modes. */
-  body.screen-home #app{display:flex;flex-direction:column;justify-content:safe center;align-items:flex-start;gap:var(--content-gap);padding:clamp(20px,4vh,40px) clamp(16px,4vw,48px) calc(var(--footer-height,72px) + var(--safe-buffer) + env(safe-area-inset-bottom))}
+  body.screen-home #app{display:flex;flex-direction:column;justify-content:safe center;align-items:center;gap:var(--content-gap);padding:clamp(20px,4vh,40px) clamp(16px,4vw,48px) calc(var(--footer-height,72px) + var(--safe-buffer) + env(safe-area-inset-bottom))}
   body.screen-home .wrap{max-width:none;margin:0;padding:0}
-  body.screen-home .hero-text{max-width:min(clamp(440px,62ch,780px),88vw);margin:0}
+  body.screen-home .hero-text{width:fit-content;max-width:92vw;margin:0 auto}
   @media(max-width:720px){
-    body.screen-home .hero-text{max-width:94%}
+    body.screen-home .hero-text{max-width:92vw}
   }
-  /* Very small phones (≤480px): center the title, CTA, countdown column
+  /* Very small phones (≤480px): center the logo, CTA, countdown column
      so it reads cleanly on a narrow screen instead of hugging the left. */
   @media(max-width:480px){
     body.screen-home #app{align-items:center}
-    body.screen-home .hero-text{max-width:92%;text-align:center}
-    .hero-text .kicker,.hero-text h1,.hero-text p{text-align:center}
+    body.screen-home .hero-text{max-width:92vw;text-align:center}
+    .hero-text .kicker,.hero-text p{text-align:center}
     .hero-text .kicker{white-space:normal;letter-spacing:.06em;overflow-wrap:break-word}
-    .hero-text .cta-box,.hero-text .cd-label,.hero-text .cd-big,.hero-text .eb-text{margin-left:auto;margin-right:auto}
+    .hero-text .hero-logo,.hero-text .cta-box,.hero-text .cd-label,.hero-text .cd-big,.hero-text .eb-text{margin-left:auto;margin-right:auto}
   }
   /* Hero images stick on the landing page only — hidden on terms/enroll/FAQ */
   body:not(.screen-home) .hero{display:none}
   h1,h2,h3{margin:0;line-height:1.2;hyphens:none}
 
-  /* Tablet (768–1024px, portrait & landscape): proportional content scaling
-     driven by the available safe-zone dimensions. .hero-text becomes a
-     container (inline-size) so its typography/spacing scale with cqmin()
-     against the actual rendered width — never fixed pixel heights. */
+  /* Tablet (768–1024px, portrait & landscape): keep the logo fluid while
+     preserving the centered hero measure. */
   @media(min-width:768px) and (max-width:1024px){
     :root{ --safe-buffer:clamp(24px,3vw,32px); }
-    /* Content is allowed to cover almost half the screen (breaks the old
-       "right third" rule). cqmin keeps typography readable within it. */
-    .hero-text{container-type:inline-size;max-width:min(clamp(440px,62ch,780px),86vw);hyphens:none}
-    .hero-text h1{font-size:clamp(28px,5cqmin,56px)}
-    .hero-text p{font-size:clamp(13px,2.4cqmin,18px);line-height:1.5}
-    .hero-text .cta-box{padding:clamp(12px,2cqmin,18px) clamp(22px,3.2cqmin,34px);font-size:clamp(14px,1.8cqmin,17px)}
-    .hero-text .cd-big .u b{font:800 clamp(18px,3.4cqmin,30px)/1 ui-monospace,SFMono-Regular,Menlo,monospace}
-    .hero-text .eb-text{font-size:clamp(11px,1.8cqmin,15px)}
-    /* School name stays on a single line on tablet (nowrap + tighter tracking). */
+    .hero-text{max-width:92vw;hyphens:none}
+    .hero-text p{font-size:clamp(13px,2.4vw,18px);line-height:1.5}
+    .hero-text .cd-big .u b{font:800 clamp(18px,3.4vw,30px)/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+    .hero-text .eb-text{font-size:clamp(11px,1.8vw,15px)}
     .hero-text .kicker{letter-spacing:.1em;font-size:clamp(.625rem,.55rem + .25vw,.82rem)}
-    /* Countdown + announcement follow the wider hero column. */
-    .hero-text .cd-label,.hero-text .cd-big{max-width:min(360px,46ch)}
+    .hero-text .cta-row,.hero-text .cd-label,.hero-text .cd-big{max-width:100%}
     .rm-stage{padding:clamp(16px,1.6vw,22px)}
   }
 
@@ -209,7 +199,7 @@ window.addEventListener("appinstalled",function(){
      Mobile/tablet untouched; larger screens keep scaling up via clamp(). */
   @media(min-width:1024px){
     :root{ --content-gap:clamp(28px,1.4rem + 1.4vw,40px); }
-    .hero-text{max-width:min(clamp(480px,66ch,820px),88vw)}
+    .hero-text{max-width:92vw}
     /* Roadmap reads larger on desktop too */
     .rm-head h2{font-size:clamp(26px,2.6vw,36px)}
     .rm-head p{font-size:clamp(14px,1.1vw,16px);max-width:760px}
@@ -223,8 +213,7 @@ window.addEventListener("appinstalled",function(){
   }
   /* Very large desktop screens — scale up further. */
   @media(min-width:1600px){
-    body.screen-home .hero-text{max-width:min(72ch,80vw)}
-    .hero-text h1{font-size:clamp(64px,4vw,92px)}
+    body.screen-home .hero-text{max-width:min(72ch,92vw)}
     .hero-text p{font-size:clamp(17px,1.2vw,22px)}
     .hero-text .cta-box{font-size:clamp(17px,1vw,22px);padding:clamp(16px,1.2vw,24px) clamp(40px,3vw,64px);max-width:460px}
     .cd-big .u b{font-size:clamp(20px,2.6vw,30px);min-width:clamp(36px,4vw,50px)}
@@ -255,6 +244,15 @@ window.addEventListener("appinstalled",function(){
   #install-btn{bottom:124px;color:var(--accent-ink)}
   #install-btn svg{color:var(--accent)}
   #install-btn.install-ready{border-color:var(--accent)}
+  .install-nudge{position:fixed;left:clamp(16px,4vw,48px);bottom:calc(var(--footer-height,72px) + var(--safe-buffer) + env(safe-area-inset-bottom) + 10px);z-index:45;display:flex;align-items:center;gap:12px;width:min(360px,calc(100vw - 32px));padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);box-shadow:0 12px 32px var(--shadow);opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .2s ease,transform .2s ease,visibility .2s ease}
+  .install-nudge.show{opacity:1;visibility:visible;transform:translateY(0)}
+  .install-nudge-copy{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
+  .install-nudge-copy strong{font-size:var(--fs-sm);font-weight:800}
+  .install-nudge-copy span{font-size:var(--fs-xs);color:var(--ink6)}
+  .install-nudge-action{flex:0 0 auto;padding:8px 11px;border:1px solid var(--accent);border-radius:10px;background:var(--accent);color:#fff;font-size:var(--fs-xs);font-weight:800}
+  .install-nudge-action:hover{filter:brightness(.95)}
+  .install-nudge-close{width:28px;height:28px;flex:0 0 auto;border-radius:8px;color:var(--ink6);font-size:18px;line-height:1}
+  .install-nudge-close:hover{background:var(--accent-bg);color:var(--ink)}
   /* Install guide sheet — reuses the legal-pop card language. */
   .install-pop{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:56px 16px 40px;background:rgba(15,12,30,.55);backdrop-filter:blur(2px);overflow-y:auto;z-index:96;animation:popin .16s ease}
   .install-card{width:100%;max-width:520px;margin:auto;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:var(--sp-4);box-shadow:0 20px 50px rgba(0,0,0,.45);animation:cardin .18s ease}
@@ -295,32 +293,29 @@ window.addEventListener("appinstalled",function(){
     opacity:0;transition:opacity 1.4s ease;
   }
   .hero-img.active{opacity:1}
-  /* Directional gradient scrim behind the text — left-anchored on wide
-     screens: high-contrast (WCAG AA/AAA) darkening behind the headline, copy,
-     countdown, and CTA, while the center and right of the artwork stay clear
-     and vibrant. */
-  .hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(12,12,12,.88) 0%,rgba(12,12,12,.65) 38%,rgba(12,12,12,0) 68%)}
-  /* Mobile / portrait: text stacks — shift the scrim vertical to match. */
-  @media(max-width:720px){
-    .hero::before{background:linear-gradient(180deg,rgba(12,12,12,.45) 0%,rgba(12,12,12,.8) 52%,rgba(12,12,12,.5) 100%)}
-  }
-  /* Hero text — left text block on the scrim. Color forced light so the
-     scrim guarantees contrast regardless of the background image tone. */
-  .hero-text{position:relative;z-index:2;color:#FFFDF9;padding:clamp(6px,1.5vw,18px) clamp(2px,1vw,12px) 0;hyphens:none}
-  .hero-text .kicker{font-size:clamp(.625rem,.55rem + .4vw,.9rem);font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--accent-on-dark);text-shadow:0 1px 8px rgba(0,0,0,.6);white-space:nowrap;overflow-wrap:normal;hyphens:none}
-  .hero-text h1{font-size:clamp(30px,6.5vw,72px);font-weight:900;margin-top:clamp(6px,1vw,12px);letter-spacing:-.02em;line-height:1.05;text-wrap:balance;overflow-wrap:break-word;text-shadow:0 2px 14px rgba(0,0,0,.65)}
-  .hero-text p{margin:clamp(8px,1.2vw,14px) 0 0;font-size:clamp(13px,2.4vw,19px);max-width:56ch;line-height:1.55;overflow-wrap:break-word;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+  /* Consistent top-to-bottom scrim preserves contrast across the full-bleed
+     artwork on every screen size. */
+  .hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,.65) 0%,rgba(0,0,0,.55) 50%,rgba(0,0,0,.75) 100%)}
+  /* Hero foreground is one centered stack measured by the logo. */
+  .hero-text{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;width:fit-content;max-width:92vw;margin:0 auto;padding:clamp(6px,1.5vw,18px) clamp(2px,1vw,12px) 0;color:#FFFDF9;hyphens:none}
+  .hero-text .kicker{font-size:clamp(.625rem,.55rem + .4vw,.9rem);font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--accent-on-dark);text-shadow:0 1px 8px rgba(0,0,0,.6);white-space:nowrap;overflow-wrap:normal;hyphens:none;text-align:center}
+  .hero-text .hero-logo{display:block;width:clamp(220px,70vw,860px);max-width:100%;height:auto;margin:0 auto 15px;padding:0;border-radius:0;background:transparent}
+  .hero-text p{width:100%;max-width:100%;margin:clamp(8px,1.2vw,14px) 0 0;font-size:clamp(13px,2.4vw,19px);line-height:1.55;overflow-wrap:break-word;text-align:center;text-wrap:balance;text-shadow:0 1px 8px rgba(0,0,0,.6)}
   .hero-text .cta-box{
-    margin:clamp(14px,2vw,22px) 0 0;display:flex;width:100%;max-width:min(480px,100%);align-items:center;justify-content:center;
+    margin:clamp(14px,2vw,22px) 0 0;display:flex;width:100%;max-width:100%;align-items:center;justify-content:center;
     background:var(--accent);color:#fff;border-radius:12px;padding:12px 24px;
     font-size:clamp(14px,2.2vw,19px);font-weight:800;box-shadow:0 6px 22px rgba(217,119,6,.5);
     transition:transform .15s ease,background .15s,box-shadow .15s;
   }
   .hero-text .cta-box:active{transform:scale(.97)}
-  .hero-text .cd-label{margin:clamp(12px,1.6vw,18px) 0 0;width:100%;max-width:min(480px,100%);font-size:clamp(.6875rem,.64rem + .3vw,.875rem);font-weight:700;letter-spacing:.02em;overflow-wrap:break-word;text-shadow:0 1px 6px rgba(0,0,0,.6)}
-  .hero-text .cd-big{margin:clamp(6px,1vw,12px) 0 0;width:100%;max-width:min(480px,100%)}
+  .hero-text .cta-row{width:100%;max-width:100%}
+  .hero-text .cd-label{margin:clamp(12px,1.6vw,18px) 0 0;width:100%;max-width:100%;font-size:clamp(.6875rem,.64rem + .3vw,.875rem);font-weight:700;letter-spacing:.02em;overflow-wrap:break-word;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  .hero-text .cd-big{margin:clamp(6px,1vw,12px) 0 0;width:100%;max-width:100%}
+  .hero-text .cd-big .cd-units{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%}
+  .hero-text .cd-big .u{width:100%;min-width:0}
+  .hero-text .cd-big .u b{display:block;width:100%;min-width:0}
   .hero-text .cd-big .u span{color:#FFFDF9;opacity:.85}
-  .hero-text .eb-text{margin:clamp(10px,1.4vw,16px) 0 0;width:100%;max-width:100%;font-size:clamp(.625rem,.58rem + .3vw,.85rem);font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.95;text-shadow:0 1px 6px rgba(0,0,0,.6);white-space:normal;overflow-wrap:break-word;hyphens:none}
+  .hero-text .eb-text{margin:clamp(10px,1.4vw,16px) 0 0;width:100%;max-width:100%;font-size:clamp(.625rem,.58rem + .3vw,.85rem);font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.95;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.6);white-space:normal;overflow-wrap:break-word;hyphens:none}
   /* Course-workflow + module-selection modals */
   .wf-pop,.mod-pop{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:56px 16px 40px;background:rgba(15,12,30,.55);backdrop-filter:blur(2px);overflow-y:auto;animation:popin .16s ease}
   .wf-pop{z-index:90}
@@ -683,11 +678,10 @@ window.addEventListener("appinstalled",function(){
   .cta-box:hover{box-shadow:0 10px 24px rgba(217,119,6,.5)}
   /* A .btn can be an <a> (the mail reply link) — keep it looking like a button. */
   a.btn,a.btn:hover{text-decoration:none}
-  /* Hero dual-action row: "Enroll now" and "Navigate Masterclass Roadmap"
-     styled identically (both .cta-box) so navigation and enrollment look
-     equally primary. */
-  .cta-row{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;margin-top:clamp(14px,2vw,22px)}
-  .cta-row .cta-box{flex:1 1 220px;box-shadow:0 4px 14px rgba(217,119,6,.35)}
+  /* Hero dual-action row: equal-width buttons follow the logo measure. */
+  .cta-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;margin-top:clamp(14px,2vw,22px)}
+  .cta-row .cta-box{box-shadow:0 4px 14px rgba(217,119,6,.35)}
+  .hero-text .cta-row .cta-box{width:100%;max-width:none;min-width:0;margin:0;padding:14px clamp(8px,1.25vw,20px);font-size:clamp(12px,.9vw,17px);line-height:1.25;text-wrap:balance}
   .btn:hover,.tab:hover{box-shadow:0 6px 16px var(--shadow)}
 
   /* Accordion */
@@ -899,7 +893,8 @@ const HERO_IMAGES = [
   "/art/3d-showcase-csda-jpg.webp",
   "/art/pinnading-character-process-csda-png.webp",
   "/art/axetransparent-3d-asset-csda-png.webp",
-  "/art/sea-slugs-character-sheet-csda-png.webp"
+  "/art/sea-slugs-character-sheet-csda-png.webp",
+  "/art/december-banner.jpg"
 ];
 // Landing page hero loop — all artworks shown in random order.
 const _HERO_ORDER = HERO_IMAGES.map((_, i) => i);
@@ -1460,8 +1455,8 @@ function renderHome(app){
   // Hero text — allowed to cover almost half the screen (breaks the old
   // "right third" rule), on the hero background
   const ht=el("div"); ht.className="hero-text";
-  ht.innerHTML=`<div class="kicker">Cordillera School of Digital Arts, Inc.</div>
-    <h1>CSDA 2027 Term Class</h1>
+  ht.innerHTML=`<img class="hero-logo" src="/art/term-logo-2027.png" alt="CSDA 2027 Term Classes logo" width="1471" height="459">
+    <div class="kicker">Cordillera School of Digital Arts, Inc.</div>
     <p>Three 14-week terms of creative digital arts — ${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio. One seat at a time.</p>`;
   // Two distinct hero actions side by side, so navigation and enrollment are
   // never confused. "Enroll now" opens the active term's full syllabus page
@@ -2967,8 +2962,13 @@ function tickCountdowns(){
    offline.
    ============================================================ */
 const PWA_SW_URL="/sw.js";
+const INSTALL_NUDGE_INTERVAL=180000;
+const INSTALL_NUDGE_DURATION=12000;
 let pwaPrompt=null;        // the retained, single-use install event
 let pwaInstallBtn=null;    // the corner button that offers the install
+let pwaInstallNudge=null;
+let pwaInstallNudgeTimer=null;
+let pwaInstallNudgeHideTimer=null;
 let pwaGuidePop=null;      // the "how to install" sheet
 let pwaGuideKey=null;      // its Esc handler
 
@@ -3028,11 +3028,52 @@ function showInstallBtn(){
   if(!pwaInstallBtn) return;
   pwaInstallBtn.classList.remove("hidden");
   pwaInstallBtn.classList.add("install-ready");
+  scheduleInstallNudge();
 }
 function hideInstallBtn(){
   if(!pwaInstallBtn) return;
   pwaInstallBtn.classList.add("hidden");
   pwaInstallBtn.classList.remove("install-ready");
+  clearTimeout(pwaInstallNudgeTimer);
+  pwaInstallNudgeTimer=null;
+  hideInstallNudge();
+}
+function hideInstallNudge(){
+  if(!pwaInstallNudge) return;
+  clearTimeout(pwaInstallNudgeHideTimer);
+  pwaInstallNudgeHideTimer=null;
+  pwaInstallNudge.classList.remove("show");
+  pwaInstallNudge.setAttribute("aria-hidden","true");
+}
+function showInstallNudge(){
+  if(isStandalone()||document.hidden||!pwaInstallBtn||pwaInstallBtn.classList.contains("hidden")) return;
+  if(!pwaInstallNudge){
+    const nudge=el("aside");
+    nudge.className="install-nudge";
+    nudge.setAttribute("aria-label","Install the CSDA 2027 app");
+    nudge.setAttribute("aria-hidden","true");
+    nudge.innerHTML=`<div class="install-nudge-copy"><strong>Install the CSDA 2027 app</strong><span>Quick access from your home screen.</span></div>
+      <button type="button" class="install-nudge-action">Install app</button>
+      <button type="button" class="install-nudge-close" aria-label="Dismiss install message">×</button>`;
+    nudge.querySelector(".install-nudge-action").onclick=()=>{ hideInstallNudge(); installApp(); };
+    nudge.querySelector(".install-nudge-close").onclick=hideInstallNudge;
+    document.body.appendChild(nudge);
+    pwaInstallNudge=nudge;
+  }
+  pwaInstallNudge.classList.add("show");
+  pwaInstallNudge.setAttribute("aria-hidden","false");
+  clearTimeout(pwaInstallNudgeHideTimer);
+  pwaInstallNudgeHideTimer=setTimeout(hideInstallNudge,INSTALL_NUDGE_DURATION);
+}
+function scheduleInstallNudge(){
+  clearTimeout(pwaInstallNudgeTimer);
+  const tick=()=>{
+    pwaInstallNudgeTimer=setTimeout(()=>{
+      if(!isStandalone()) showInstallNudge();
+      tick();
+    },INSTALL_NUDGE_INTERVAL);
+  };
+  tick();
 }
 
 /* ---- The install flow ---- */

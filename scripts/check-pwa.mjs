@@ -100,7 +100,14 @@ if (manifest) {
 // 2. The generated icon set
 // ============================================================
 section("icons");
-ok("the source badge is committed", exists("icons/icon-source.png"));
+ok("the CSDA 2027 term logo source is committed", exists("art/term-logo-2027.png"));
+if (exists("art/term-logo-2027.png")) {
+  const logo = await sharp(path.join(ROOT, "art/term-logo-2027.png")).metadata();
+  ok(
+    "the term logo source is the transparent 1471×459 PNG",
+    logo.width === 1471 && logo.height === 459 && logo.format === "png" && logo.hasAlpha,
+  );
+}
 
 const EXPECTED_ICONS = [
   ["icons/icon-192.png", 192],
@@ -133,7 +140,7 @@ for (const [rel, size] of EXPECTED_ICONS) {
   ok(`${rel} is fully opaque (no transparent corners)`, opaque && info.channels === 4);
 }
 
-// The maskable icon keeps the badge inside the 80% safe zone.
+// The maskable icon keeps the logo inside the 80% safe zone.
 if (exists("icons/icon-maskable-512.png")) {
   const meta = await sharp(path.join(ROOT, "icons/icon-maskable-512.png"))
     .metadata();
@@ -150,8 +157,12 @@ if (exists("icons/icon-maskable-512.png")) {
   for (let y = 0; y < info.height; y++) {
     for (let x = 0; x < info.width; x++) {
       const o = (y * info.width + x) * info.channels;
-      // The badge disc is white; the charcoal surround is not.
-      if (data[o] > 240 && data[o + 1] > 240 && data[o + 2] > 240) {
+      // Ignore the charcoal background and bound all visible logo pixels.
+      if (
+        Math.abs(data[o] - 35) > 18 ||
+        Math.abs(data[o + 1] - 31) > 18 ||
+        Math.abs(data[o + 2] - 32) > 18
+      ) {
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;
@@ -162,7 +173,7 @@ if (exists("icons/icon-maskable-512.png")) {
   const span = Math.max(maxX - minX, maxY - minY);
   const safe = Math.round(meta.width * 0.8);
   ok(
-    "the maskable badge stays inside the 80% safe zone",
+    "the maskable logo stays inside the 80% safe zone",
     span > 0 && span <= safe,
   );
 }
@@ -345,6 +356,17 @@ ok(
   "the install button is hidden until the app can offer an install",
   /btn\.className="corner-btn hidden"/.test(HTML),
 );
+ok(
+  "the install nudge recurs every three minutes and auto-hides",
+  /INSTALL_NUDGE_INTERVAL=180000/.test(HTML) &&
+    /INSTALL_NUDGE_DURATION=12000/.test(HTML) &&
+    /function scheduleInstallNudge\(\)[\s\S]*?tick\(\)/.test(HTML),
+);
+ok(
+  "the floating install nudge reuses the existing install flow",
+  /class="install-nudge-action">Install app/.test(HTML) &&
+    /nudge\.querySelector\("\.install-nudge-action"\)\.onclick=\(\)=>\{ hideInstallNudge\(\); installApp\(\); \}/.test(HTML),
+);
 
 // The install control must not disturb the existing chrome contracts.
 ok(
@@ -420,6 +442,16 @@ if (exists("components/pwa-install.tsx")) {
   ok(
     "the Next.js install control explains the iOS route",
     /Add to Home Screen/.test(C),
+  );
+  ok(
+    "the Next.js install nudge recurs and auto-hides",
+    /INSTALL_NUDGE_INTERVAL\s*=\s*3\s*\*\s*60\s*\*\s*1000/.test(C) &&
+      /INSTALL_NUDGE_DURATION\s*=\s*12\s*\*\s*1000/.test(C) &&
+      /setNudgeVisible\(true\)/.test(C),
+  );
+  ok(
+    "the Next.js install nudge button reuses the user-gesture install flow",
+    /Install app/.test(C) && /onClick=\{handleInstall\}/.test(C),
   );
 }
 ok(
@@ -512,6 +544,18 @@ ok(
   "the install button appears once the app can be installed",
   !doc.querySelector("#install-btn")?.classList.contains("hidden"),
 );
+win.showInstallNudge();
+const installNudge = doc.querySelector(".install-nudge");
+ok(
+  "the floating install nudge appears when requested",
+  !!installNudge?.classList.contains("show") &&
+    installNudge?.textContent.includes("Install app"),
+);
+installNudge?.querySelector(".install-nudge-close")?.click();
+ok(
+  "the floating install nudge can be dismissed",
+  !installNudge?.classList.contains("show"),
+);
 
 // Click it — prompt() must be called directly, inside the gesture.
 doc.querySelector("#install-btn").click();
@@ -524,6 +568,10 @@ ok(
 ok(
   "an accepted install hides the button",
   doc.querySelector("#install-btn")?.classList.contains("hidden"),
+);
+ok(
+  "an accepted install also hides the floating nudge",
+  !doc.querySelector(".install-nudge.show"),
 );
 ok(
   "the installed state is marked on the document",
@@ -578,10 +626,11 @@ await sleep(200);
 const iosBtn = win2doc.querySelector("#install-btn");
 ok("iOS Safari is offered the install route", !!iosBtn && !iosBtn.classList.contains("hidden"));
 if (iosBtn) {
-  iosBtn.click();
+  win2.window.showInstallNudge();
+  win2doc.querySelector(".install-nudge-action")?.click();
   await sleep(50);
   const sheet = win2doc.querySelector(".install-pop");
-  ok("the guide sheet opens", !!sheet);
+  ok("the floating nudge opens the install guide", !!sheet);
   ok(
     "the guide sheet explains Share → Add to Home Screen",
     /Add to Home Screen/.test(sheet?.textContent || "") &&

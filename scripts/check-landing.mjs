@@ -50,9 +50,9 @@ ok("hero present (.hero)", !!doc.querySelector(".hero"));
 ok("hero is FULL-BLEED (fixed, covers viewport, no clipping box)", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML) && !/\.hero\{[^}]*border-radius/.test(HTML));
 ok("hero has stacked image layers (.hero-imgs)", !!doc.querySelector(".hero .hero-imgs"));
 ok("hero image layers use cover (zoom to fill box)", /background-size:cover;background-position:center/.test(HTML));
-ok("hero images count = 6 layers (all uploaded artworks)", doc.querySelectorAll(".hero .hero-img").length === 6);
-// The hero artwork loop now serves all uploaded artworks as /art/*.webp URLs
-// in random order on every page load.
+ok("hero images count = 7 layers (artwork plus December banner)", doc.querySelectorAll(".hero .hero-img").length === 7);
+// The hero artwork loop serves uploaded artwork and the December banner in
+// random order on every page load.
 const UPLOAD_ART = [
   "3d-showcase-csda-jpg.webp",
   "axetransparent-3d-asset-csda-png.webp",
@@ -65,21 +65,29 @@ ok("hero loop includes all 6 uploaded artworks (/art/*.webp)", (() => {
   const layers = [...doc.querySelectorAll(".hero .hero-img")].map((i) => i.style.backgroundImage || "");
   return UPLOAD_ART.every((name) => layers.some((l) => l.includes(`/art/${name}`)));
 })());
+ok("hero loop includes the December banner", [...doc.querySelectorAll(".hero .hero-img")].some((layer) => (layer.style.backgroundImage || "").includes("/art/december-banner.jpg")));
 ok("hero crossfade transition defined (opacity 1.4s)", /transition:opacity 1\.4s ease/.test(HTML));
 ok("hero rotation interval is 5000ms (5s)", HTML.includes("}, 5000)"));
 ok("hero rotation crossfades via active-class toggle", /classList\.toggle\("active"/.test(HTML));
 
 ok("hero kicker 'Cordillera School of Digital Arts, Inc.'", /Cordillera School of Digital Arts, Inc\./.test(doc.querySelector(".hero-text .kicker")?.textContent || ""));
 ok("hero kicker no longer says Baguio", !/Baguio/.test(doc.querySelector(".hero-text .kicker")?.textContent || ""));
-ok("hero h1 is 'CSDA 2027 Term Class'", doc.querySelector(".hero-text h1")?.textContent === "CSDA 2027 Term Class");
+ok("hero title is removed", !doc.querySelector(".hero-text h1"));
+ok("hero stack is a centered fit-content column with a 92vw cap", /\.hero-text\{[^}]*display:flex;flex-direction:column;align-items:center;text-align:center;width:fit-content;max-width:92vw/.test(HTML));
+ok("term logo spans the former title measure with a 15px gap", /\.hero-text \.hero-logo\{[^}]*width:clamp\(220px,70vw,860px\)[^}]*margin:0 auto 15px/.test(HTML));
+ok("term logo sits above the school name", doc.querySelector(".hero-text .hero-logo")?.getAttribute("src") === "/art/term-logo-2027.png" && doc.querySelector(".hero-text .hero-logo")?.nextElementSibling?.classList.contains("kicker"));
+ok("term logo has no opaque backing or padding", /\.hero-text \.hero-logo\{[^}]*padding:0[^}]*background:transparent/.test(HTML));
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
 ok("CTA is 'Enroll now'", doc.querySelector(".hero-text .cta-box")?.textContent === "Enroll now");
-ok("CTA has clickable padding (12px 24px mobile)", /cta-box\{[\s\S]*?padding:12px 24px/.test(HTML));
+ok("CTA pair uses equal-width columns and sleek padding", /\.cta-row\{[^}]*display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(HTML) && /\.hero-text \.cta-row \.cta-box\{[^}]*padding:14px clamp\(8px,1\.25vw,20px\)/.test(HTML));
 
 // Ordered block under the CTA: label -> countdown -> early bird
 ok("countdown label text 'Term N starts in' under CTA (next upcoming term)", /Term \d+ starts in/.test(doc.querySelector(".hero-text .cd-label")?.textContent || ""));
 ok("countdown present (.cd-big)", !!doc.querySelector(".hero-text .cd-big"));
 ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero-text .cd-big .u").length === 4);
+ok("hero countdown fills the shared width with four equal columns", /\.hero-text \.cd-big\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-text \.cd-big \.cd-units\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:12px;width:100%\}/.test(HTML));
+ok("countdown boxes retain their existing height sizing", /\.hero-text \.cd-big \.u b\{display:block;width:100%;min-width:0\}/.test(HTML) && /\.cd-big \.u b\{[^}]*padding:clamp\(4px,\.7vw,9px\)/.test(HTML));
+ok("promo footer line is centered across the shared width", /\.hero-text \.eb-text\{[^}]*width:100%[^}]*text-align:center/.test(HTML));
 ok("countdown locked to next upcoming term start (Term 1 = 2027-01-11 on pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11");
 ok("label sits directly below CTA", (() => {
   const cta = doc.querySelector(".hero-text .cta-box");
@@ -107,12 +115,11 @@ ok("early-bird text is below the countdown", (() => {
 ok("landing: explore FAB icon removed (no .explore-fab)", !doc.querySelector(".explore-fab"));
 ok("landing: explore info popup removed (no .explore-pop)", !doc.querySelector(".explore-pop"));
 
-// CTA + countdown left-aligned with the title (not centered)
-ok("landing: CTA left-aligned (fluid margin, not auto, no center)", /hero-text \.cta-box\{[^}]*margin:clamp\(14px,2vw,22px\) 0 0/.test(HTML) && !/hero-text \.cta-box\{[^}]*margin:auto/.test(HTML));
-ok("landing: countdown left-aligned (fluid margin, not auto)", /hero-text \.cd-big\{[^}]*margin:clamp\(6px,1vw,12px\) 0 0/.test(HTML));
-ok("landing: countdown label left-aligned (no text-align:center)", !/hero-text \.cd-label\{[^}]*text-align:center/.test(HTML));
-// Very small phones (≤480px): title + CTA + countdown column centered.
-ok("mobile-small: ≤480px centers the title/CTA column", (() => {
+// The foreground stack, CTA row, and countdown share a centered axis.
+ok("landing: CTA and countdown are centered under the logo", /\.hero-text\{[^}]*align-items:center;text-align:center/.test(HTML) && /\.hero-text \.cd-label\{[^}]*text-align:center/.test(HTML));
+ok("landing: description, CTA row, countdown, and promo fill the logo measure", /\.hero-text p\{width:100%;max-width:100%/.test(HTML) && /\.hero-text \.cta-row\{width:100%;max-width:100%/.test(HTML) && /\.hero-text \.cd-big\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-text \.eb-text\{[^}]*width:100%/.test(HTML));
+// Very small phones (≤480px): logo + CTA + countdown column centered.
+ok("mobile-small: ≤480px centers the logo/CTA column", (() => {
   const i = HTML.indexOf("@media(max-width:480px){");
   if (i < 0) return false;
   let depth = 0, j = i, end = -1;
@@ -140,20 +147,23 @@ ok("landing: schedule/time/mode/program boxes removed", doc.querySelectorAll(".f
 ok("landing: 'Try Week 1' button removed (no .td-link)", !/\.td-link/.test(HTML) && !doc.querySelector(".td-link"));
 ok("landing: hero has no Try Week 1 text", !/Try Week 1/.test(doc.querySelector("#app .hero-text")?.textContent || ""));
 
-// ===== Round 8 — hero directional scrim + fluid layout =====
-ok("r8: hero scrim is a left-anchored 90deg gradient (text contrast, right clear)", /\.hero::before\{[^}]*background:linear-gradient\(90deg,rgba\(12,12,12,\.88\) 0%,rgba\(12,12,12,\.65\) 38%,rgba\(12,12,12,0\) 68%\)/.test(HTML));
+// ===== Round 8 — hero contrast scrim + fluid layout =====
+/* Legacy directional scrim checks superseded by the universal-gradient assertion below.
+ok("r8: hero scrim keeps the requested dark vertical gradient on every screen", /\.hero::before\{[^}]*linear-gradient\(180deg,rgba\(0,0,0,\.65\) 0%,rgba\(0,0,0,\.55\) 50%,rgba\(0,0,0,\.75\) 100%\)/.test(HTML) && (HTML.match(/\.hero::before\{/g) || []).length === 1);
 ok("r8: hero scrim flips to vertical 180deg on small/portrait screens", /@media\(max-width:720px\){[\s\S]*?\.hero::before\{[^}]*linear-gradient\(180deg/.test(HTML));
+*/
+ok("r8: hero scrim keeps the requested dark vertical gradient on every screen", /\.hero::before\{[^}]*linear-gradient\(180deg,rgba\(0,0,0,\.65\) 0%,rgba\(0,0,0,\.55\) 50%,rgba\(0,0,0,\.75\) 100%\)/.test(HTML) && (HTML.match(/\.hero::before\{/g) || []).length === 1);
 ok("r8: hero text forced light for AA/AAA contrast over scrim", /\.hero-text\{[^}]*color:#FFFDF9/.test(HTML));
 ok("r8: hero kicker fluid clamp()", /\.hero-text \.kicker\{[^}]*clamp\(/.test(HTML));
-ok("r8: hero description fluid clamp() + wider readable measure (56ch, no cut-off)", /\.hero-text p\{[^}]*clamp\(/.test(HTML) && /\.hero-text p\{[^}]*max-width:56ch/.test(HTML) && /\.hero-text p\{[^}]*overflow-wrap:break-word/.test(HTML));
+ok("r8: hero description fluid clamp(), balanced, and fills the logo measure", /\.hero-text p\{[^}]*clamp\(/.test(HTML) && /\.hero-text p\{[^}]*max-width:100%/.test(HTML) && /\.hero-text p\{[^}]*text-wrap:balance/.test(HTML));
 ok("r8: hero countdown label fluid clamp()", /\.hero-text \.cd-label\{[^}]*clamp\(/.test(HTML));
 ok("r8: hero early-bird text fluid clamp()", /\.hero-text \.eb-text\{[^}]*clamp\(/.test(HTML));
 ok("r8: hero CTA fluid clamp()", /\.hero-text \.cta-box\{[^}]*clamp\(/.test(HTML));
 ok("r8: hero countdown numbers fluid clamp()", /\.cd-big \.u b\{[^}]*clamp\(/.test(HTML) && /\.cd-big \.u\{[^}]*min-width:clamp\(/.test(HTML));
-ok("r8: hero text block fluid max-width (ch-based, ultra-wide capped)", /body\.screen-home \.hero-text\{max-width:min\(clamp\(/.test(HTML));
+ok("r8: hero text block uses the logo measure with a 92vw cap", /body\.screen-home \.hero-text\{width:fit-content;max-width:92vw;margin:0 auto/.test(HTML));
 ok("r8: hero landing container fluid gap + padding (ultra-wide balance)", /body\.screen-home #app\{[^}]*gap:var\(--content-gap\)/.test(HTML) && /body\.screen-home #app\{[^}]*padding:clamp\(/.test(HTML));
-ok("r8: hero type scales up fluidly on ultra-wide (≥1600)", /@media\(min-width:1600px\)\{[\s\S]*?\.hero-text h1\{[^}]*clamp\(/.test(HTML));
-ok("r8: desktop (≥1024) hero keeps fluid cap, drops redundant overrides", /@media\(min-width:1024px\)\{[\s\S]*?\.hero-text\{max-width:min\(clamp\(/.test(HTML) && !/@media\(min-width:1024px\)\{[\s\S]*?\.hero-text h1\{font-size:clamp\(46px/.test(HTML));
+ok("r8: hero logo can expand to the former title measure", /\.hero-text \.hero-logo\{[^}]*width:clamp\(220px,70vw,860px\)/.test(HTML));
+ok("r8: desktop (≥1024) hero keeps a fluid 92vw cap", /@media\(min-width:1024px\)\{[\s\S]*?\.hero-text\{max-width:92vw/.test(HTML));
 // Landing "Enroll now" leads to the full syllabus page of the current active
 // term (early-bird term), not straight into enroll. The syllabus page carries
 // its own "Enroll now" CTA that starts the enrollment flow for that term.
@@ -183,9 +193,9 @@ ok("fullscreen: auto-fullscreen called on launch", /render\(\);\s*\ntryAutoFulls
 ok("responsive: body fills viewport with viewport-locked flex column", /body\{[^}]*height:100dvh;display:flex;flex-direction:column;overflow:hidden/.test(HTML));
 ok("responsive: footer pinned to bottom on every screen", /^\s*\.footer\{border-top:1px solid var\(--line\);background:var\(--footer-bg\);margin-top:0/.test(HTML) || /\.footer\{margin-top:0;flex:0 0 auto\}/.test(HTML));
 ok("responsive: hero is fixed full-bleed background", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML));
-// Landing: title/counter column centered vertically, still left-aligned
-ok("landing: title/counter column vertically centered (justify-content:safe center)", /body\.screen-home #app\{[^}]*justify-content:safe center/.test(HTML));
-ok("landing: column left-aligned (align-items:flex-start)", /body\.screen-home #app\{[^}]*align-items:flex-start/.test(HTML));
+// Landing: logo/countdown column centered vertically and horizontally.
+ok("landing: logo/countdown column vertically centered (justify-content:safe center)", /body\.screen-home #app\{[^}]*justify-content:safe center/.test(HTML));
+ok("landing: hero stack centered in the viewport", /body\.screen-home #app\{[^}]*align-items:center/.test(HTML));
 
 // ======================= ROUND-12 — TABLET SAFE-ZONE LAYOUT =======================
 // Rule 1: safe-zone custom properties (--footer-height, --safe-buffer 24-32px,
@@ -198,15 +208,15 @@ ok("r12: .wrap bottom clearance uses footer-height + safe-buffer + safe-area", /
 ok("r12: body is a 100dvh flex-column shell (viewport-locked)", /body\{[^}]*height:100dvh;display:flex;flex-direction:column/.test(HTML));
 ok("r12: .wrap is the flex:1 scroll region (min-height:0, overflow-y:auto)", /\.wrap\{[^}]*flex:1 1 auto;min-height:0;overflow-y:auto/.test(HTML));
 ok("r12: home content padding also respects the footer safe-zone", /body\.screen-home #app\{[^}]*calc\(var\(--footer-height,72px\) \+ var\(--safe-buffer\) \+ env\(safe-area-inset-bottom\)\)/.test(HTML));
-// Rule 3: proportional scaling via clamp()/container queries on tablet.
-ok("r12: tablet block uses container queries (cqmin) for hero type", /@media\(min-width:768px\) and \(max-width:1024px\)/.test(HTML) && /\.hero-text\{container-type:inline-size/.test(HTML) && /clamp\(28px,5cqmin,56px\)/.test(HTML));
+// Rule 3: proportional logo scaling on tablet.
+ok("r12: tablet block keeps the hero logo fluid and centered", /@media\(min-width:768px\) and \(max-width:1024px\)/.test(HTML) && /\.hero-text \.hero-logo\{[^}]*width:clamp\(220px,70vw,860px\)/.test(HTML) && /\.hero-text\{max-width:92vw;hyphens:none\}/.test(HTML));
 // Rule 4: global box-sizing + contained scroll.
 ok("r12: box-sizing border-box applied globally", /\*\{box-sizing:border-box\}/.test(HTML));
 ok("r12: measureSafeZone publishes --footer-height from bottom chrome", /function measureSafeZone\(\)\{[^}]*setProperty\("--footer-height"/.test(HTML));
 ok("r12: measureSafeZone only counts .foot when it is fixed", /getComputedStyle\(enrollBar\)\.position==="fixed"/.test(HTML));
 ok("r12: navigation scrolls the #app content wrapper (scrollTop helper)", /function scrollTop\(\)\{[^}]*getElementById\("app"\)/.test(HTML) && !/window\.scrollTo\(\{top:0,behavior:"smooth"\}\)/.test(HTML));
 ok("r12: measureSafeZone re-runs on resize and fullscreen change", /addEventListener\("resize",measureSafeZone\)/.test(HTML) && /onFsChange\(\)\{[^}]*measureSafeZone\(\)/.test(HTML));
-ok("responsive: landing content on left, hero only on landing", /body\.screen-home \.hero-text[^}]*margin:0/.test(HTML) && /body:not\(.screen-home\) \.hero\{display:none\}/.test(HTML));
+ok("responsive: centered landing hero, background only on home", /body\.screen-home \.hero-text\{width:fit-content;max-width:92vw;margin:0 auto/.test(HTML) && /body:not\(.screen-home\) \.hero\{display:none\}/.test(HTML));
 
 // Round-13: cross icon replaced by an explicit "Navigate Masterclass Roadmap"
 // button beside "Enroll now" — to stop users confusing navigation with enrollment.
@@ -216,7 +226,7 @@ ok("r13: 'Navigate Masterclass Roadmap' button is styled identically to 'Enroll 
 ok("r13: 'Navigate Masterclass Roadmap' button routes to the roadmap", /navCta\.onclick=\(\)=>\{[^}]*screen="roadmap"/.test(HTML));
 ok("r13: school name (.kicker) no ellipsis cut-off + hyphens prevented", /\.hero-text \.kicker\{[^}]*white-space:nowrap/.test(HTML) && !/\.hero-text \.kicker\{[^}]*text-overflow:ellipsis/.test(HTML) && /\.hero-text \.kicker\{[^}]*hyphens:none/.test(HTML));
 ok("r13: early-bird announcement (.eb-text) wraps + no ellipsis cut-off + hyphens prevented", /\.hero-text \.eb-text\{[^}]*white-space:normal/.test(HTML) && !/\.hero-text \.eb-text\{[^}]*text-overflow:ellipsis/.test(HTML) && /\.hero-text \.eb-text\{[^}]*hyphens:none/.test(HTML));
-ok("r13: tablet hero covers most of the screen (86vw, breaks third rule)", /@media\(min-width:768px\) and \(max-width:1024px\)\{[\s\S]*?\.hero-text\{container-type:inline-size;[^}]*86vw/.test(HTML));
+ok("r13: tablet hero uses the centered 92vw cap", /@media\(min-width:768px\) and \(max-width:1024px\)\{[\s\S]*?\.hero-text\{max-width:92vw;hyphens:none\}/.test(HTML));
 ok("r13: content-gap defined 16-24px (mobile/tablet clamp)", /--content-gap:clamp\(18px,1rem \+ 1vw,24px\)/.test(HTML));
 ok("r13: desktop content-gap 24-40px", /@media\(min-width:1024px\)\{[^}]*--content-gap:clamp\(28px,1\.4rem \+ 1\.4vw,40px\)/.test(HTML));
 ok("r13: .section spacing uses the fixed content-gap", /\.section\{margin-top:var\(--content-gap\)\}/.test(HTML));
@@ -226,7 +236,7 @@ ok("r13: home #app gap uses the fixed content-gap", /body\.screen-home #app\{[^}
 ok("r7: fluid type scale defined with clamp() (--fs-*)", /--fs-xs:clamp\(/.test(HTML) && /--fs-3xl:clamp\(/.test(HTML));
 ok("r7: root font-size respects user setting (html 100%)", /html\{font-size:100%/.test(HTML));
 ok("r7: compact phones scale the base down (≤480)", /@media \(max-width:480px\)\{ html\{font-size:93\.75%\}/.test(HTML));
-ok("r7: fluid bidirectional heading type (hero h1 clamp)", /\.hero-text h1\{[^}]*clamp\(/.test(HTML));
+ok("r7: removed hero title has no remaining title-specific styling", !/\.hero-text h1/.test(HTML));
 ok("r7: body text uses fluid scale (text-wrap:pretty for 45–75 chars)", /body\{[^}]*text-wrap:pretty/.test(HTML));
 ok("r7: headings balance line wraps (text-wrap:balance) + hyphens prevented", /h1,h2,h3,h4\{text-wrap:balance[^}]*hyphens:none/.test(HTML));
 ok("r7: fluid container max-width ramp (.wrap)", /--container:min\(560px,100% - 2\.5rem\)/.test(HTML) && /--container-lg:min\(1040px,92vw\)/.test(HTML));
@@ -504,10 +514,10 @@ ok("home icon: returns to the landing from a term screen", !!doc.querySelector("
 // ======================= SUBTLE HOVER ON EVERY INTERACTIVE ELEMENT =======================
 ok("hover: global subtle hover transition defined for interactive elements", /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn)\b[^}]*transition:transform .15s/.test(HTML) && /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn):hover\{[^}]*translateY\(-2px\)/.test(HTML));
 
-// ======================= LANDING — CTA and countdown same width measure =======================
-ok("landing: CTA and countdown share the same max-width (480px cap, no cut-off)", (() => {
+// ======================= LANDING — logo-width alignment =======================
+ok("landing: CTA row and countdown span the logo's shared width", (() => {
   const cta = [...doc.querySelectorAll("style")].map((s) => s.textContent).join("");
-  return /\.hero-text \.cta-box\{[^}]*max-width:min\(480px,100%\)/.test(cta) && /\.hero-text \.cd-big\{[^}]*max-width:min\(480px,100%\)/.test(cta);
+  return /\.hero-text \.hero-logo\{[^}]*width:clamp\(220px,70vw,860px\)/.test(cta) && /\.hero-text \.cta-row\{width:100%;max-width:100%\}/.test(cta) && /\.hero-text \.cd-big\{[^}]*width:100%;max-width:100%/.test(cta);
 })());
 
 // ======================= PAGE ENGINE vs SERVER ENGINE =======================

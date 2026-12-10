@@ -2,8 +2,8 @@
  * scripts/update-art-galleries.mjs
  *
  * Updates index.html so that:
- *   1. HERO_IMAGES uses all 6 converted WebP artworks (random order) for
- *      the landing page hero loop.
+ *   1. HERO_IMAGES uses all 6 converted WebP artworks and the December
+ *      banner (random order) for the landing page hero loop.
  *   2. TERM_GALLERY includes all 6 WebP artworks under term 1.
  */
 
@@ -16,7 +16,7 @@ const HTML = path.join(ROOT, "index.html");
 const html = fs.readFileSync(HTML, "utf8");
 
 // ------------------------------------------------------------------
-// 1. HERO_IMAGES — replace embedded base64 JPEG with 6 /art/*.webp URLs
+// 1. HERO_IMAGES — use all uploaded artwork plus the December campaign banner
 // ------------------------------------------------------------------
 const ART_FILES = [
   "3d-showcase-csda-jpg.webp",
@@ -25,6 +25,7 @@ const ART_FILES = [
   "ibaga-character-sheet-csda-png.webp",
   "pinnading-character-process-csda-png.webp",
   "sea-slugs-character-sheet-csda-png.webp",
+  "december-banner.jpg",
 ].map((f) => `/art/${f}`);
 
 // Shuffled copy for random order on every page load.
@@ -110,5 +111,5 @@ updated = before + newClosing + after;
 
 fs.writeFileSync(HTML, updated);
 console.log("index.html updated:");
-console.log(`  HERO_IMAGES: ${shuffled.length} WebP artworks (random order)`);
+console.log(`  HERO_IMAGES: ${shuffled.length} landing images (random order)`);
 console.log(`  TERM_GALLERY: +${galleryItems.length} WebP artworks for term 1`);

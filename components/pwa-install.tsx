@@ -21,6 +21,8 @@ interface InstallPromptEvent extends Event {
 }
 
 const SW_URL = "/sw.js";
+const INSTALL_NUDGE_INTERVAL = 3 * 60 * 1000;
+const INSTALL_NUDGE_DURATION = 12 * 1000;
 
 function InstallIcon({ size = 18 }: { size?: number }) {
   return (
@@ -168,6 +170,7 @@ export default function PwaInstall() {
   const [canInstall, setCanInstall] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [nudgeVisible, setNudgeVisible] = useState(false);
 
   /* Service worker + the one-shot install prompt.
      The listener is attached BEFORE the worker is registered, so the
@@ -185,6 +188,7 @@ export default function PwaInstall() {
       setInstalled(true);
       setCanInstall(false);
       setGuideOpen(false);
+      setNudgeVisible(false);
     };
 
     window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
@@ -213,7 +217,36 @@ export default function PwaInstall() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!canInstall || installed) {
+      setNudgeVisible(false);
+      return;
+    }
+
+    let showTimer: ReturnType<typeof setTimeout>;
+    let hideTimer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      showTimer = setTimeout(() => {
+        if (document.visibilityState === "visible") {
+          setNudgeVisible(true);
+          hideTimer = setTimeout(
+            () => setNudgeVisible(false),
+            INSTALL_NUDGE_DURATION,
+          );
+        }
+        schedule();
+      }, INSTALL_NUDGE_INTERVAL);
+    };
+
+    schedule();
+    return () => {
+      clearTimeout(showTimer);
+      clearTimeout(hideTimer);
+    };
+  }, [canInstall, installed]);
+
   const handleInstall = useCallback(() => {
+    setNudgeVisible(false);
     const event = promptRef.current;
     if (!event) {
       // No prompt available — show the manual route for this browser.
@@ -244,15 +277,47 @@ export default function PwaInstall() {
   return (
     <>
       {canInstall && (
-        <button
-          type="button"
-          onClick={handleInstall}
-          title="Install the CSDA 2027 app"
-          aria-label="Install the CSDA 2027 app"
-          className="fixed right-4 z-40 flex h-11 w-11 items-center justify-center rounded-2xl border border-[#d9ccb9] bg-white text-[#d97706] shadow-[0_4px_14px_rgba(35,31,32,0.12)] transition hover:-translate-y-0.5 hover:border-[#d97706] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d97706] bottom-[calc(env(safe-area-inset-bottom)+124px)] md:bottom-20"
-        >
-          <InstallIcon />
-        </button>
+        <>
+          <button
+            type="button"
+            onClick={handleInstall}
+            title="Install the CSDA 2027 app"
+            aria-label="Install the CSDA 2027 app"
+            className="fixed right-4 z-40 flex h-11 w-11 items-center justify-center rounded-2xl border border-[#d9ccb9] bg-white text-[#d97706] shadow-[0_4px_14px_rgba(35,31,32,0.12)] transition hover:-translate-y-0.5 hover:border-[#d97706] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d97706] bottom-[calc(env(safe-area-inset-bottom)+124px)] md:bottom-20"
+          >
+            <InstallIcon />
+          </button>
+          {nudgeVisible && (
+            <aside
+              aria-label="Install the CSDA 2027 app"
+              className="fixed bottom-[calc(env(safe-area-inset-bottom)+1.5rem)] left-4 z-40 flex w-[min(22rem,calc(100vw-2rem))] items-center gap-3 rounded-2xl border border-[#d9ccb9] bg-white p-3 text-[#231F20] shadow-[0_12px_32px_rgba(35,31,32,0.18)]"
+            >
+              <div className="flex min-w-0 flex-1 flex-col">
+                <strong className="text-sm font-extrabold">
+                  Install the CSDA 2027 app
+                </strong>
+                <span className="text-xs text-[#736b62]">
+                  Quick access from your home screen.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleInstall}
+                className="shrink-0 rounded-lg bg-[#d97706] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#b45309] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d97706]"
+              >
+                Install app
+              </button>
+              <button
+                type="button"
+                onClick={() => setNudgeVisible(false)}
+                aria-label="Dismiss install message"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-lg leading-none text-[#736b62] hover:bg-[#fbf1e2]"
+              >
+                ×
+              </button>
+            </aside>
+          )}
+        </>
       )}
 
       {guideOpen && (
