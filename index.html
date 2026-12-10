@@ -463,6 +463,31 @@ window.addEventListener("appinstalled",function(){
   .gallery-lb{position:fixed;inset:0;z-index:60;background:rgba(20,18,16,.86);display:flex;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(4px)}
   .gallery-lb-card{position:relative;max-width:min(720px,92vw);max-height:92vh;display:flex;flex-direction:column;align-items:center;gap:14px;overflow:hidden;background:#fff}
   .gallery-lb-card img{max-width:100%;max-height:74vh;object-fit:contain;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  /* Landing page gallery — subtle drift animation */
+  @keyframes drift {
+    0% { transform: translate(0, 0) rotate(0deg); }
+    33% { transform: translate(4px, -2px) rotate(1deg); }
+    66% { transform: translate(-2px, 3px) rotate(-1deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+  }
+  .animate-drift { animation: drift 7s ease-in-out infinite; }
+  .home-gallery-header { margin-bottom: 20px; }
+  .home-gallery-kicker { font: 700 11px ui-monospace, monospace; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink5); margin: 0 0 8px; }
+  .home-gallery-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+  .home-gallery-filter-btn { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 8px 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink6); cursor: pointer; transition: all 0.2s; }
+  .home-gallery-filter-btn:hover { background: var(--paper); border-color: var(--line2); }
+  .home-gallery-filter-btn-active { background: #231F20; color: #fff; border-color: #231F20; }
+  .home-gallery-grid { columns: 1; gap: 16px; }
+  @media (min-width: 640px) { .home-gallery-grid { columns: 2; } }
+  @media (min-width: 1024px) { .home-gallery-grid { columns: 3; } }
+  .home-gallery-item { break-inside: avoid; position: relative; overflow: hidden; border-radius: 24px; background: var(--paper); border: 1px solid var(--line); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; display: inline-block; width: 100%; margin-bottom: 16px; }
+  .home-gallery-item:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(35,31,32,0.12); }
+  .home-gallery-item img { width: 100%; height: auto; display: block; transition: transform 0.5s; }
+  .home-gallery-item:hover img { transform: scale(1.03); }
+  .home-gallery-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.70), transparent); opacity: 0.85; transition: opacity 0.2s; }
+  .home-gallery-item:hover .home-gallery-overlay { opacity: 0.95; }
+  .home-gallery-badge { position: absolute; bottom: 14px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .home-gallery-badge span { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: rgba(30,28,26,0.9); padding: 6px 12px; border-radius: 999px; backdrop-filter: blur(2px); border: 1px solid rgba(255,255,255,0.1); }
   .gallery-lb-cap{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:#fff}
   .gallery-lb-cap .tg-kind{color:var(--accent-on-dark)}
   /* Header */
@@ -1475,6 +1500,88 @@ function renderHome(app){
   const ebActive=isEarlyBirdActive(ebTerm,now);
   const eb=el("div"); eb.className="eb-text"; eb.textContent=ebActive?`EARLY BIRD . 15%OFF. LIVE NOW · SAVE ${php(FEES.bundles.earlyBird.save.f2f)}`:`EARLY BIRD . 15%OFF. STARTS ${fmtDate(enrollmentOpenOf(ebTerm))}`;
   ht.appendChild(eb);
+
+  /* ===== Landing Page Gallery — all uploaded artworks, random order, subtle drift ===== */
+  const hg=el("div"); hg.className="mt-10 home-gallery-section";
+  hg.innerHTML=`
+    <div class="home-gallery-header">
+      <p class="home-gallery-kicker">Gallery</p>
+      <h3 class="tld-h2" style="margin:4px 0 8px 0">Student Works & Term Progression</h3>
+      <div class="home-gallery-filters"></div>
+    </div>
+    <div class="home-gallery-grid" id="home-gallery-grid"></div>
+  `;
+  app.appendChild(hg);
+
+  // Gallery state
+  let hgActiveFilter="All";
+  let hgSelectedItem=null;
+  let hgLB=null;
+  const HOME_GALLERY_FILTERS=["All","Concept Art","2D Animation","3D Builds"];
+  const HOME_GALLERY_ITEMS=[
+    { id:1, src:"/art/art-cover.jpg", cap:"Studio showcase cover", stage:"Concept Art", badge:"Concept Art", module:"Module 1: Character Design Fundamentals" },
+    { id:2, src:"/art/art-splash.jpg", cap:"Splash study — colour & form", stage:"Concept Art", badge:"Concept Art", module:"Module 2: Concept Art for Character Design" },
+    { id:3, src:"/art/art-23.jpg", cap:"Composition No. 23", stage:"Concept Art", badge:"Concept Art", module:"Module 2: Concept Art for Character Design" },
+    { id:4, src:"/art/art-25.jpg", cap:"Composition No. 25", stage:"2D Animation", badge:"2D Animation", module:"Module 3: 2D Character Animation" },
+    { id:5, src:"/art/art-pg01.jpg", cap:"Process page — sketch → finish", stage:"Concept Art", badge:"Concept Art", module:"Module 1: Character Design Fundamentals" },
+    { id:6, src:"/art/3d-showcase-csda-jpg.webp", cap:"3D Showcase — rigged character turntable", stage:"3D Builds", badge:"3D Build", module:"Module 4: 3D Character Build & Rig" },
+    { id:7, src:"/art/axetransparent-3d-asset-csda-png.webp", cap:"Axe — 3D asset study", stage:"3D Builds", badge:"3D Build", module:"Module 4: 3D Character Build & Rig" },
+    { id:8, src:"/art/ibaga-character-sheet-2-csda-png.webp", cap:"Ibaga — character sheet 2", stage:"Concept Art", badge:"Concept Art", module:"Module 2: Concept Art for Character Design" },
+    { id:9, src:"/art/ibaga-character-sheet-csda-png.webp", cap:"Ibaga — character sheet", stage:"Concept Art", badge:"Concept Art", module:"Module 2: Concept Art for Character Design" },
+    { id:10, src:"/art/pinnading-character-process-csda-png.webp", cap:"Pinading — character process", stage:"Concept Art", badge:"Concept Art", module:"Module 1: Character Design Fundamentals" },
+    { id:11, src:"/art/sea-slugs-character-sheet-csda-png.webp", cap:"Sea Slugs — character sheet", stage:"2D Animation", badge:"2D Animation", module:"Module 3: 2D Character Animation" },
+  ];
+
+  function shuffleArray(arr){ const r=arr.slice(); for(let i=r.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [r[i],r[j]]=[r[j],r[i]]; } return r; }
+  const hgShuffled=shuffleArray(HOME_GALLERY_ITEMS);
+
+  function renderHomeGallery(){
+    const grid=document.getElementById("home-gallery-grid");
+    if(!grid) return;
+    grid.innerHTML="";
+    const baseItems=HOME_GALLERY_ITEMS; // all items regardless of term
+    const filtered=hgActiveFilter==="All"?hgShuffled.slice(0,9):hgShuffled.filter((it)=>it.stage===hgActiveFilter);
+    const filtBox=hg.querySelector(".home-gallery-filters");
+    HOME_GALLERY_FILTERS.forEach((filter)=>{
+      const isActive=hgActiveFilter===filter;
+      const btn=el("button"); btn.textContent=filter;
+      btn.className="home-gallery-filter-btn"+(isActive?" home-gallery-filter-btn-active":"");
+      btn.onclick=()=>{ hgActiveFilter=filter; renderHomeGallery(); };
+      filtBox.appendChild(btn);
+    });
+    filtered.forEach((item)=>{
+      const it=el("div"); it.className="home-gallery-item";
+      it.innerHTML=`
+        <img src="${item.src}" alt="${item.cap}" loading="lazy" class="animate-drift">
+        <div class="home-gallery-overlay"></div>
+        <div class="home-gallery-badge"><span>${item.badge}</span></div>
+      `;
+      it.onclick=()=>{ hgSelectedItem=item; openHomeGalleryLightbox(); };
+      grid.appendChild(it);
+    });
+  }
+
+  function openHomeGalleryLightbox(){
+    closeHomeGalleryLightbox();
+    const item=hgSelectedItem; if(!item) return;
+    const ov=el("div"); ov.className="gallery-lb";
+    ov.innerHTML=`<div class="gallery-lb-card">
+      <img src="${item.src}" alt="${item.cap}">
+      <div class="gallery-lb-cap">
+        <span class="tg-kind uppercase tracking-wider text-[11px] font-semibold text-[#D97706]">${item.module}</span>
+        <h4 class="gallery-lb-title">${item.cap}</h4>
+      </div>
+      <button type="button" class="pop-x" aria-label="Close">×</button>
+    </div>`;
+    document.body.appendChild(ov); hgLB=ov;
+    ov.querySelector(".pop-x").onclick=()=>closeHomeGalleryLightbox();
+    ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closeHomeGalleryLightbox(); });
+    document.addEventListener("keydown",hgLBKey);
+  }
+  function hgLBKey(e){ if(e.key==="Escape") closeHomeGalleryLightbox(); }
+  function closeHomeGalleryLightbox(){ if(hgLB){ hgLB.remove(); hgLB=null; document.removeEventListener("keydown",hgLBKey); hgSelectedItem=null; } }
+
+  renderHomeGallery();
   app.appendChild(ht);
   // The original "Explore the masterclass roadmap" fab icon (a circle-plus
   // that opened the info popup) has been removed entirely. The hero's
