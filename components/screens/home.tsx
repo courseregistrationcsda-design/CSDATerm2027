@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useState } from "react";
 import type { Screen } from "@/components/app-shell";
 import { useNow } from "@/components/use-now";
@@ -55,12 +56,17 @@ export function HomeScreen({
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-700 p-8 text-white shadow-lg md:p-12">
         <PaperCutArt />
         <div className="relative">
+          <Image
+            src="/art/term-logo-2027.png"
+            alt="CSDA 2027 Term Classes logo"
+            width={1471}
+            height={459}
+            priority
+            className="mx-auto mb-[15px] h-auto w-[min(70vw,860px)] max-w-full"
+          />
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-300">
             {school.program}
           </p>
-          <h1 className="mt-2 text-2xl font-bold leading-tight tracking-tight md:text-4xl">
-            {school.edition}
-          </h1>
           <p className="mt-3 max-w-md text-sm text-zinc-300 md:text-base">
             Three 14-week terms of creative digital arts — {schedule.days.join(", ")},{" "}
             {schedule.format.toLowerCase()}, in Baguio. One seat at a time.

@@ -107,6 +107,11 @@ if (exists("art/term-logo-2027.png")) {
     "the term logo source is the transparent 1471×459 PNG",
     logo.width === 1471 && logo.height === 459 && logo.format === "png" && logo.hasAlpha,
   );
+  ok(
+    "the Next.js public logo matches the source artwork",
+    exists("public/art/term-logo-2027.png") &&
+      readBin("public/art/term-logo-2027.png").equals(readBin("art/term-logo-2027.png")),
+  );
 }
 
 const EXPECTED_ICONS = [
@@ -380,6 +385,13 @@ ok(
 // 7. The Next.js app
 // ============================================================
 section("Next.js app");
+const HOME = read("components/screens/home.tsx");
+ok(
+  "the Next.js landing uses the transparent logo instead of a visible edition heading",
+  /src="\/art\/term-logo-2027\.png"/.test(HOME) &&
+    /mb-\[15px\]/.test(HOME) &&
+    !/\{school\.edition\}/.test(HOME),
+);
 ok("app/manifest.ts exists", exists("app/manifest.ts"));
 if (exists("app/manifest.ts")) {
   const m = read("app/manifest.ts");
