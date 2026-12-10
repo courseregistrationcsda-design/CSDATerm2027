@@ -450,13 +450,19 @@ ok("r8: enrollment inbox is the registrar's gmail", /enrollmentInbox:"horizonenr
 // It opens the email CSDA sent the parent — From CSDA, To the parent's
 // address — not a mailto that asks the parent to write to themselves.
 ok("r10: 'Check email' opens the received-email preview, not a mailto", /check-email-btn"\)\.onclick=\(\)=>\{\s*openCheckEmailPop\(r\)/.test(HTML) && !/check-email-btn"\)\.onclick[\s\S]{0,200}?mailto:/.test(HTML));
-ok("r10: the preview is built by familyEmailHtml(r)", /function familyEmailHtml\(r\)/.test(HTML) && /openCheckEmailPop[\s\S]{0,900}?familyEmailHtml\(r\)/.test(HTML));
-ok("r10: the preview is addressed from CSDA to the recipient", /mail-row[\s\S]{0,400}?From[\s\S]{0,200}?To/.test(HTML) && /SCHOOL\.enrollmentInbox/.test(HTML));
+ok("r10: the preview is built by familyEmailHtml(r)", /function familyEmailHtml\(r\)/.test(HTML) && /openCheckEmailPop[\s\S]{0,1400}?familyEmailHtml\(r\)/.test(HTML));
+ok("r10: the preview is addressed from CSDA to the recipient", /mail-row[\s\S]{0,400}?From[\s\S]{0,200}?To/.test(HTML));
+ok("r10: the preview's sender and reply-to come from the server's email metadata",
+  /meta\.fromName/.test(HTML) && /meta\.fromAddress/.test(HTML) && /meta\.replyTo/.test(HTML) && /meta\.subject/.test(HTML));
+ok("r10: the pool flag comes from the server, not a fresh client-side guess",
+  /typeof meta\.pool==="boolean"/.test(HTML));
+ok("r10: an unsent email is never presented as delivered",
+  /r\.mailSent!==false/.test(HTML) && /Preview email/.test(HTML));
 ok("r10: the preview carries the subject line the server sends", /function enrollmentSubject\(r\)/.test(HTML) && /New enrollment — /.test(HTML) && /Pool request — /.test(HTML));
 ok("r10: confirmation email includes reference + next steps", /Reference number: <strong style="font-size:16px">\$\{esc\(r\.reference\)\}/.test(HTML) && /PAYMENT\.order\.map/.test(HTML) && /PAYMENT\.notice/.test(HTML));
 ok("r10: the preview keeps bank details out of the app", /CSDA never shows them on the app/.test(HTML) && !/familyEmailHtml[\s\S]{0,4000}?PAYMENT\.accountNumber/.test(HTML));
 ok("r10: 'Reply to CSDA' replies to the school inbox, not the parent",
-  /function replyHref\(r\)/.test(HTML) && /mailto:"\+SCHOOL\.enrollmentInbox/.test(HTML));
+  /function replyHref\(r\)/.test(HTML) && /const inbox=meta\.replyTo\|\|SCHOOL\.enrollmentInbox/.test(HTML) && /return "mailto:"\+inbox/.test(HTML));
 ok("dev: Nino Jose B. Seriosa credited as developer & concept (source + footer)", /Developer & concept: Nino Jose B\. Seriosa/.test(HTML) && /Developed & conceptualized by Nino Jose B\. Seriosa/.test(HTML));
 
 // ======================= ROADMAP WINDOW — pool/FAQ no longer below the roadmap =======================
@@ -608,6 +614,8 @@ ok("landing: CTA and countdown share the same max-width (480px cap, no cut-off)"
     ok("confirmation: the preview is from CSDA to the recipient's address",
       /From/.test(hdr) && /Cordillera School of Digital Arts/.test(hdr) &&
         /To/.test(hdr) && /preview@example\.com/.test(hdr) && /Subject/.test(hdr));
+    ok("confirmation: the preview shows the sender address the mail came from",
+      /horizonenrollments\.csda@gmail\.com/.test(hdr));
     ok("confirmation: the preview carries the recipient's reference number",
       body.includes((conf.querySelector(".ref")?.textContent || "").trim()));
     ok("confirmation: the preview shows the 50/30/20 payment schedule with long dates",
@@ -631,6 +639,43 @@ ok("landing: CTA and countdown share the same max-width (480px cap, no cut-off)"
   doc.getElementById("done-btn")?.click(); await sleep(160);
   ok("confirmation: 'Done' returns to the landing page",
     !doc.querySelector("#app .conf") && !!doc.querySelector(".hero-text") && !doc.querySelector("#app .steps"));
+
+  // --- When the email was never sent, it must not read as delivered ---
+  {
+    const realFetch = win.fetch;
+    win.fetch = async () => ({ ok: true, json: async () => ({ ok: true, reference: "CSDA-2027-NOMAIL", emails: { familySent: false, registrarSent: false } }) });
+    doc.querySelector("#home-btn")?.click(); await sleep(120);
+    const nav4 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
+    nav4?.click(); await sleep(140);
+    doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(140);
+    doc.querySelector("#rm-syllabus")?.click(); await sleep(160);
+    Array.from(doc.querySelectorAll("#app .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
+    await sleep(160);
+    setVal("e-student", "No Mail Student");
+    setVal("e-parent", "No Mail Parent");
+    setVal("e-email", "nomail@example.com");
+    const cont2 = () => Array.from(doc.querySelectorAll(".foot button")).find((b) => b.textContent === "Continue");
+    cont2()?.click(); await sleep(100);
+    cont2()?.click(); await sleep(140);
+    cont2()?.click(); await sleep(140);
+    const ack2 = doc.querySelector("#e-policy");
+    if (ack2) { ack2.checked = true; ack2.dispatchEvent(new win.Event("change", { bubbles: true })); }
+    await sleep(60);
+    Array.from(doc.querySelectorAll(".foot button")).find((b) => /Submit enrollment/.test(b.textContent || ""))?.click();
+    await sleep(300);
+
+    const btn = doc.getElementById("check-email-btn");
+    ok("confirmation: an unsent email is not presented as delivered",
+      !!btn && btn.textContent.trim() === "Preview email" &&
+        /could not be sent/i.test(doc.querySelector("#app .conf")?.textContent || ""));
+    btn?.click(); await sleep(160);
+    const card2 = doc.querySelector(".mail-card");
+    ok("confirmation: the preview of an unsent email says so",
+      !!card2 && /not sent yet/i.test(card2.querySelector(".legal-head")?.textContent || "") &&
+        /could not send/i.test(card2.querySelector(".legal-sub")?.textContent || ""));
+    doc.getElementById("mail-close")?.click(); await sleep(80);
+    win.fetch = realFetch;
+  }
 }
 
 console.log(`\n${pass}/${pass + fail} landing/fees/enroll render checks passed`);

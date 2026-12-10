@@ -11,8 +11,18 @@
 
 import { buildQuote } from "@/lib/quote";
 import { phaseForTerm } from "@/lib/phase";
-import { sendEnrollmentEmails, SCHOOL_EMAIL } from "@/lib/email";
-import { registrarEmail, familyEmail } from "@/lib/templates";
+import {
+  sendEnrollmentEmails,
+  SCHOOL_EMAIL,
+  mailIdentity,
+  enrollmentSubject as mailSubject,
+} from "@/lib/email";
+import {
+  registrarEmail,
+  familyEmail,
+  enrollmentSubject,
+  familyEmailTitle,
+} from "@/lib/templates";
 import { getTermById, school, policies } from "@/data/program";
 
 
@@ -111,7 +121,7 @@ export async function POST(request: Request) {
     emails = await sendEnrollmentEmails({
       parentEmail,
       registrarEmail: SCHOOL_EMAIL,
-      subject: `${student} — ${quote.planLabel}`,
+      subject: enrollmentSubject({ student, planLabel: quote.planLabel, pool }),
       registrarText: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference, pool }).text,
       registrarHtml: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference, pool }).html,
       familyText: familyEmail({ quote, student, parentName, reference, pool, perks: policies.perks }).text,
@@ -121,6 +131,10 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 
+  // The exact email the family receives — the in-app preview renders these
+  // values instead of rebuilding the subject and sender in the browser.
+  const identity = mailIdentity();
+
   return Response.json({
     ok: true,
     reference,
@@ -129,6 +143,14 @@ export async function POST(request: Request) {
       registrarSent: emails[0].sent,
       familySent: emails[1].sent,
       dryRun: emails[0].dryRun,
+    },
+    email: {
+      subject: mailSubject(enrollmentSubject({ student, planLabel: quote.planLabel, pool })),
+      fromName: identity.fromName,
+      fromAddress: identity.fromAddress,
+      replyTo: identity.replyTo,
+      title: familyEmailTitle(pool),
+      pool: Boolean(pool),
     },
     schoolInbox: school.enrollmentInbox,
   });
