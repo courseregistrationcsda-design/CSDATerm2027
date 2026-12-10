@@ -8,6 +8,7 @@ import { FeesScreen } from "@/components/screens/fees";
 import { EnrollScreen } from "@/components/screens/enroll";
 import { QuestionsScreen } from "@/components/screens/questions";
 import { SeatReservedScreen } from "@/components/screens/seat-reserved";
+import PwaInstall from "@/components/pwa-install";
 import { setEnrolled } from "@/lib/enrolled";
 
 export type Screen = "home" | "terms" | "fees" | "enroll" | "questions";
@@ -54,7 +55,10 @@ export default function AppShell() {
 
   if (reservation) {
     return (
-      <SeatReservedScreen reservation={reservation} onDone={() => navigate("home")} />
+      <>
+        <SeatReservedScreen reservation={reservation} onDone={() => navigate("home")} />
+        <PwaInstall />
+      </>
     );
   }
 
@@ -71,6 +75,7 @@ export default function AppShell() {
         {screen === "questions" && <QuestionsScreen onNavigate={navigate} />}
       </main>
       <AppFooter />
+      <PwaInstall />
     </div>
   );
 }

@@ -10,6 +10,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>CSDA 2027 Term Class — Creative Digital Arts in Baguio</title>
 <meta name="description" content="Three 14-week terms of creative digital arts in Baguio. MWF schedule, transparent fees, live Early Bird promo, and an easy enrollment wizard." />
+<!-- Installable app (PWA): manifest, icons, theme colour, iOS home-screen metadata. -->
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<meta name="application-name" content="CSDA 2027" />
+<meta name="theme-color" content="#231F20" />
+<meta name="color-scheme" content="light dark" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="CSDA 2027" />
+<meta name="msapplication-TileColor" content="#231F20" />
+<meta name="msapplication-TileImage" content="/icons/icon-192.png" />
+<script>
+/* ------------------------------------------------------------
+   Capture the install prompt as early as possible.
+   The browser fires `beforeinstallprompt` once the manifest, the
+   icons and the service worker are all in place — and the event
+   can only be used ONCE. So we stash it here, in the head, and
+   hand it to the app's Install button later.
+   ------------------------------------------------------------ */
+window.__csdaInstallPrompt=null;
+window.addEventListener("beforeinstallprompt",function(e){
+  e.preventDefault();               /* suppress Chrome's mini-infobar */
+  window.__csdaInstallPrompt=e;
+  window.dispatchEvent(new Event("csda:installprompt"));
+});
+window.addEventListener("appinstalled",function(){
+  window.__csdaInstallPrompt=null;
+  window.dispatchEvent(new Event("csda:installed"));
+});
+</script>
 <style>  :root{
     --bg:#F5EFE6; --paper:#FFFDF9; --paper-2:#FFFDF9; --surface:#FFFDF9;
     --ink:#231F20; --ink-strong:#231F20; --ink6:#736B62; --ink5:#9A9189;
@@ -217,6 +251,19 @@
   .corner-btn:active{transform:scale(.94)}
   #fs-btn{bottom:72px}
   #theme-btn{bottom:20px}
+  /* PWA install control — third corner button, above fullscreen + theme. */
+  #install-btn{bottom:124px;color:var(--accent-ink)}
+  #install-btn svg{color:var(--accent)}
+  #install-btn.install-ready{border-color:var(--accent)}
+  /* Install guide sheet — reuses the legal-pop card language. */
+  .install-pop{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:56px 16px 40px;background:rgba(15,12,30,.55);backdrop-filter:blur(2px);overflow-y:auto;z-index:96;animation:popin .16s ease}
+  .install-card{width:100%;max-width:520px;margin:auto;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:var(--sp-4);box-shadow:0 20px 50px rgba(0,0,0,.45);animation:cardin .18s ease}
+  .install-badge{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:var(--accent-bg);border:1px solid var(--accent-line);color:var(--accent-ink);margin-bottom:10px}
+  .install-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .install-steps li{display:flex;gap:10px;align-items:flex-start;font-size:var(--fs-sm);line-height:1.55;color:var(--ink)}
+  .install-steps li b{font-weight:800}
+  .install-steps .step-n{flex:0 0 auto;width:22px;height:22px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .install-note{font-size:var(--fs-xs);color:var(--ink6);margin:14px 0 0;line-height:1.6}
   /* Chrome stays a floating cluster on every screen (home icon top-left,
      fullscreen + theme bottom-right, below the roadmap/explore FAB). */
   .tbtn{
@@ -2876,11 +2923,226 @@ function tickCountdowns(){
 }
 
 /* ============================================================
+   PWA — installable app
+   ------------------------------------------------------------
+   The manifest, the service worker and this module turn the site
+   into an installable app: an own icon on the home screen, a
+   full-screen standalone window, and the calendar available
+   offline.
+   ============================================================ */
+const PWA_SW_URL="/sw.js";
+let pwaPrompt=null;        // the retained, single-use install event
+let pwaInstallBtn=null;    // the corner button that offers the install
+let pwaGuidePop=null;      // the "how to install" sheet
+let pwaGuideKey=null;      // its Esc handler
+
+/* ---- Platform detection ---- */
+/* Running as an installed app (launched from the home screen)? */
+function isStandalone(){
+  try{
+    if(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+    if(window.matchMedia && window.matchMedia("(display-mode: fullscreen)").matches) return true;
+    return window.navigator.standalone===true;
+  }catch(e){ return false; }
+}
+function pwaUA(){ return (window.navigator && navigator.userAgent) || ""; }
+function isIOSDevice(){
+  const ua=pwaUA();
+  if(/iPad|iPhone|iPod/.test(ua)) return true;
+  /* iPadOS 13+ reports itself as a Mac — the touch points give it away. */
+  return navigator.platform==="MacIntel" && (navigator.maxTouchPoints||0)>1;
+}
+function isAndroidDevice(){ return /Android/i.test(pwaUA()); }
+function isMacSafari(){
+  const ua=pwaUA();
+  return /Macintosh|Mac OS X/i.test(ua) && /Safari/i.test(ua) && !/Chrome|Chromium/i.test(ua);
+}
+/* Can this browser install a web app at all? */
+function browserSupportsInstall(){
+  const ua=pwaUA();
+  if(isIOSDevice()||isAndroidDevice()) return true;
+  if(/Firefox/i.test(ua)) return false;               /* desktop Firefox: no web-app install */
+  if(/Chrome|Chromium|Edg\/|OPR\/|SamsungBrowser|Brave|Vivaldi/i.test(ua)) return true;
+  if(/Safari/i.test(ua)) return true;                 /* macOS Safari → Add to Dock */
+  return false;
+}
+
+/* ---- Install icon: an arrow dropping into a tray ---- */
+function installIcon(size){
+  const s=size||18;
+  const p="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round";
+  return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" style="${p}" aria-hidden="true"><path d="M12 3v11"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`;
+}
+
+/* ---- The install button: a third corner button, above fullscreen + theme ---- */
+function buildInstallBtn(){
+  if(pwaInstallBtn) return pwaInstallBtn;
+  const btn=el("button"); btn.className="corner-btn hidden"; btn.id="install-btn";
+  btn.type="button";
+  btn.title="Install the CSDA 2027 app";
+  btn.setAttribute("aria-label","Install the CSDA 2027 app");
+  btn.innerHTML=installIcon(18);
+  btn.onclick=installApp;
+  const cluster=document.querySelector(".chrome");
+  (cluster||document.body).appendChild(btn);
+  pwaInstallBtn=btn;
+  return btn;
+}
+function showInstallBtn(){
+  if(!pwaInstallBtn) return;
+  pwaInstallBtn.classList.remove("hidden");
+  pwaInstallBtn.classList.add("install-ready");
+}
+function hideInstallBtn(){
+  if(!pwaInstallBtn) return;
+  pwaInstallBtn.classList.add("hidden");
+  pwaInstallBtn.classList.remove("install-ready");
+}
+
+/* ---- The install flow ---- */
+function onBeforeInstallPrompt(evt){
+  if(!evt) return;
+  pwaPrompt=evt;
+  showInstallBtn();
+}
+function onAppInstalled(){
+  pwaPrompt=null;
+  window.__csdaInstallPrompt=null;
+  hideInstallBtn();
+  document.documentElement.setAttribute("data-pwa","installed");
+}
+function installApp(){
+  const evt=pwaPrompt || window.__csdaInstallPrompt || null;
+  if(!evt){ openInstallGuide(); return; }
+  /* The event is good for exactly one prompt — consume it now and
+     call prompt() synchronously, inside the click, so the browser
+     still treats this as a user gesture. */
+  pwaPrompt=null; window.__csdaInstallPrompt=null;
+  try{ evt.prompt(); }
+  catch(e){ openInstallGuide(); return; }
+  const choice=(evt.userChoice && evt.userChoice.then) ? evt.userChoice : Promise.resolve({outcome:"dismissed"});
+  choice.then((res)=>{
+    if(res && res.outcome==="accepted") onAppInstalled();
+    else openInstallGuide();      /* dismissed → show the manual route */
+  }).catch(()=>{ openInstallGuide(); });
+}
+
+/* ---- The "how to install" sheet (browser-specific guidance) ---- */
+function installGuide(){
+  if(isIOSDevice()){
+    return {
+      title:"Add CSDA 2027 to your Home Screen",
+      steps:[
+        "In <b>Safari</b>, tap the <b>Share</b> button — the square with an arrow pointing up.",
+        "Scroll down the list and tap <b>Add to Home Screen</b>.",
+        "Tap <b>Add</b> in the top-right corner."
+      ],
+      note:"On iPhone and iPad, CSDA 2027 then opens from your Home Screen like any other app: full screen, with its own icon."
+    };
+  }
+  if(isAndroidDevice()){
+    return {
+      title:"Install CSDA 2027 on this device",
+      steps:[
+        "Open the browser's <b>⋮</b> menu in the top-right corner.",
+        "Tap <b>Install app</b> (on older versions: <b>Add to Home screen</b>).",
+        "Tap <b>Install</b> — the app appears in your app drawer and on your home screen."
+      ],
+      note:"Installed on Android, CSDA 2027 opens full screen with its own icon and keeps the calendar available offline."
+    };
+  }
+  if(isMacSafari()){
+    return {
+      title:"Add CSDA 2027 to your Dock",
+      steps:[
+        "Open <b>Safari</b> on this Mac and keep this page open.",
+        "In the menu bar, choose <b>File</b> → <b>Add to Dock…</b>.",
+        "Name it <b>CSDA 2027</b> and click <b>Add</b>."
+      ],
+      note:"CSDA 2027 then launches from your Dock in its own window, with its own icon."
+    };
+  }
+  if(/Edg\//.test(pwaUA())){
+    return {
+      title:"Install CSDA 2027 in Microsoft Edge",
+      steps:[
+        "Open the <b>…</b> menu in the top-right of the browser window.",
+        "Go to <b>Apps</b> → <b>Install this site as an app</b>.",
+        "Confirm the name <b>CSDA 2027</b> and click <b>Install</b>."
+      ],
+      note:"Edge adds CSDA 2027 to your Start menu and taskbar, and opens it in its own window."
+    };
+  }
+  return {
+    title:"Install CSDA 2027",
+    steps:[
+      "Open the browser's <b>⋮</b> menu — the three dots beside the address bar.",
+      "Choose <b>Cast, save, and share</b> → <b>Install page as app…</b>.",
+      "Confirm the name <b>CSDA 2027</b> and click <b>Install</b>."
+    ],
+    note:"Installed, CSDA 2027 opens in its own window with the CSDA 2027 icon, and the calendar keeps working offline."
+  };
+}
+function closeInstallGuide(){
+  if(pwaGuideKey){ document.removeEventListener("keydown",pwaGuideKey); pwaGuideKey=null; }
+  if(pwaGuidePop){ pwaGuidePop.remove(); pwaGuidePop=null; }
+}
+function openInstallGuide(){
+  closeInstallGuide();
+  const g=installGuide();
+  const ov=el("div"); ov.className="install-pop"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true"); ov.setAttribute("aria-label",g.title);
+  const card=el("div"); card.className="install-card";
+  card.innerHTML=`<div class="legal-head"><h2>${g.title}</h2><button type="button" class="pop-x" aria-label="Close">×</button></div>
+    <p class="legal-sub">CSDA 2027 Term Class — installs like a normal app.</p>
+    <div class="install-badge">${installIcon(26)}</div>
+    <ol class="install-steps">${g.steps.map((s,i)=>`<li><span class="step-n">${i+1}</span><span>${s}</span></li>`).join("")}</ol>
+    <p class="install-note">${g.note}</p>`;
+  ov.appendChild(card); document.body.appendChild(ov); pwaGuidePop=ov;
+  const x=card.querySelector(".pop-x"); if(x) x.onclick=closeInstallGuide;
+  ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closeInstallGuide(); });
+  pwaGuideKey=(e)=>{ if(e.key==="Escape") closeInstallGuide(); };
+  document.addEventListener("keydown",pwaGuideKey);
+}
+
+/* ---- Boot ---- */
+function initPWA(){
+  /* Already installed — there is nothing left to offer. */
+  if(isStandalone()){
+    document.documentElement.setAttribute("data-pwa","installed");
+    return;
+  }
+  /* The prompt may already have fired (the head script stashed it). */
+  if(window.__csdaInstallPrompt) onBeforeInstallPrompt(window.__csdaInstallPrompt);
+  window.addEventListener("csda:installprompt",()=>{ onBeforeInstallPrompt(window.__csdaInstallPrompt); });
+  window.addEventListener("csda:installed",onAppInstalled);
+
+  if("serviceWorker" in navigator){
+    buildInstallBtn();
+    /* Show the button wherever installing is possible, even before the
+       browser hands us a prompt event — the sheet explains the manual
+       route for every browser. */
+    if(browserSupportsInstall()) showInstallBtn();
+    /* Offline support + installability. */
+    window.addEventListener("load",()=>{
+      navigator.serviceWorker.register(PWA_SW_URL).catch(()=>{});
+    });
+  }
+  /* Detect a launch from the home screen while the tab stays open. */
+  try{
+    if(window.matchMedia){
+      const mq=window.matchMedia("(display-mode: standalone)");
+      if(mq.addEventListener) mq.addEventListener("change",(e)=>{ if(e.matches) onAppInstalled(); });
+    }
+  }catch(e){}
+}
+
+/* ============================================================
    INIT
    ============================================================ */
 initTheme();
 buildHero();
 buildChrome();
+initPWA();
 startHeroRotation();
 initHeroTones();
 render();
