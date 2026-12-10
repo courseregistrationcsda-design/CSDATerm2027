@@ -647,6 +647,134 @@ section("§19 campaign anchors & calendar content", () => {
   }
 });
 
+// §20 — The in-app "Check email" preview mirrors the family email the
+// server actually sends (lib/templates.js → familyEmail).
+section("§20 confirmation email preview mirrors the sent email", () => {
+  const indexHtml = readFileSync(join(__dirname, "..", "index.html"), "utf8");
+  const templates = readFileSync(join(__dirname, "..", "lib", "templates.js"), "utf8");
+  const emailLib = readFileSync(join(__dirname, "..", "lib", "email.js"), "utf8");
+
+  // The preview is built from the same quote the server quotes with.
+  assert.ok(
+    /function familyEmailHtml\(r\)/.test(indexHtml),
+    "the preview has its own family-email builder",
+  );
+  assert.ok(
+    /buildQuote\(\{plan:e\.plan,mode:e\.mode,termId:e\.termId,schedule:e\.schedule/.test(indexHtml),
+    "the preview quotes with the same plan/mode/term/schedule",
+  );
+
+  // Next steps: the client list and the server list must be the same words.
+  const serverSteps = [...templates.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1].trim());
+  assert.ok(serverSteps.length >= 4, "the server email carries its next-steps list");
+  for (const step of serverSteps) {
+    assert.ok(
+      indexHtml.includes(step),
+      `the preview repeats the server's next step — "${step}"`,
+    );
+  }
+
+  // Structure: reference, what you picked, payment schedule, total, perk.
+  for (const marker of [
+    "Reference number:",
+    "What you picked",
+    "Payment schedule",
+    "Total:",
+    "Value-added perk",
+  ]) {
+    assert.ok(indexHtml.includes(marker), `the preview renders "${marker}"`);
+    assert.ok(templates.includes(marker), `the sent email renders "${marker}"`);
+  }
+
+  // Bank details stay in the email only — never in the app preview.
+  const previewFn = indexHtml.slice(
+    indexHtml.indexOf("function familyEmailHtml(r)"),
+    indexHtml.indexOf("function enrollmentSubject(r)"),
+  );
+  assert.ok(
+    !/PAYMENT\.accountNumber/.test(previewFn) && !/Security Bank/.test(previewFn),
+    "the preview never exposes the bank account number",
+  );
+  assert.ok(
+    /CSDA never shows them on the app/.test(previewFn),
+    "the preview says where the bank details are",
+  );
+
+  // The reply action must target the school inbox, not the recipient — and
+  // it must be the inbox the mail was actually sent with.
+  assert.ok(
+    /function replyHref\(r\)/.test(indexHtml) &&
+      /const inbox=meta\.replyTo\|\|SCHOOL\.enrollmentInbox/.test(indexHtml) &&
+      /return "mailto:"\+inbox/.test(indexHtml),
+    "the reply link addresses the school enrollment inbox",
+  );
+  assert.ok(
+    !/mailto:"\+recip/.test(indexHtml),
+    "no mailto still addresses the recipient directly",
+  );
+
+  // The server tells the client which subject/sender/reply-to it used, so
+  // the preview cannot drift from the email that was actually sent.
+  const enrollApi = readFileSync(join(__dirname, "..", "api", "enroll.js"), "utf8");
+  for (const field of ["subject", "fromName", "fromAddress", "replyTo", "title", "pool"]) {
+    assert.ok(
+      enrollApi.includes(`${field}: `) && indexHtml.includes(`meta.${field}`),
+      `the server returns and the client reads the email's ${field}`,
+    );
+  }
+  assert.ok(
+    /mailIdentity\(\)/.test(enrollApi) && /mailIdentity\(\)/.test(emailLib),
+    "the reply-to and From come from the configured mail identity",
+  );
+
+  // One subject builder, shared by the handler, the Next.js route and the
+  // preview — so all three always agree.
+  assert.ok(
+    /export function enrollmentSubject/.test(templates),
+    "the subject line has a single builder",
+  );
+  assert.ok(
+    /enrollmentSubject\(\{ student, planLabel: quote\.planLabel, pool \}\)/.test(enrollApi),
+    "the serverless handler uses the shared subject builder",
+  );
+  const nextRoute = readFileSync(join(__dirname, "..", "app", "api", "enroll", "route.ts"), "utf8");
+  assert.ok(
+    /enrollmentSubject\(\{ student, planLabel: quote\.planLabel, pool \}\)/.test(nextRoute),
+    "the Next.js route uses the shared subject builder",
+  );
+
+  // Pool mode: the family email and the preview must agree on the wording
+  // and on how the opening date is formatted.
+  assert.ok(
+    /Your \$\{pool \? "pool request" : "enrollment request"\}/.test(templates),
+    "the family email greets a pool request as a pool request",
+  );
+  assert.ok(
+    /Your \$\{pool\?"pool request":"enrollment request"\}/.test(indexHtml),
+    "the preview greets a pool request as a pool request",
+  );
+  assert.ok(
+    /formatPoolDate\(pool\)/.test(templates) && /formatPoolDate\(pool\)/.test(indexHtml),
+    "the pool opening date is formatted the same way in the email and the preview",
+  );
+  assert.ok(
+    /export function formatPoolDate/.test(templates),
+    "the pool date formatter is shared",
+  );
+
+  // A payment with no due date reads "on enrollment" in both.
+  assert.ok(
+    /"on enrollment"/.test(templates) && /"on enrollment"/.test(indexHtml),
+    "a payment without a due date reads 'on enrollment' in both",
+  );
+
+  // An email that was never sent must not read as delivered.
+  assert.ok(
+    /r\.mailSent!==false/.test(indexHtml) && /Preview email/.test(indexHtml),
+    "an unsent email is labelled as a preview, not as delivered",
+  );
+});
+
 console.log(`\n${passed} sections passed, ${failed} failed`);
 if (failed > 0) {
   process.exit(1);

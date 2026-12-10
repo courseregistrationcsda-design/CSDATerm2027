@@ -28,8 +28,18 @@
  */
 
 import { buildQuote } from "../lib/quote.js";
-import { registrarEmail, familyEmail } from "../lib/templates.js";
-import { sendEnrollmentEmails, SCHOOL_EMAIL } from "../lib/email.js";
+import {
+  registrarEmail,
+  familyEmail,
+  enrollmentSubject,
+  familyEmailTitle,
+} from "../lib/templates.js";
+import {
+  sendEnrollmentEmails,
+  SCHOOL_EMAIL,
+  mailIdentity,
+  enrollmentSubject as mailSubject,
+} from "../lib/email.js";
 import { school, getTermById, policies } from "../data/program.js";
 import { phaseForTerm } from "../lib/phase.js";
 
@@ -107,9 +117,9 @@ export default async function handler(req, res) {
     const pool = phase && phase.poolOpen ? (phase.publishedOn || term.enrollmentFrom) : false;
 
     // --- Build both email templates --------------------------------------
-    const subject = pool
-      ? `Pool request — ${student} (${quote.planLabel})`
-      : `New enrollment — ${student} (${quote.planLabel})`;
+    // One subject builder, shared with the Next.js route and the in-app
+    // preview, so all three always agree on the subject the family sees.
+    const subject = enrollmentSubject({ student, planLabel: quote.planLabel, pool });
     const registrar = registrarEmail({
       quote,
       student,
@@ -141,12 +151,24 @@ export default async function handler(req, res) {
         subject,
       });
 
+      // The exact email the family receives, so the in-app preview shows the
+      // same subject, sender and reply-to the mail carries — not a guess
+      // rebuilt in the browser.
+      const identity = mailIdentity();
       return res.status(200).json({
         ok: true,
         reference,
         emails: {
           familySent: familyResult.sent,
           registrarSent: registrarResult.sent,
+        },
+        email: {
+          subject: mailSubject(subject),
+          fromName: identity.fromName,
+          fromAddress: identity.fromAddress,
+          replyTo: identity.replyTo,
+          title: familyEmailTitle(pool),
+          pool: Boolean(pool),
         },
       });
     } catch (err) {

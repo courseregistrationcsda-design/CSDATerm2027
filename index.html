@@ -642,6 +642,8 @@
     transform:translateY(-2px);
   }
   .cta-box:hover{box-shadow:0 10px 24px rgba(217,119,6,.5)}
+  /* A .btn can be an <a> (the mail reply link) — keep it looking like a button. */
+  a.btn,a.btn:hover{text-decoration:none}
   /* Hero dual-action row: "Enroll now" and "Navigate Masterclass Roadmap"
      styled identically (both .cta-box) so navigation and enrollment look
      equally primary. */
@@ -765,6 +767,19 @@
   .legal-tab{font-size:12px;font-weight:700;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink6);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
   .legal-tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
   .legal-body{font-size:var(--fs-sm);line-height:1.65;color:var(--ink);max-height:54vh;overflow-y:auto;padding-right:6px}
+  /* "Check email" — the confirmation email the recipient received. */
+  .mail-card{max-width:720px}
+  .mail-hdr{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px;margin:4px 0 14px}
+  .mail-row{display:flex;gap:10px;align-items:baseline;font-size:13px;padding:3px 0}
+  .mail-row>span{flex:0 0 62px;color:var(--ink5);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+  .mail-row>b{color:var(--ink);font-weight:600;word-break:break-word}
+  .mail-row>em{font-style:normal;color:var(--ink6);font-size:12px;width:100%;margin-left:72px;margin-top:-2px}
+  .mail-body{font-size:var(--fs-sm);line-height:1.65;color:var(--ink);max-height:48vh;overflow-y:auto;padding-right:6px}
+  .mail-body h3{font-size:15px;font-weight:800;margin:18px 0 6px;color:var(--ink)}
+  .mail-body p{margin:0 0 9px}
+  .mail-body table{width:100%;font-size:13.5px;border-collapse:collapse;margin:2px 0 4px}
+  .mail-body th{color:var(--ink5);font-weight:700}
+  .mail-body ol{margin:0 0 9px}
   .legal-body h3{font-size:15px;font-weight:800;margin:18px 0 6px;color:var(--ink)}
   .legal-body h4{font-size:13.5px;font-weight:800;margin:14px 0 5px;color:var(--ink)}
   .legal-body p{margin:0 0 9px}
@@ -918,6 +933,15 @@ const POLICIES={
   refund:"50% refund before the 3rd session. After the 3rd session → no refund. Test Drive: same rule, less the ₱350 admin fee (₱1,150 covers the 3 attended sessions).",
   perks:["Free off-peak studio lab access — workstation and pen-display practice hours at the Upper Bonifacio Studio Lab outside class blocks (valued at ₱80/hr)."]
 };
+// The next-steps list the family email itself carries (lib/templates.js →
+// familyEmail). Kept in step with the server copy so the in-app preview of
+// the email matches the email the recipient actually receives.
+const FAMILY_STEPS=[
+  "A registrar will call you to confirm the seat.",
+  "Confirm the amount on the call — then pay.",
+  "Screenshot the deposit slip.",
+  "Reply to this email with the screenshot."
+];
 const FAQ_CATS=[
   "General & Program Track","Schedules & Hybrid Delivery","Equipment & Studio Perks",
   "Tuition, Test Drive & Discounts","Enrollment, Payment & Refund Policies"
@@ -1071,6 +1095,9 @@ function addDays(iso,n){ const d=parseDate(iso); d.setDate(d.getDate()+n); retur
 function todayIso(){ const d=new Date(); return toIso(d); }
 // Human-readable date, e.g. "February 22, 2027" — used for every date display.
 function fmtDate(iso){ if(!iso) return ""; const d=parseDate(iso); return d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}); }
+// The pool opening date, the way a parent reads it. Mirrors
+// lib/templates.js → formatPoolDate so the email and the preview agree.
+function formatPoolDate(pool){ if(!pool) return ""; return fmtDate(pool); }
 // When a term opens for enrollment. Honors the explicit `enrollmentFrom`
 // window when set (the data-driven rule: opening/closing a term needs no
 // code edit, only the window dates). Falls back to startDate + 7 days for
@@ -2635,46 +2662,124 @@ async function submitEnroll(){
     else enrollError="Something went wrong. Please try again.";
     render(); return;
   }
-  renderConfirmation({reference:data.reference,student:enroll.student.trim(),mailSent:data.emails&&data.emails.familySent&&data.emails.registrarSent});
+  renderConfirmation({reference:data.reference,student:enroll.student.trim(),mailSent:data.emails&&data.emails.familySent&&data.emails.registrarSent,email:data.email||null});
 }
 
-// Plain-text confirmation email CSDA sends to the enrollee (the recipient).
-// Opened by the "Check email" button on the confirmation screen, addressed to
-// the parent/guardian email the form was submitted with.
-function confirmationEmailBody(r){
-  const e=enroll;
+// ---- The email the recipient gets -----------------------------------------
+// Shown by the "Check email" button on the confirmation screen. It mirrors
+// the family copy the server sends (lib/templates.js → familyEmail): what
+// they picked, the payment schedule, the next steps.
+//
+// Bank details stay out of the app on purpose — the enrollment screen
+// promises they are only ever sent by email, and the preview is still the
+// app. The email itself carries them.
+function familyEmailHtml(r){
+  const e=enroll||{};
   let q=null; try{ q=buildQuote({plan:e.plan,mode:e.mode,termId:e.termId,schedule:e.schedule,moduleIds:e.moduleIds,legacyScope:e.legacyScope}); }catch(_){}
   const term=TERMS.find(t=>t.id===e.termId);
-  const payLines=(q?q.payments:[]).map(p=>"- "+p.label+": "+php(p.amount)+(p.dueOn&&p.dueOn!=="at enrollment"?" (due "+fmtDate(p.dueOn)+")":""));
-  return [
-    "Thank you, "+e.parentName+"!",
-    "",
-    "CSDA has received the enrollment request for "+e.student+".",
-    "",
-    "Reference number: "+r.reference+" — keep this for any follow-up.",
-    "",
-    "WHAT YOU PICKED",
-    "  Plan: "+(q?q.planLabel:e.plan)+(term?" · "+term.name:""),
-    "  Delivery: "+(e.mode==="online"?"Online / After-Office":"Face-to-Face"),
-    "  Sessions: "+(q?q.sessions:"—"),
-    "",
-    "PAYMENT SCHEDULE",
-    payLines.length?payLines.join("\n"):"  (see the app for your schedule)",
-    "",
-    "Total: "+(q?php(q.total):"—")+(q&&q.savings>0?" (you saved "+php(q.savings)+")":""),
-    "",
-    "NEXT STEPS",
-    "  1. A registrar will call you to confirm the seat.",
-    "  2. Confirm the amount on the call — then pay.",
-    "  3. Screenshot the deposit slip.",
-    "  4. Reply to this email with the screenshot.",
-    "",
-    "Bank details are provided by the registrar — never pay to a personal account.",
-    "",
-    "Questions? Reply to this email or contact the CSDA enrollment inbox: "+SCHOOL.enrollmentInbox,
-    "",
-    "Cordillera School of Digital Arts, Inc."
-  ].join("\n");
+  const ph=term?phaseForTerm(term,new Date()):null;
+  // The server decides pool mode when it sends the mail. Trust that decision
+  // over a fresh client-side guess — the two can straddle an enrollment
+  // window boundary, and the preview must match the email that was sent.
+  const meta=r.email||{};
+  const pool=typeof meta.pool==="boolean"?meta.pool:!!(ph&&ph.poolOpen);
+  const poolDate=ph?(ph.publishedOn||term.enrollmentFrom):null;
+  const rows=(q?q.payments:[]).map(p=>`<tr><td style="padding:6px 12px;border-bottom:1px solid #e7e5e4">${esc(p.label)}</td>
+      <td style="padding:6px 12px;border-bottom:1px solid #e7e5e4;text-align:right">${php(p.amount)}</td>
+      <td style="padding:6px 12px;border-bottom:1px solid #e7e5e4;text-align:right">${p.dueOn?esc(p.dueOn==="at enrollment"?p.dueOn:fmtDate(p.dueOn)):"on enrollment"}</td></tr>`).join("");
+  const plan=q?q.planLabel+(q.termName?" · "+q.termName:""):"—";
+  const sessions=q?q.sessions:"—";
+  const total=q?php(q.total):"—";
+  const saved=q&&q.savings>0?` (you saved ${php(q.savings)})`:"";
+  const steps=pool
+    ? `<p>${esc(term?term.name:"This term")} isn't open for enrollment yet — it opens on <strong>${esc(poolDate?formatPoolDate(poolDate):"soon")}</strong>. Your request is in the pool, and <strong>no payment is due at this time</strong>. The schedule below is your prospective plan; we'll contact you to confirm your seat once enrollment opens.</p>
+       <p><strong>You're automatically subscribed to alerts</strong> for future updates and promos for this term — you'll hear from us as soon as enrollment opens and whenever there's a promo.</p>`
+    : `<ol style="padding-left:20px;font-size:14px;line-height:1.7">${FAMILY_STEPS.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
+       <p style="color:#b45309;font-size:13px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px">${esc(PAYMENT.notice)}</p>`;
+  const title=meta.title||(pool?"Your CSDA pool request — you're on the list":"Your CSDA enrollment — next steps");
+  return `<h3 style="font-size:17px;font-weight:800;margin:0 0 14px">${esc(title)}</h3>
+    <p>Thank you, ${esc(e.parentName||"Parent")}! Your ${pool?"pool request":"enrollment request"} for <strong>${esc(r.student||e.student)}</strong> is in.</p>
+    <p>Reference number: <strong style="font-size:16px">${esc(r.reference)}</strong> — keep this for any follow-up.</p>
+    <h3 style="font-size:15px;font-weight:800;margin:18px 0 6px">What you picked</h3>
+    <table style="width:100%;font-size:14px;border-collapse:collapse">
+      <tr><th style="text-align:left;padding:6px 12px">Plan</th><td style="padding:6px 12px">${esc(plan)}</td></tr>
+      <tr><th style="text-align:left;padding:6px 12px">Sessions</th><td style="padding:6px 12px">${esc(String(sessions))}</td></tr>
+    </table>
+    <h3 style="font-size:15px;font-weight:800;margin:18px 0 6px">${pool?"You're on the list — no payment due yet":"Next steps — please read"}</h3>
+    ${steps}
+    <h3 style="font-size:15px;font-weight:800;margin:18px 0 6px">${pool?"Prospective payment schedule":"Payment schedule"}</h3>
+    <table style="width:100%;font-size:14px;border-collapse:collapse">
+      <tr><th style="text-align:left;padding:6px 12px;border-bottom:1px solid #e7e5e4">Payment</th>
+          <th style="text-align:right;padding:6px 12px;border-bottom:1px solid #e7e5e4">Amount</th>
+          <th style="text-align:right;padding:6px 12px;border-bottom:1px solid #e7e5e4">Due</th></tr>
+      ${rows}
+    </table>
+    <p style="margin-top:16px">Total: <strong>${total}</strong>${esc(saved)}</p>
+    <h3 style="font-size:15px;font-weight:800;margin:18px 0 6px">Value-added perk</h3>
+    <p style="font-size:14px;line-height:1.6;color:#16a34a;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px"><strong>✓ Free facility use during off-class hours.</strong> ${esc(POLICIES.perks.join(" "))}</p>
+    <p style="color:#78716c;font-size:13px">Bank details are included in the email we send you — CSDA never shows them on the app page.</p>
+    <p style="color:#78716c;font-size:13px">Questions? Reply to this email or join the class Discord: ${esc(DISCORD_URL)}</p>`;
+}
+
+// The subject line the server sent for this enrollment. The server returns
+// the exact string it used; the client-side rebuild is only a fallback for
+// the case where the response carried no metadata.
+function enrollmentSubject(r){
+  const meta=(r&&r.email)||{};
+  if(meta.subject) return meta.subject;
+  const e=enroll||{};
+  let q=null; try{ q=buildQuote({plan:e.plan,mode:e.mode,termId:e.termId,schedule:e.schedule,moduleIds:e.moduleIds,legacyScope:e.legacyScope}); }catch(_){}
+  const term=TERMS.find(t=>t.id===e.termId);
+  const ph=term?phaseForTerm(term,new Date()):null;
+  const pool=typeof meta.pool==="boolean"?meta.pool:!!(ph&&ph.poolOpen);
+  const label=q?q.planLabel:(e.plan||"");
+  return (pool?"Pool request — ":"New enrollment — ")+(r.student||e.student)+" ("+label+")";
+}
+
+// ---- "Check email" — show the email the recipient received ----------------
+let mailPop=null;
+function closeMailPop(){ if(mailPop){ mailPop.remove(); mailPop=null; } }
+
+// The reply link: the recipient replies to CSDA's enrollment inbox, not to
+// themselves. Carries the original subject and the reference number so the
+// registrar can find the enrollment.
+//
+// The inbox is the one the mail was actually sent with (Reply-To), so a
+// reply lands where the registrar reads it even when the deployed address
+// differs from the built-in default.
+function replyHref(r){
+  const meta=(r&&r.email)||{};
+  const inbox=meta.replyTo||SCHOOL.enrollmentInbox;
+  const subject="Re: "+enrollmentSubject(r);
+  return "mailto:"+inbox+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(subject+" — reference "+r.reference);
+}
+function openCheckEmailPop(r){
+  closeMailPop();
+  const recip=(enroll&&enroll.parentEmail)||"";
+  const meta=(r&&r.email)||{};
+  const fromName=meta.fromName||"Cordillera School of Digital Arts";
+  const fromAddress=meta.fromAddress||SCHOOL.enrollmentInbox;
+  const ov=el("div"); ov.className="legal-pop";
+  const card=el("div"); card.className="legal-card mail-card";
+  const sent=r.mailSent!==false;
+  card.innerHTML=`<div class="legal-head"><h2>${sent?"Your confirmation email":"Confirmation email — not sent yet"}</h2><button type="button" class="pop-x" aria-label="Close">\u00d7</button></div>
+    <p class="legal-sub">${sent
+      ?`This is the email CSDA sent to ${esc(recip)}. The registrar's copy goes to the school inbox with your address as the reply-to, so a reply to this email reaches them.`
+      :`CSDA could not send this email to ${esc(recip)} just now — the registrar has your reservation and will follow up by email. This is what the email says.`}</p>
+    <div class="mail-hdr">
+      <div class="mail-row"><span>From</span><b>${esc(fromName)}</b><em>${esc(fromAddress)}</em></div>
+      <div class="mail-row"><span>To</span><b>${esc(recip)}</b></div>
+      <div class="mail-row"><span>Subject</span><b>${esc(enrollmentSubject(r))}</b></div>
+    </div>
+    <div class="mail-body">${familyEmailHtml(r)}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+      <a class="btn btn-dark" id="mail-reply" href="${esc(replyHref(r))}">Reply to CSDA</a>
+      <button type="button" class="btn" id="mail-close">Close</button>
+    </div>`;
+  ov.appendChild(card); document.body.appendChild(ov); mailPop=ov;
+  card.querySelector("#mail-close").onclick=()=>closeMailPop();
+  card.querySelector(".pop-x").onclick=()=>closeMailPop();
+  ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closeMailPop(); });
 }
 
 function renderConfirmation(r){
@@ -2682,7 +2787,7 @@ function renderConfirmation(r){
   const app=$("app"); app.innerHTML="";
   const recip=enroll?enroll.parentEmail:"";
   const c=el("div"); c.className="conf";
-  c.innerHTML=`<div class="ico">✓</div><h2>Seat reserved for ${esc(r.student)}</h2>
+  c.innerHTML=`<div class="ico">\u2713</div><h2>Seat reserved for ${esc(r.student)}</h2>
     <p class="muted" style="margin-top:8px">Your reference number — keep it for your records.</p>
     <div class="ref">${esc(r.reference)}</div>
     ${r.mailSent?"<p class='ok' style='margin-top:14px'>Confirmation emails have been sent.</p>":"<p class='amber' style='margin-top:14px'>Confirmation emails could not be sent from this static page — the registrar has your reservation and will follow up by email.</p>"}
@@ -2691,12 +2796,14 @@ function renderConfirmation(r){
       <button class="btn" id="check-email-btn" style="flex:1 1 160px;border:1px solid var(--line);color:var(--ink);font-weight:700">Check email</button>
     </div>
     <p class="xtiny muted" style="margin-top:10px">Done returns to the landing page. Check email opens the confirmation email CSDA sends to ${esc(recip)}.</p>`;
+
   app.appendChild(c);
   document.querySelector(".footer").classList.remove("hidden");
+  // An email that never went out must not read as one that did — the button
+  // says it is a preview, and the modal says the same.
+  if(!r.mailSent) $("check-email-btn").textContent="Preview email";
   $("done-btn").onclick=()=>{ enroll=null; screen="home"; render(); scrollTop(); };
-  $("check-email-btn").onclick=()=>{
-    window.location.href="mailto:"+recip+"?subject="+encodeURIComponent("Your CSDA enrollment — "+r.reference)+"&body="+encodeURIComponent(confirmationEmailBody(r));
-  };
+  $("check-email-btn").onclick=()=>{ openCheckEmailPop(r); };
 }
 
 function renderFaqBlock(container, opts){
