@@ -5,7 +5,8 @@
      1. Pre-cache the app shell so the calendar opens offline.
      2. Serve navigations network-first (fresh data wins) with the
         cached shell as the offline fallback.
-     3. Serve static assets cache-first, revalidating in the background.
+     3. Serve the landing logo network-first, with an offline cache fallback;
+        serve other static assets cache-first.
 
    Hard rules:
      - Live API traffic is NEVER touched. /api/pool and /api/enroll
@@ -16,9 +17,10 @@
      - Cross-origin requests are never intercepted.
    ============================================================ */
 
-const VERSION = "csda-v1";
+const VERSION = "csda-v2";
 const SHELL_CACHE = `csda-shell-${VERSION}`;
 const RUNTIME_CACHE = `csda-runtime-${VERSION}`;
+const LOGO_PATH = "/art/term%20logo%202027.png";
 
 /* The shell: the app document + the install assets. */
 const SHELL_ASSETS = [
@@ -30,6 +32,7 @@ const SHELL_ASSETS = [
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
   "/icons/apple-touch-icon.png",
+  LOGO_PATH,
 ];
 
 /* Live routes — listed explicitly so the intent is auditable. */
@@ -130,6 +133,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(handleNavigation(request));
     return;
   }
+  if (url.pathname === LOGO_PATH) {
+    event.respondWith(handleLogo(request));
+    return;
+  }
   event.respondWith(handleAsset(request));
 });
 
@@ -173,4 +180,27 @@ async function handleAsset(request) {
     }
   }
   return response;
+}
+
+/** The landing logo stays fresh online and remains available offline. */
+async function handleLogo(request) {
+  const runtimeCache = await caches.open(RUNTIME_CACHE);
+  try {
+    const response = await fetch(request, { cache: "no-cache" });
+    if (response && response.ok && response.type === "basic") {
+      try {
+        await runtimeCache.put(request, response.clone());
+      } catch (err) {
+        /* Storage full or response not cacheable — not fatal. */
+      }
+    }
+    return response;
+  } catch (err) {
+    const runtimeHit = await runtimeCache.match(request);
+    if (runtimeHit) return runtimeHit;
+    const shellCache = await caches.open(SHELL_CACHE);
+    const shellHit = await shellCache.match(request);
+    if (shellHit) return shellHit;
+    throw err;
+  }
 }

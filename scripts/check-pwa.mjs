@@ -258,6 +258,15 @@ ok(
   /SHELL_ASSETS/.test(SW) && /caches\.open/.test(SW) && /cache\.add|cache\.put/.test(SW),
 );
 ok(
+  "the landing logo is pre-cached and served network-first",
+  /const VERSION = "csda-v2"/.test(SW) &&
+    /const LOGO_PATH = "\/art\/term%20logo%202027\.png"/.test(SW) &&
+    /SHELL_ASSETS[\s\S]*?LOGO_PATH/.test(SW) &&
+    /url\.pathname === LOGO_PATH[\s\S]*?handleLogo\(request\)/.test(SW) &&
+    /async function handleLogo\(request\)[\s\S]*?fetch\(request,\s*\{\s*cache:\s*"no-cache"\s*\}\)/.test(SW) &&
+    /runtimeCache\.match\(request\)[\s\S]*?shellCache\.match\(request\)/.test(SW),
+);
+ok(
   "the worker never intercepts a non-GET request",
   /request\.method\s*!==\s*"GET"/.test(SW),
 );
