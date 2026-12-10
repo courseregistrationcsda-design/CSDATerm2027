@@ -273,114 +273,235 @@ function TermDetail({
   );
 }
 
+// Gallery filter stages — drives the filter pills and which items show.
+const GALLERY_FILTERS = ["All", "Concept Art", "2D Animation", "3D Builds"] as const;
+
 // Existing artworks appear in every term's syllabus window. Uploaded
 // artworks (the 6 WebP pieces added for this campaign) only appear in
-// Term 1's syllabus window.
+// Term 1's syllabus window. `featured` items take the large 2x2 hero
+// slot when the "All" filter is active.
 const TERM_GALLERY = [
-  { src: "/art/art-cover.jpg", cap: "Studio showcase cover", kind: "Artwork", term: "all" },
-  { src: "/art/art-splash.jpg", cap: "Splash study — colour & form", kind: "Student work", term: "all" },
-  { src: "/art/art-23.jpg", cap: "Composition No. 23", kind: "Artwork", term: "all" },
-  { src: "/art/art-25.jpg", cap: "Composition No. 25", kind: "Student work", term: "all" },
-  { src: "/art/art-pg01.jpg", cap: "Process page — sketch → finish", kind: "Student work", term: "all" },
-  { src: "/art/3d-showcase-csda-jpg.webp", cap: "3D Showcase — rigged character turntable", kind: "Artwork", term: "term-1" },
-  { src: "/art/axetransparent-3d-asset-csda-png.webp", cap: "Axe — 3D asset study", kind: "Artwork", term: "term-1" },
-  { src: "/art/ibaga-character-sheet-2-csda-png.webp", cap: "Ibaga — character sheet 2", kind: "Artwork", term: "term-1" },
-  { src: "/art/ibaga-character-sheet-csda-png.webp", cap: "Ibaga — character sheet", kind: "Artwork", term: "term-1" },
-  { src: "/art/pinnading-character-process-csda-png.webp", cap: "Pinading — character process", kind: "Artwork", term: "term-1" },
-  { src: "/art/sea-slugs-character-sheet-csda-png.webp", cap: "Sea Slugs — character sheet", kind: "Artwork", term: "term-1" },
+  {
+    src: "/art/art-cover.jpg",
+    cap: "Studio showcase cover",
+    kind: "Artwork",
+    term: "all",
+    stage: "Concept Art",
+    badge: "Concept Art",
+    student: "Module 1 Showcase",
+    featured: true,
+  },
+  {
+    src: "/art/art-splash.jpg",
+    cap: "Splash study — colour & form",
+    kind: "Student work",
+    term: "all",
+    stage: "Concept Art",
+    badge: "Concept Art",
+    student: "Module 2 Showcase",
+    featured: false,
+  },
+  {
+    src: "/art/art-23.jpg",
+    cap: "Composition No. 23",
+    kind: "Artwork",
+    term: "all",
+    stage: "Concept Art",
+    badge: "Concept Art",
+    student: "Module 2 Showcase",
+    featured: false,
+  },
+  {
+    src: "/art/art-25.jpg",
+    cap: "Composition No. 25",
+    kind: "Student work",
+    term: "all",
+    stage: "2D Animation",
+    badge: "2D Animation",
+    student: "Module 3 Showcase",
+    featured: false,
+  },
+  {
+    src: "/art/art-pg01.jpg",
+    cap: "Process page — sketch → finish",
+    kind: "Student work",
+    term: "all",
+    stage: "Concept Art",
+    badge: "Concept Art",
+    student: "Module 1 Showcase",
+    featured: false,
+  },
+  {
+    src: "/art/3d-showcase-csda-jpg.webp",
+    cap: "3D Showcase — rigged character turntable",
+    kind: "Artwork",
+    term: "term-1",
+    stage: "3D Builds",
+    badge: "3D Build",
+    student: "Module 4 Showcase",
+    featured: true,
+  },
+  {
+    src: "/art/axetransparent-3d-asset-csda-png.webp",
+    cap: "Axe — 3D asset study",
+    kind: "Artwork",
+    term: "term-1",
+    stage: "3D Builds",
+    badge: "3D Build",
+    student: "Module 4 Showcase",
+    featured: false,
+  },
+  {
+    src: "/art/ibaga-character-sheet-2-csda-png.webp",
+    cap: "Ibaga — character sheet 2",
+    kind: "Artwork",
+    term: "term-1",
+    stage: "Concept Art",
+    badge: "Concept Art",
+    student: "Module 2 Showcase",
+    featured: false,
+  },
+  {
+    src: "/art/ibaga-character-sheet-csda-png.webp",
+    cap: "Ibaga — character sheet",
+    kind: "Artwork",
+    term: "term-1",
+    stage: "Concept Art",
+    badge: "Concept Art",
+    student: "Module 2 Showcase",
+    featured: false,
+  },
+  {
+    src: "/art/pinnading-character-process-csda-png.webp",
+    cap: "Pinading — character process",
+    kind: "Artwork",
+    term: "term-1",
+    stage: "Concept Art",
+    badge: "Concept Art",
+    student: "Module 1 Showcase",
+    featured: false,
+  },
+  {
+    src: "/art/sea-slugs-character-sheet-csda-png.webp",
+    cap: "Sea Slugs — character sheet",
+    kind: "Artwork",
+    term: "term-1",
+    stage: "2D Animation",
+    badge: "2D Animation",
+    student: "Module 3 Showcase",
+    featured: false,
+  },
 ] as const;
 
 /**
- * TermGallery — the right 1/3 column of the syllabus window. A
- * clickable + draggable gallery of artworks and student works: click a piece
- * to open it full-size in a lightbox, drag a piece onto another to reorder
- * the wall.
+ * TermGallery — bento grid of artworks and student works with filter pills.
+ * Click a piece to open it full-size in a lightbox. Uploaded artworks
+ * (term: "term-1") only appear in Term 1's syllabus window.
  */
 function TermGallery({ termId }: { termId: string }) {
-  const [order, setOrder] = useState<number[]>([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  const [dragFrom, setDragFrom] = useState<number | null>(null);
-  const [over, setOver] = useState<number | null>(null);
-  const [active, setActive] = useState<number | null>(null);
+  const [activeFilter, setActiveFilter] = useState<typeof GALLERY_FILTERS[number]>("All");
+  const [selectedArtwork, setSelectedArtwork] = useState<typeof TERM_GALLERY[number] | null>(null);
 
   // Uploaded artworks (term: "term-1") only appear in Term 1's syllabus window.
-  const visibleOrder = order.filter((idx) => {
-    const item = TERM_GALLERY[idx];
-    return item.term === "all" || item.term === termId;
-  });
+  const baseItems = TERM_GALLERY.filter(
+    (item) => item.term === "all" || item.term === termId
+  );
 
-  function reorder(toIdx: number) {
-    if (dragFrom === null || dragFrom === toIdx) return;
-    setOrder((prev) => {
-      const next = [...prev];
-      const [moved] = next.splice(next.indexOf(dragFrom), 1);
-      next.splice(next.indexOf(toIdx), 0, moved);
-      return next;
-    });
-    setDragFrom(null);
-    setOver(null);
-  }
+  const filteredItems =
+    activeFilter === "All"
+      ? baseItems
+      : baseItems.filter((item) => item.stage === activeFilter);
 
   return (
     <aside className="term-gallery">
-      <div className="tg-head">
-        <h2 className="tld-h2">Gallery</h2>
-        <p className="xtiny muted" style={{ margin: "4px 0 0" }}>
-          Artworks & student works — click to view, drag to reorder.
+      <div className="mb-5">
+        <p className="text-[11px] font-bold tracking-[0.12em] uppercase text-[#7A7267]">
+          Gallery
         </p>
+        <h3 className="text-sm font-medium text-[#3D3730] mt-0.5 mb-3.5">
+          Student Works &amp; Term Progression
+        </h3>
+        <div className="flex flex-wrap gap-2">
+          {GALLERY_FILTERS.map((filter) => {
+            const isActive = activeFilter === filter;
+            return (
+              <button
+                key={filter}
+                onClick={() => setActiveFilter(filter)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
+                  isActive
+                    ? "bg-[#2C2824] text-[#FAF7F2] shadow-sm"
+                    : "bg-[#EFECE6] text-[#5C554C] hover:bg-[#E4DFD5] border border-[#E2DDD3]"
+                }`}
+              >
+                {filter}
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <div className="tg-list">
-        {visibleOrder.map((idx) => {
-          const item = TERM_GALLERY[idx];
+      <div
+        className={`grid gap-3.5 ${
+          activeFilter === "All"
+            ? "grid-cols-1 md:grid-cols-4 md:grid-rows-2 md:h-[440px]"
+            : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 auto-rows-[220px]"
+        }`}
+      >
+        {filteredItems.map((item) => {
+          const isHero = activeFilter === "All" && item.featured;
           return (
             <div
-              key={idx}
-              className={`tg-item${dragFrom === idx ? " dragging" : ""}${
-                over === idx ? " drag-over" : ""
+              key={item.src}
+              onClick={() => setSelectedArtwork(item)}
+              className={`group relative overflow-hidden rounded-2xl bg-[#EFECE6] border border-[#E2DDD3] cursor-pointer shadow-xs transition-all duration-300 hover:shadow-md ${
+                isHero ? "md:col-span-2 md:row-span-2 min-h-[280px]" : "min-h-[190px]"
               }`}
-              draggable
-              onDragStart={() => setDragFrom(idx)}
-              onDragEnd={() => {
-                setDragFrom(null);
-                setOver(null);
-              }}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setOver(idx);
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                reorder(idx);
-              }}
-              onClick={() => setActive(idx)}
             >
-              <div className="tg-thumb">
-                <img src={item.src} alt={item.cap} loading="lazy" />
+              <img
+                src={item.src}
+                alt={item.cap}
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
+              <div className="absolute bottom-3 left-3 flex items-center gap-2">
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#2C2824]/90 text-[#FAF7F2] backdrop-blur-xs">
+                  {item.badge}
+                </span>
               </div>
-              <span className="tg-grip" aria-hidden>
-                ⠿
-              </span>
             </div>
           );
         })}
       </div>
-      <p className="tg-note">
-        Drag any piece to reorder the wall. Tap a piece to open it full-size.
-      </p>
-      {active !== null && (
-        <div className="gallery-lb" onClick={() => setActive(null)}>
-          <div className="gallery-lb-card" onClick={(e) => e.stopPropagation()}>
-            <img src={TERM_GALLERY[active].src} alt={TERM_GALLERY[active].cap} />
-            <div className="gallery-lb-cap">
-              <span className="tg-kind">{TERM_GALLERY[active].kind}</span>
+      {selectedArtwork && (
+        <div
+          onClick={() => setSelectedArtwork(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-3xl w-full overflow-hidden rounded-2xl bg-[#FAF7F2] border border-[#E2DDD3] shadow-2xl"
+          >
+            <img
+              src={selectedArtwork.src}
+              alt={selectedArtwork.cap}
+              className="w-full max-h-[75vh] object-contain bg-[#1E1C1A]"
+            />
+            <div className="flex items-center justify-between px-5 py-3.5">
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#D97706]">
+                  {selectedArtwork.badge}
+                </span>
+                <h4 className="text-sm font-semibold text-[#2C2824]">
+                  {selectedArtwork.cap}
+                </h4>
+              </div>
+              <button
+                onClick={() => setSelectedArtwork(null)}
+                className="px-3 py-1.5 rounded-full text-xs font-medium bg-[#EFECE6] text-[#2C2824] hover:bg-[#E2DDD3]"
+              >
+                Close
+              </button>
             </div>
-            <button
-              type="button"
-              className="pop-x"
-              aria-label="Close"
-              onClick={() => setActive(null)}
-            >
-              ×
-            </button>
           </div>
         </div>
       )}
