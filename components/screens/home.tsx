@@ -89,6 +89,37 @@ export function HomeScreen({
         </div>
       </div>
 
+      {/* Gallery below the Enroll now button — all artworks as square clips. */}
+      <section className="mt-8">
+        <h2 className="text-lg font-bold text-zinc-900 mb-4">Gallery</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          {[
+            { src: "/art/art-cover.jpg", cap: "Studio showcase cover" },
+            { src: "/art/art-splash.jpg", cap: "Splash study — colour & form" },
+            { src: "/art/art-23.jpg", cap: "Composition No. 23" },
+            { src: "/art/art-25.jpg", cap: "Composition No. 25" },
+            { src: "/art/art-pg01.jpg", cap: "Process page — sketch → finish" },
+            { src: "/art/3d-showcase-csda-jpg.webp", cap: "3D Showcase — rigged character turntable" },
+            { src: "/art/axetransparent-3d-asset-csda-png.webp", cap: "Axe — 3D asset study" },
+            { src: "/art/ibaga-character-sheet-2-csda-png.webp", cap: "Ibaga — character sheet 2" },
+            { src: "/art/ibaga-character-sheet-csda-png.webp", cap: "Ibaga — character sheet" },
+            { src: "/art/pinnading-character-process-csda-png.webp", cap: "Pinading — character process" },
+            { src: "/art/sea-slugs-character-sheet-csda-png.webp", cap: "Sea Slugs — character sheet" },
+          ].map((item, i) => (
+            <div key={i} className="relative border border-zinc-200 rounded-14 overflow-hidden bg-white cursor-pointer group">
+              <div className="aspect-[1/1] overflow-hidden bg-zinc-50">
+                <img
+                  src={item.src}
+                  alt={item.cap}
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Early Bird CTA */}
       <EarlyBirdCta
         activeTerm={earlyBird}
