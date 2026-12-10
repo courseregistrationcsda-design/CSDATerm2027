@@ -56,11 +56,11 @@ export function HomeScreen({
         <PaperCutArt />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-black/35 to-black/60"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/28 via-black/22 to-black/40"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,18,16,0.52)_0%,rgba(20,18,16,0.18)_65%,transparent_100%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,18,16,0.30)_0%,rgba(20,18,16,0.12)_65%,transparent_100%)]"
         />
         <div className="relative z-10">
           <Image
@@ -72,7 +72,7 @@ export function HomeScreen({
             fetchPriority="high"
             loading="eager"
             unoptimized
-            className="mx-auto block bg-transparent mb-3 w-full max-w-[340px] h-auto drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:max-w-[420px]"
+            className="mx-auto block bg-transparent mb-3 w-full max-w-[340px] h-auto drop-shadow-[0_0_1px_rgba(250,247,242,0.55)] drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:max-w-[420px]"
           />
           <h1 className="text-center text-2xl font-bold text-white md:text-3xl">
             CSDA 2027 Term Class

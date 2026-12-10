@@ -77,7 +77,7 @@ ok("term logo uses the static full-color asset above the title", doc.querySelect
 ok("term logo scales from 340px to 420px", /\.hero-text \.hero-logo\{[^}]*width:100%;max-width:340px[^}]*height:auto/.test(HTML) && /@media\(min-width:640px\)\{\.hero-text \.hero-logo\{max-width:420px\}\}/.test(HTML));
 ok("switching preloads are removed", !doc.querySelector('link[rel="preload"][as="image"]'));
 ok("hero logo has async decoding, high fetch priority, and fixed dimensions", doc.querySelector(".hero-logo")?.getAttribute("decoding") === "async" && doc.querySelector(".hero-logo")?.getAttribute("fetchpriority") === "high" && doc.querySelector(".hero-logo")?.getAttribute("width") === "1471" && doc.querySelector(".hero-logo")?.getAttribute("height") === "459");
-ok("term logo is transparent, centered, and has a drop shadow", doc.querySelector(".hero-logo")?.classList.contains("bg-transparent") && doc.querySelector(".hero-logo")?.classList.contains("mx-auto") && /filter:drop-shadow\(0 2px 12px rgba\(0,0,0,\.45\)\)/.test(HTML));
+ok("term logo is transparent, centered, and has subtle contrasting shadows", doc.querySelector(".hero-logo")?.classList.contains("bg-transparent") && doc.querySelector(".hero-logo")?.classList.contains("mx-auto") && /filter:drop-shadow\(0 0 1px rgba\(250,247,242,\.55\)\) drop-shadow\(0 2px 12px rgba\(0,0,0,\.45\)\)/.test(HTML));
 ok("logo switching scripts and canvas sampling are removed", !/updateLogoContrast|sampleHeroTone|createElement\("canvas"\)|getImageData/.test(HTML));
 ok("term logo has no opaque backing or padding", /\.hero-text \.hero-logo\{[^}]*padding:0[^}]*background:transparent/.test(HTML));
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
@@ -152,10 +152,10 @@ ok("landing: hero has no Try Week 1 text", !/Try Week 1/.test(doc.querySelector(
 
 // ===== Hero readability scrim + fluid layout =====
 /* Legacy directional scrim checks superseded by the universal-gradient assertion below.
-ok("hero scrim combines low-opacity linear and center radial gradients", /\.hero::before\{[^}]*pointer-events:none;background:radial-gradient\(ellipse at center,rgba\(20,18,16,\.52\) 0%,rgba\(20,18,16,\.18\) 65%,transparent 100%\),linear-gradient\(180deg,rgba\(0,0,0,\.45\) 0%,rgba\(0,0,0,\.35\) 50%,rgba\(0,0,0,\.60\) 100%\)/.test(HTML));
+ok("hero scrim combines subtle linear and center radial gradients", /\.hero::before\{[^}]*pointer-events:none;background:radial-gradient\(ellipse at center,rgba\(20,18,16,\.30\) 0%,rgba\(20,18,16,\.12\) 65%,transparent 100%\),linear-gradient\(180deg,rgba\(0,0,0,\.28\) 0%,rgba\(0,0,0,\.22\) 50%,rgba\(0,0,0,\.40\) 100%\)/.test(HTML));
 ok("r8: hero scrim flips to vertical 180deg on small/portrait screens", /@media\(max-width:720px\){[\s\S]*?\.hero::before\{[^}]*linear-gradient\(180deg/.test(HTML));
 */
-ok("hero scrim combines low-opacity linear and center radial gradients", /\.hero::before\{[^}]*pointer-events:none;background:radial-gradient\(ellipse at center,rgba\(20,18,16,\.52\) 0%,rgba\(20,18,16,\.18\) 65%,transparent 100%\),linear-gradient\(180deg,rgba\(0,0,0,\.45\) 0%,rgba\(0,0,0,\.35\) 50%,rgba\(0,0,0,\.60\) 100%\)/.test(HTML));
+ok("hero scrim combines subtle linear and center radial gradients", /\.hero::before\{[^}]*pointer-events:none;background:radial-gradient\(ellipse at center,rgba\(20,18,16,\.30\) 0%,rgba\(20,18,16,\.12\) 65%,transparent 100%\),linear-gradient\(180deg,rgba\(0,0,0,\.28\) 0%,rgba\(0,0,0,\.22\) 50%,rgba\(0,0,0,\.40\) 100%\)/.test(HTML));
 ok("r8: hero text forced light for AA/AAA contrast over scrim", /\.hero-text\{[^}]*color:#FFFDF9/.test(HTML));
 ok("hero title uses strong white styling", /\.hero-text h1\{[^}]*color:#FFFDF9[^}]*font-weight:800/.test(HTML));
 ok("r8: hero description fluid clamp(), balanced, and fills the logo measure", /\.hero-text p\{[^}]*clamp\(/.test(HTML) && /\.hero-text p\{[^}]*max-width:100%/.test(HTML) && /\.hero-text p\{[^}]*text-wrap:balance/.test(HTML));
