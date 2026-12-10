@@ -15,10 +15,11 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 import { terms, fees, school, payment, schedule, enrollmentNoticeWindow, faqs, faqCategories } from "../data/program.js";
-import { buildQuote, PLANS, round10, MODES } from "../lib/quote.js";
+import { buildQuote, PLANS, round10, MODES, SCHEDULES } from "../lib/quote.js";
 import {
   phaseForTerm,
   earlyBirdUntilOf,
+  enrollmentOpenOf,
   effectivePublishedOn,
   closingDayOf,
   countdownParts,
@@ -29,6 +30,12 @@ import {
   isEarlyBirdActive,
   activeEarlyBirdTerm,
   nextEarlyBirdWindow,
+  weekStartDate,
+  termMilestones,
+  termSessions,
+  formatDateLong,
+  isClassDay,
+  isHoliday,
 } from "../lib/phase.js";
 import { campaignAnchors, phases } from "../data/program.js";
 
@@ -108,6 +115,56 @@ section("§3b term names & capstone", () => {
   assert.equal(terms[2].culminatingOutput, "Final Capstone — Original Animated Short");
 });
 
+// §3c — The session calendar fits inside the published term windows
+section("§3c session calendar fits the term windows", () => {
+  for (const term of terms) {
+    const sessions = termSessions(term);
+    assert.equal(sessions.length, term.sessions, `${term.name} has ${term.sessions} class days`);
+    assert.equal(sessions[0], term.startDate, `${term.name} starts on its first class day`);
+
+    // The last class must fall inside the term's own window. It used to
+    // overrun (the walk skipped national holidays but still counted 42
+    // sessions, so Term 1 ran on to April 21 while the term was published
+    // as ending April 17).
+    assert.ok(
+      sessions[sessions.length - 1] <= term.endDate,
+      `${term.name} ends on or before its published end date ` +
+        `(${sessions[sessions.length - 1]} <= ${term.endDate})`,
+    );
+
+    // Every module's run of sessions sits inside the term window too.
+    let cursor = 0;
+    for (const mod of term.modules) {
+      const first = sessions[cursor];
+      const last = sessions[cursor + mod.sessions - 1];
+      assert.ok(first >= term.startDate && last <= term.endDate,
+        `${term.name} · ${mod.name} runs inside the term window (${first} – ${last})`);
+      cursor += mod.sessions;
+    }
+    assert.equal(cursor, term.sessions, `${term.name} modules consume every session`);
+
+    // The milestone checkpoints are real class days, and not a national
+    // holiday — a payment deadline has to land on a day school is open.
+    for (const [label, iso] of Object.entries(termMilestones(term))) {
+      assert.ok(isClassDay(parseDate(iso)), `${term.name} ${label} checkpoint is a class day (${iso})`);
+      assert.ok(!isHoliday(parseDate(iso)), `${term.name} ${label} checkpoint is not a holiday (${iso})`);
+    }
+  }
+});
+
+// §3d — Dates read the way a parent reads them
+section("§3d long date format", () => {
+  assert.equal(formatDateLong("2027-02-22"), "February 22, 2027");
+  assert.equal(formatDateLong("2027-03-29"), "March 29, 2027");
+  assert.equal(formatDateLong("2027-11-08"), "November 8, 2027");
+  assert.equal(formatDateLong("2027-04-17"), "April 17, 2027");
+  assert.equal(formatDateLong(null), "", "no date renders as nothing");
+  // A long date never contains an ISO fragment.
+  assert.ok(!/\d{4}-\d{2}-\d{2}/.test(formatDateLong("2027-01-11")));
+  // The format does not depend on the reader's timezone.
+  assert.equal(formatDateLong("2027-02-22"), "February 22, 2027");
+});
+
 // §4 — Terms are contiguous with 2-week breaks
 section("§4 term breaks are ~2 weeks", () => {
   const daysBetween = (a, b) => Math.round((parseDate(b) - parseDate(a)) / 86400000);
@@ -117,27 +174,64 @@ section("§4 term breaks are ~2 weeks", () => {
   assert.equal(daysBetween(terms[1].endDate, terms[2].startDate), 17);
 });
 
+// §4b — The roadmap calendar matches the term data
+section("§4b roadmap periods match the terms", () => {
+  // The roadmap writes each period by hand ("Jan 11 – Apr 17"). It has to
+  // agree with the term data, or the timeline and the term screen tell
+  // different stories.
+  const short = (iso) => {
+    const d = parseDate(iso);
+    const month = d.toLocaleDateString("en-US", { month: "short" });
+    return `${month} ${d.getDate()}`;
+  };
+  const phaseByName = (name) => phases.find((p) => p.name === name);
+  for (const term of terms) {
+    const phase = phaseByName(`Term ${term.index}`);
+    assert.ok(phase, `the roadmap has a phase for ${term.name}`);
+    assert.equal(phase.period, `${short(term.startDate)} – ${short(term.endDate)}`,
+      `${term.name} reads "${short(term.startDate)} – ${short(term.endDate)}" on the roadmap`);
+  }
+  // The breaks run from the day after a term ends to the day before the
+  // next one starts.
+  const break1 = phaseByName("Term Break 1");
+  assert.equal(break1.period,
+    `${short(addDays(terms[0].endDate, 1))} – ${short(addDays(terms[1].startDate, -1))}`);
+  const break2 = phaseByName("Term Break 2");
+  assert.equal(break2.period,
+    `${short(addDays(terms[1].endDate, 1))} – ${short(addDays(terms[2].startDate, -1))}`);
+});
+
 // §5 — Enrollment windows and inheritance
 section("§5 enrollment windows", () => {
+  // Rule: a new term activates enrollments 1 week after launch (startDate),
+  // and early-bird promos run for the next 10 days from enrollment opening.
   assert.equal(terms[0].enrollmentFrom, "2026-12-01");
-  assert.equal(terms[0].enrollmentTo, "2027-01-10");
-  assert.equal(terms[1].enrollmentFrom, "2027-04-18");
-  assert.equal(terms[1].enrollmentTo, "2027-05-02");
-  assert.equal(terms[2].enrollmentFrom, "2027-08-07");
-  assert.equal(terms[2].enrollmentTo, "2027-08-22");
+  assert.equal(terms[0].enrollmentTo, "2027-04-17");
+  assert.equal(terms[1].enrollmentFrom, "2027-05-10");
+  assert.equal(terms[1].enrollmentTo, "2027-08-06");
+  assert.equal(terms[2].enrollmentFrom, "2027-08-30");
+  assert.equal(terms[2].enrollmentTo, "2027-11-27");
   // Term 1 publishedOn is explicit; later terms inherit the previous
   // term's enrollment-open day.
   assert.equal(terms[0].publishedOn, "2026-12-01");
   assert.equal(effectivePublishedOn(terms[1]), terms[0].enrollmentFrom);
   assert.equal(effectivePublishedOn(terms[2]), terms[1].enrollmentFrom);
-  // Early bird: derived as 15 days before each term's start date (no
-  // pinned value). Term 1 → 2026-12-27, Term 2 → 2027-04-18, Term 3 → 2027-08-08.
+  // Enrollment opens at the explicit enrollmentFrom window when set;
+  // falls back to startDate + 7 otherwise. T1 uses an explicit window
+  // (open now); T2/T3 derive from start + 7 (== their enrollmentFrom).
+  assert.equal(enrollmentOpenOf(terms[0]), terms[0].enrollmentFrom);
+  assert.equal(enrollmentOpenOf(terms[0]), "2026-12-01");
+  assert.equal(enrollmentOpenOf(terms[1]), addDays(terms[1].startDate, 7));
+  assert.equal(enrollmentOpenOf(terms[1]), "2027-05-10");
+  assert.equal(enrollmentOpenOf(terms[2]), "2027-08-30");
+  // Early bird: 10 days from enrollment opening (no pinned value).
+  // Term 1 → 2026-12-11, Term 2 → 2027-05-20, Term 3 → 2027-09-09.
   assert.equal(terms[0].earlyBirdUntil, null);
-  assert.equal(earlyBirdUntilOf(terms[0]), addDays(terms[0].startDate, -15));
-  assert.equal(earlyBirdUntilOf(terms[0]), "2026-12-27");
-  assert.equal(earlyBirdUntilOf(terms[1]), "2027-04-18");
-  assert.equal(earlyBirdUntilOf(terms[2]), "2027-08-08");
-  assert.equal(closingDayOf(terms[0]), "2027-01-10");
+  assert.equal(earlyBirdUntilOf(terms[0]), addDays(enrollmentOpenOf(terms[0]), 10));
+  assert.equal(earlyBirdUntilOf(terms[0]), "2026-12-11");
+  assert.equal(earlyBirdUntilOf(terms[1]), "2027-05-20");
+  assert.equal(earlyBirdUntilOf(terms[2]), "2027-09-09");
+  assert.equal(closingDayOf(terms[0]), "2027-04-17");
 });
 
 // §6 — Enrollment notice window
@@ -236,24 +330,35 @@ section("§9 quote — early bird", () => {
   assert.equal(q.discountLabel, "15% off");
 });
 
-// §10 — Quote engine: combo & full-year schedules
-section("§10 quote — combo & full-year", () => {
+// §10 — Quote engine: payment schemes anchored to the term calendar
+section("§10 quote — payment schemes", () => {
   const combo = buildQuote({ plan: "combo", termId: "term-1", schedule: "full" });
   assert.equal(combo.total, fees.bundles.combo.f2f);
   assert.equal(combo.sessions, 84);
+  assert.equal(combo.payments.length, 1, "full = one payment");
+  assert.equal(combo.payments[0].dueOn, "2027-01-11", "full due at term start");
 
-  const comboSplit = buildQuote({ plan: "combo", termId: "term-1", schedule: "perTerm" });
-  assert.equal(comboSplit.payments.length, 2, "two term payments");
-  const sum = comboSplit.payments.reduce((a, p) => a + p.amount, 0);
-  assert.equal(round10(sum), comboSplit.total, "payment splits add up to the total");
-  assert.equal(comboSplit.payments[0].dueOn, "2027-01-11");
-  assert.equal(comboSplit.payments[1].dueOn, "2027-05-03");
+  // half — 2 payments: enrollment + term start
+  const comboHalf = buildQuote({ plan: "combo", termId: "term-1", schedule: "half" });
+  assert.equal(comboHalf.payments.length, 2, "half = two payments");
+  assert.equal(comboHalf.payments[0].dueOn, "at enrollment");
+  assert.equal(comboHalf.payments[1].dueOn, "2027-01-11");
+  const halfSum = comboHalf.payments.reduce((a, p) => a + p.amount, 0);
+  assert.equal(round10(halfSum), comboHalf.total, "half splits add up");
 
-  const fullYear = buildQuote({ plan: "fullYear", termId: "term-1", schedule: "perTerm" });
-  assert.equal(fullYear.payments.length, 3, "three term payments");
-  const sum3 = fullYear.payments.reduce((a, p) => a + p.amount, 0);
-  assert.equal(round10(sum3), fullYear.total, "full-year splits add up");
-  assert.equal(fullYear.payments[2].dueOn, "2027-08-23");
+  // installments — 3 payments: 50% down, 30% mid-term, 20% at the end
+  const comboInst = buildQuote({ plan: "combo", termId: "term-1", schedule: "installments" });
+  assert.equal(comboInst.payments.length, 3, "installments = three payments");
+  assert.equal(comboInst.payments[0].dueOn, "at enrollment");
+  assert.equal(comboInst.payments[1].dueOn, "2027-06-14", "30% due at week 7 of Term 2");
+  assert.equal(comboInst.payments[2].dueOn, "2027-07-19", "20% due at week 12 of Term 2");
+  const instSum = comboInst.payments.reduce((a, p) => a + p.amount, 0);
+  assert.equal(round10(instSum), comboInst.total, "installments add up");
+
+  // All schedule ids are offered in the wizard.
+  assert.ok(SCHEDULES.some((s) => s.id === "full"));
+  assert.ok(SCHEDULES.some((s) => s.id === "half"));
+  assert.ok(SCHEDULES.some((s) => s.id === "installments"));
 
   // Online combo uses the Online base.
   const comboOnline = buildQuote({
@@ -263,6 +368,62 @@ section("§10 quote — combo & full-year", () => {
     mode: "online",
   });
   assert.equal(comboOnline.total, fees.bundles.combo.online);
+});
+
+// §10b — The 3-installment plan: 50% down, 30% mid-term, 20% at the end
+section("§10b installment plan — 50 / 30 / 20", () => {
+  const q = buildQuote({ plan: "single", termId: "term-1", schedule: "installments" });
+  assert.equal(q.payments.length, 3, "three payments");
+
+  // Amounts: 50% down, 30% mid-term, and whatever is left at the end.
+  const [down, mid, last] = q.payments;
+  assert.equal(down.amount, round10(q.total * 0.5), "50% down");
+  assert.equal(mid.amount, round10(q.total * 0.3), "30% mid-term");
+  assert.equal(down.amount + mid.amount + last.amount, q.total, "the three payments sum to the total");
+  assert.equal(down.dueOn, "at enrollment", "the down payment falls at enrollment");
+  assert.equal(down.label, "50% down");
+  assert.equal(mid.label, "30% mid-term");
+  assert.equal(last.label, "20% final");
+
+  // Dates: week 7 (midterms) and week 12 (final projects) of the term.
+  assert.equal(mid.dueOn, "2027-02-22", "30% due at week 7 — the midterms checkpoint");
+  assert.equal(last.dueOn, "2027-03-29", "20% due at week 12 — the final-projects checkpoint");
+  // Both fall on a Monday, so the due dates are class days.
+  assert.ok(isWeekday(mid.dueOn, 1), "the mid-term due date is a Monday");
+  assert.ok(isWeekday(last.dueOn, 1), "the final due date is a Monday");
+  // The dates are the campaign anchors themselves, not a hand-kept copy:
+  // the term screen publishes the same day for "Week 7 — Midterms" and
+  // "Week 12 — Final Projects".
+  const term1 = terms.find((t) => t.id === "term-1");
+  assert.equal(mid.dueOn, weekStartDate(term1, 7), "30% due on the week-7 campaign anchor");
+  assert.equal(last.dueOn, weekStartDate(term1, 12), "20% due on the week-12 campaign anchor");
+  // A due date must not depend on the reader's timezone.
+  assert.equal(
+    weekStartDate(term1, 7),
+    "2027-02-22",
+    "the week-7 anchor is the Monday of that week, everywhere",
+  );
+
+  // A multi-term plan is billed across the whole programme, not inside
+  // its first term.
+  const full = buildQuote({ plan: "fullYear", termId: "term-1", schedule: "installments" });
+  assert.equal(full.payments[1].dueOn, "2027-06-14", "30% at week 7 of Term 2");
+  assert.equal(full.payments[2].dueOn, "2027-11-08", "20% at week 12 of Term 3");
+  assert.equal(
+    full.payments.reduce((a, p) => a + p.amount, 0),
+    full.total,
+    "the full-year installments still sum to the total",
+  );
+  // Same rule for every term the anchor can land on.
+  const term2 = terms.find((t) => t.id === "term-2");
+  const term3 = terms.find((t) => t.id === "term-3");
+  assert.equal(full.payments[1].dueOn, weekStartDate(term2, 7), "30% on Term 2's week-7 anchor");
+  assert.equal(full.payments[2].dueOn, weekStartDate(term3, 12), "20% on Term 3's week-12 anchor");
+
+  // The wizard spells the split out so parents see it before choosing.
+  const instLabel = SCHEDULES.find((s) => s.id === "installments").label;
+  assert.ok(instLabel.includes("50%") && instLabel.includes("30%") && instLabel.includes("20%"),
+    "the 3-part option states the 50/30/20 split");
 });
 
 // §11 — Quote engine: barkada & legacy tiers (non-stackable)
@@ -283,11 +444,11 @@ section("§11 quote — barkada & legacy tiers", () => {
   const legacyFull = buildQuote({
     plan: "legacy",
     termId: "term-1",
-    schedule: "perTerm",
+    schedule: "full",
     legacyScope: "fullYear",
   });
   assert.equal(legacyFull.total, fees.bundles.legacyFullYear.f2f);
-  assert.equal(legacyFull.payments.length, 3, "legacy full-year splits into 3");
+  assert.equal(legacyFull.payments.length, 1, "legacy full-year full = one payment");
 });
 
 // §12 — Quote engine: individual modules & test drive
@@ -334,14 +495,14 @@ section("§13 enrollment clock phases", () => {
   assert.equal(pre.phase, "upcoming");
   assert.equal(pre.poolOpen, true);
 
-  // During early bird → earlyBird.
-  const early = phaseForTerm(t1, parseDate("2026-12-10"));
+  // During early bird → earlyBird (enrollment opened 2026-12-01, promo runs 10d).
+  const early = phaseForTerm(t1, parseDate("2026-12-05"));
   assert.equal(early.phase, "earlyBird");
   assert.equal(early.earlyBird, true);
   assert.equal(early.enrollable, true);
 
   // After early bird, before window closes → open.
-  const open = phaseForTerm(t1, parseDate("2027-01-01"));
+  const open = phaseForTerm(t1, parseDate("2027-02-01"));
   assert.equal(open.phase, "open");
   assert.equal(open.earlyBird, false);
 
@@ -377,6 +538,28 @@ section("§15 bank details consistency", () => {
   assert.equal(payment.bank, "Security Bank Corporation");
   assert.equal(payment.accountName, "Cordillera School of Digital Arts, Inc.");
   assert.equal(payment.accountNumber, "0000007820893");
+});
+
+// §15b — Email anti-spam: RFC 7962 List-Unsubscribe on every send path
+section("§15b email anti-spam headers", () => {
+  const emailSrc = readFileSync(join(__dirname, "..", "lib", "email.js"), "utf8");
+  assert.ok(
+    /"List-Unsubscribe":\s*`<mailto:\$\{SCHOOL_EMAIL\}>`/.test(emailSrc),
+    "sendMail attaches List-Unsubscribe pointing at the school inbox",
+  );
+  assert.ok(
+    /"List-Unsubscribe-Post":\s*"List-Unsubscribe=One-Click"/.test(emailSrc),
+    "sendMail attaches List-Unsubscribe-Post",
+  );
+  // Both transports receive the headers — Resend JSON body and nodemailer.
+  assert.ok(
+    /body:\s*JSON\.stringify\(\{[\s\S]*?headers,\s*\}\)/.test(emailSrc),
+    "Resend payload includes the headers",
+  );
+  assert.ok(
+    /transport\.sendMail\(\{[\s\S]*?headers\s*\}\)/.test(emailSrc),
+    "nodemailer sendMail includes the headers",
+  );
 });
 
 // §16 — Plan catalog & mode sanity
@@ -424,19 +607,20 @@ section("§18 landing countdown & early-bird CTA", () => {
   assert.equal(nextTermStart(parseDate("2027-01-11"))?.startDate, t2.startDate);
   assert.equal(nextTermStart(parseDate("2027-12-01")), null, "no future terms after year end");
 
-  // Early bird is active only during the 15-day window before a start.
-  assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-20")), true);
-  assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-27")), true, "last day of window");
-  assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-28")), false, "after window closes");
-  assert.equal(isEarlyBirdActive(t1, parseDate("2027-01-01")), false);
+  // Early bird is active only during the 10-day window from enrollment
+  // opening (enrollmentFrom). Term 1 → 2026-12-01 .. 2026-12-11.
+  assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-05")), true);
+  assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-11")), true, "last day of window");
+  assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-12")), false, "after window closes");
+  assert.equal(isEarlyBirdActive(t1, parseDate("2026-11-25")), false, "before window opens");
 
   // activeEarlyBirdTerm picks the live one.
-  assert.equal(activeEarlyBirdTerm(parseDate("2026-12-20")), t1);
-  assert.equal(activeEarlyBirdTerm(parseDate("2026-11-01")), null, "no active window before T1 enrollment");
-  assert.equal(activeEarlyBirdTerm(parseDate("2026-12-28")), null);
+  assert.equal(activeEarlyBirdTerm(parseDate("2026-12-05")), t1);
+  assert.equal(activeEarlyBirdTerm(parseDate("2026-11-25")), null, "no active window before T1 enrollment");
+  assert.equal(activeEarlyBirdTerm(parseDate("2026-12-12")), null);
 
   // nextEarlyBirdWindow points at the upcoming window when none is live.
-  const win = nextEarlyBirdWindow(parseDate("2026-11-01"));
+  const win = nextEarlyBirdWindow(parseDate("2026-11-25"));
   assert.equal(win.term.id, t1.id);
   assert.equal(win.opensOn, t1.enrollmentFrom);
   assert.equal(win.closesOn, earlyBirdUntilOf(t1));

@@ -4,8 +4,9 @@
  * With EMAIL_DRY_RUN=true it prints both emails to the terminal instead of
  * sending them. Run: npm run simulate
  *
- * Runs 24 checks against the whole flow — quote rebuild, reference
- * format, email envelopes — and exits non-zero on any failure.
+ * Runs 38 checks against the whole flow — quote rebuild, payment
+ * schedules, pool mode, reference format, email envelopes — and exits
+ * non-zero on any failure.
  */
 
 process.env.EMAIL_DRY_RUN = process.env.EMAIL_DRY_RUN ?? "true";
@@ -15,8 +16,17 @@ import { buildQuote, round10, php } from "../lib/quote.js";
 import { phaseForTerm } from "../lib/phase.js";
 import { sendEnrollmentEmails, SCHOOL_EMAIL, mailConfig } from "../lib/email.js";
 import { registrarEmail, familyEmail } from "../lib/templates.js";
-import { getTermById, school, fees, payment } from "../data/program.js";
+import { getTermById, school, fees, payment, policies } from "../data/program.js";
 import enrollHandler from "../api/enroll.js";
+
+// Pin "now" to 2026-12-07 — inside Term 1's early-bird window (enrollment
+// opened 2026-12-01), matching the live date, so the end-to-end flow is
+// deterministic and enrollable.
+const FIXED_NOW = new Date("2026-12-07T00:00:00");
+const RealDate = globalThis.Date;
+globalThis.Date = class extends RealDate {
+  constructor(...a) { if (a.length === 0) super(FIXED_NOW.getTime()); else super(...a); }
+};
 
 const term = getTermById("term-1");
 const phase = phaseForTerm(term, new Date());
@@ -29,7 +39,7 @@ if (!phase.enrollable) {
 const choices = {
   plan: "combo",
   termId: "term-1",
-  schedule: "perTerm",
+  schedule: "installments",
   mode: "f2f",
 };
 
@@ -71,11 +81,14 @@ check("2 quote rebuilt server-side", () => assert.equal(quote.plan, "combo"));
 check("3 quote total is combo F2F price", () => assert.equal(quote.total, fees.bundles.combo.f2f));
 check("4 mode is f2f", () => assert.equal(quote.mode, "f2f"));
 check("5 quote savings correct", () => assert.equal(quote.savings, fees.bundles.combo.save.f2f));
-check("6 two term payments", () => assert.equal(quote.payments.length, 2));
+check("6 three installments", () => assert.equal(quote.payments.length, 3));
 check("7 splits add up", () =>
   assert.equal(round10(quote.payments.reduce((a, p) => a + p.amount, 0)), quote.total));
-check("8 first due date is term 1 start", () => assert.equal(quote.payments[0].dueOn, "2027-01-11"));
-check("9 second due date is term 2 start", () => assert.equal(quote.payments[1].dueOn, "2027-05-03"));
+check("8 first due is enrollment", () => assert.equal(quote.payments[0].dueOn, "at enrollment"));
+check("9 second due is the midterms checkpoint (week 7 of Term 2)", () =>
+  assert.equal(quote.payments[1].dueOn, "2027-06-14"));
+check("9b third due is the final-projects checkpoint (week 12 of Term 2)", () =>
+  assert.equal(quote.payments[2].dueOn, "2027-07-19"));
 check("10 reference format", () => assert.match(reference, /^CSDA-\d{4}-[A-Z]+$/));
 check("11 registrar copy has html", () => assert.ok(registrar.html.includes("<html>")));
 check("12 registrar copy has text", () => assert.ok(registrar.text.includes("Enrollment request")));
@@ -96,7 +109,7 @@ check("24 two separate messages", () => assert.notEqual(registrarSend, familySen
 const apiBody = {
   plan: "combo",
   termId: "term-1",
-  schedule: "perTerm",
+  schedule: "installments",
   mode: "f2f",
   student: "API Test Student",
   parentName: "API Test Parent",
@@ -136,6 +149,53 @@ const apiBadEmail = await callHandler("POST", { ...apiBody, parentEmail: "nope" 
 check("32 api rejects bad email", () => assert.equal(apiBadEmail.body.ok, false));
 const apiMethod = await callHandler("GET", {});
 check("33 api rejects non-POST", () => assert.equal(apiMethod.statusCode, 405));
+
+// --- Pool-mode test (Term 2 is upcoming — ahead of today) ----------------
+const poolTerm = getTermById("term-2");
+const poolPhase = phaseForTerm(poolTerm, new Date());
+check("34 pool term is upcoming & poolOpen", () => {
+  assert.equal(poolPhase.phase, "upcoming");
+  assert.equal(poolPhase.enrollable, false);
+  assert.equal(poolPhase.poolOpen, true);
+});
+const poolBody = {
+  plan: "single",
+  termId: "term-2",
+  schedule: "full",
+  mode: "f2f",
+  student: "Pool Test Student",
+  parentName: "Pool Test Parent",
+  parentEmail: "pool-parent@example.com",
+  parentPhone: "0919 222 3333",
+};
+const poolOk = await callHandler("POST", poolBody);
+check("35 pool api ok true", () => assert.equal(poolOk.body.ok, true));
+// Re-run handler to capture the rendered emails (dry-run prints them).
+const poolTermObj = getTermById("term-2");
+const poolPhaseObj = phaseForTerm(poolTermObj, new Date());
+const poolRef = "CSDA-2027-POOL";
+const poolRegistrar = registrarEmail({
+  quote: buildQuote({ plan: "single", termId: "term-2", schedule: "full", mode: "f2f" }),
+  student: poolBody.student,
+  parentName: poolBody.parentName,
+  parentEmail: poolBody.parentEmail,
+  parentPhone: poolBody.parentPhone,
+  reference: poolRef,
+  pool: poolPhaseObj.publishedOn,
+});
+const poolFamily = familyEmail({
+  quote: buildQuote({ plan: "single", termId: "term-2", schedule: "full", mode: "f2f" }),
+  student: poolBody.student,
+  parentName: poolBody.parentName,
+  reference: poolRef,
+  pool: poolPhaseObj.publishedOn,
+  perks: policies.perks,
+});
+check("36 registrar copy flags pool", () => assert.ok(poolRegistrar.html.includes("Pool / waitlist")));
+check("37 family copy says no payment due", () =>
+  assert.ok(poolFamily.html.includes("no payment is due")));
+check("38 family copy mentions alerts", () =>
+  assert.ok(/alerts for future updates and promos/.test(poolFamily.html)));
 
 let ok = 0;
 console.log("=== SIMULATE ENROLL ===");

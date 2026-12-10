@@ -30,7 +30,8 @@
 import { buildQuote } from "../lib/quote.js";
 import { registrarEmail, familyEmail } from "../lib/templates.js";
 import { sendEnrollmentEmails, SCHOOL_EMAIL } from "../lib/email.js";
-import { school, getTermById } from "../data/program.js";
+import { school, getTermById, policies } from "../data/program.js";
+import { phaseForTerm } from "../lib/phase.js";
 
 /** Generate a predictable, human-readable reference number. */
 function makeReference() {
@@ -100,8 +101,15 @@ export default async function handler(req, res) {
 
     const reference = makeReference();
 
+    // --- Detect pool mode (term is "upcoming", enrollment not open yet) ---
+    const term = termId ? getTermById(termId) : null;
+    const phase = term ? phaseForTerm(term, new Date()) : null;
+    const pool = phase && phase.poolOpen ? (phase.publishedOn || term.enrollmentFrom) : false;
+
     // --- Build both email templates --------------------------------------
-    const subject = `New enrollment — ${student} (${quote.planLabel})`;
+    const subject = pool
+      ? `Pool request — ${student} (${quote.planLabel})`
+      : `New enrollment — ${student} (${quote.planLabel})`;
     const registrar = registrarEmail({
       quote,
       student,
@@ -109,12 +117,15 @@ export default async function handler(req, res) {
       parentEmail,
       parentPhone,
       reference,
+      pool,
     });
     const family = familyEmail({
       quote,
       student,
       parentName,
       reference,
+      pool,
+      perks: policies.perks,
     });
 
     // --- Send both emails concurrently -----------------------------------

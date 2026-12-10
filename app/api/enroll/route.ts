@@ -13,7 +13,7 @@ import { buildQuote } from "@/lib/quote";
 import { phaseForTerm } from "@/lib/phase";
 import { sendEnrollmentEmails, SCHOOL_EMAIL } from "@/lib/email";
 import { registrarEmail, familyEmail } from "@/lib/templates";
-import { getTermById, school } from "@/data/program";
+import { getTermById, school, policies } from "@/data/program";
 
 
 /** Generate a tracking reference number (not a booking — a tracking ID). */
@@ -101,6 +101,10 @@ export async function POST(request: Request) {
 
   const reference = generateReference();
 
+  // Pool mode — the term is not open for enrollment yet, so the request
+  // joins the pool and no payment is due. Mirrors api/enroll.js.
+  const pool = phase.poolOpen ? phase.publishedOn || term.enrollmentFrom : false;
+
   // --- two emails, sent together ----------------------------------------
   let emails;
   try {
@@ -108,10 +112,10 @@ export async function POST(request: Request) {
       parentEmail,
       registrarEmail: SCHOOL_EMAIL,
       subject: `${student} — ${quote.planLabel}`,
-      registrarText: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference }).text,
-      registrarHtml: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference }).html,
-      familyText: familyEmail({ quote, student, parentName, reference }).text,
-      familyHtml: familyEmail({ quote, student, parentName, reference }).html,
+      registrarText: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference, pool }).text,
+      registrarHtml: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference, pool }).html,
+      familyText: familyEmail({ quote, student, parentName, reference, pool, perks: policies.perks }).text,
+      familyHtml: familyEmail({ quote, student, parentName, reference, pool, perks: policies.perks }).html,
     });
   } catch (err) {
     return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });

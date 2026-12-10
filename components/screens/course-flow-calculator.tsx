@@ -14,6 +14,7 @@ import { useNow } from "@/components/use-now";
 import {
   earlyBirdUntilOf,
   isEarlyBirdActive,
+  formatDateLong,
 } from "@/lib/phase";
 
 /**
@@ -34,7 +35,11 @@ export function CourseFlowCalculator({
   const [plan, setPlan] = useState<string>("single");
   const [mode, setMode] = useState<"f2f" | "online">("f2f");
   const [termId, setTermId] = useState<string>(terms[0].id);
-  const [schedule, setSchedule] = useState<"full" | "perTerm">("full");
+  // Schedule ids come from SCHEDULES (lib/quote.js): full, half and
+  // installments. The union used to say "full" | "perTerm", which no
+  // longer existed — the buttons cast the id into it, so the type no
+  // longer described what the component actually held.
+  const [schedule, setSchedule] = useState<string>("full");
   const [moduleIds, setModuleIds] = useState<number[]>([1]);
   const [legacyScope, setLegacyScope] = useState<"term" | "fullYear">("term");
 
@@ -170,7 +175,7 @@ export function CourseFlowCalculator({
           >
             {terms.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name} · {t.startDate} – {t.endDate}
+                {t.name} · {formatDateLong(t.startDate)} – {formatDateLong(t.endDate)}
               </option>
             ))}
           </select>
@@ -259,7 +264,7 @@ export function CourseFlowCalculator({
               <button
                 key={s.id}
                 type="button"
-                onClick={() => setSchedule(s.id as "full" | "perTerm")}
+                onClick={() => setSchedule(s.id)}
                 className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   schedule === s.id
                     ? "border-brand-900 bg-brand-900 text-white"
@@ -329,7 +334,9 @@ export function CourseFlowCalculator({
                       <span>
                         {p.label}
                         {p.dueOn ? (
-                          <span className="text-ink-400"> · due {p.dueOn}</span>
+                          <span className="text-ink-400">
+                            · due {p.dueOn === "at enrollment" ? p.dueOn : formatDateLong(p.dueOn)}
+                          </span>
                         ) : null}
                       </span>
                       <span className="tabular-nums text-ink-900">

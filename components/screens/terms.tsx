@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { terms, schedule, campaignAnchors } from "@/data/program";
 import { useNow } from "@/components/use-now";
-import { phaseForTerm, phaseSummary, countdownParts, weekStartDate } from "@/lib/phase";
+import { phaseForTerm, phaseSummary, countdownParts, weekStartDate, formatDateLong } from "@/lib/phase";
 
 /**
  * Terms — the three terms in poster order, each its own colour. Tapping a
@@ -91,7 +91,7 @@ function TermPoster({
       </div>
       <h2 className="mt-2 text-lg font-bold text-zinc-900">{term.name}</h2>
       <p className="mt-1 text-sm text-zinc-500">
-        {term.startDate} – {term.endDate}
+        {formatDateLong(term.startDate)} – {formatDateLong(term.endDate)}
       </p>
       <p className="mt-3 text-xs text-zinc-500">
         {term.weeks} weeks · {term.sessions} sessions
@@ -123,6 +123,25 @@ function TermDetail({
   const week7 = weekStartDate(term, 7);
   const week12 = weekStartDate(term, 12);
 
+  // Match the gallery column's height to the content column so its bottom edge
+  // lines up with the CTA button (the last element of the content column).
+  useEffect(() => {
+    const sync = () => {
+      const main = document.querySelector(
+        ".term-grid .term-main",
+      ) as HTMLElement | null;
+      const gallery = document.querySelector(
+        ".term-gallery",
+      ) as HTMLElement | null;
+      if (main && gallery && main.offsetHeight > 0) {
+        gallery.style.height = `${main.offsetHeight}px`;
+      }
+    };
+    sync();
+    window.addEventListener("resize", sync);
+    return () => window.removeEventListener("resize", sync);
+  }, []);
+
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 lg:max-w-5xl lg:px-8 lg:pt-10">
       <button
@@ -142,7 +161,7 @@ function TermDetail({
         </p>
         <h1 className="mt-1 text-2xl font-bold md:text-3xl">{term.name}</h1>
         <p className="mt-2 text-sm text-white/80">
-          {term.startDate} – {term.endDate} · {term.weeks} weeks · {term.sessions} sessions
+          {formatDateLong(term.startDate)} – {formatDateLong(term.endDate)} · {term.weeks} weeks · {term.sessions} sessions
         </p>
         <div className="mt-4 flex flex-wrap gap-2 text-xs">
           <span className="rounded-full bg-white/20 px-3 py-1 font-medium">
@@ -156,6 +175,10 @@ function TermDetail({
         </div>
       </div>
 
+      {/* Syllabus window: 2/3 curriculum + timeline content, 1/3 a
+          clickable/draggable gallery of artworks and student works. */}
+      <div className="term-grid mt-6">
+        <div className="term-main">
       {/* Schedule */}
       <section className="mt-6">
         <h2 className="text-lg font-bold text-zinc-900">Class schedule</h2>
@@ -242,15 +265,15 @@ function TermDetail({
           <div className="rounded-xl border border-zinc-200 bg-white p-4">
             <p className="text-sm font-semibold text-zinc-900">Week 7 — Midterms</p>
             <p className="mt-1 text-xs text-zinc-600">
-              Around {week7}. A checkpoint where students show their
-              progress mid-term.
+              Around {formatDateLong(week7)}. A checkpoint where students
+              show their progress mid-term.
             </p>
           </div>
           <div className="rounded-xl border border-zinc-200 bg-white p-4">
             <p className="text-sm font-semibold text-zinc-900">Week 12 — Final Projects</p>
             <p className="mt-1 text-xs text-zinc-600">
-              Around {week12}. The culmination of the term — final projects and
-              portfolio pieces are due.
+              Around {formatDateLong(week12)}. The culmination of the term — final
+              projects and portfolio pieces are due.
             </p>
           </div>
         </div>
@@ -262,6 +285,109 @@ function TermDetail({
           Enroll screen to be notified.
         </p>
       )}
+        </div>
+        <TermGallery />
+      </div>
     </div>
+  );
+}
+
+const TERM_GALLERY = [
+  { src: "/art/art-cover.jpg", cap: "Studio showcase cover", kind: "Artwork" },
+  { src: "/art/art-splash.jpg", cap: "Splash study — colour & form", kind: "Student work" },
+  { src: "/art/art-23.jpg", cap: "Composition No. 23", kind: "Artwork" },
+  { src: "/art/art-25.jpg", cap: "Composition No. 25", kind: "Student work" },
+  { src: "/art/art-pg01.jpg", cap: "Process page — sketch → finish", kind: "Student work" },
+] as const;
+
+/**
+ * TermGallery — the right 1/3 column of the syllabus window. A
+ * clickable + draggable gallery of artworks and student works: click a piece
+ * to open it full-size in a lightbox, drag a piece onto another to reorder
+ * the wall.
+ */
+function TermGallery() {
+  const [order, setOrder] = useState<number[]>([0, 1, 2, 3, 4]);
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const [active, setActive] = useState<number | null>(null);
+
+  function reorder(toIdx: number) {
+    if (dragFrom === null || dragFrom === toIdx) return;
+    setOrder((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(next.indexOf(dragFrom), 1);
+      next.splice(next.indexOf(toIdx), 0, moved);
+      return next;
+    });
+    setDragFrom(null);
+    setOver(null);
+  }
+
+  return (
+    <aside className="term-gallery">
+      <div className="tg-head">
+        <h2 className="tld-h2">Gallery</h2>
+        <p className="xtiny muted" style={{ margin: "4px 0 0" }}>
+          Artworks & student works — click to view, drag to reorder.
+        </p>
+      </div>
+      <div className="tg-list">
+        {order.map((idx) => {
+          const item = TERM_GALLERY[idx];
+          return (
+            <div
+              key={idx}
+              className={`tg-item${dragFrom === idx ? " dragging" : ""}${
+                over === idx ? " drag-over" : ""
+              }`}
+              draggable
+              onDragStart={() => setDragFrom(idx)}
+              onDragEnd={() => {
+                setDragFrom(null);
+                setOver(null);
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setOver(idx);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                reorder(idx);
+              }}
+              onClick={() => setActive(idx)}
+            >
+              <div className="tg-thumb">
+                <img src={item.src} alt={item.cap} loading="lazy" />
+              </div>
+              <span className="tg-grip" aria-hidden>
+                ⠿
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="tg-note">
+        Drag any piece to reorder the wall. Tap a piece to open it full-size.
+      </p>
+      {active !== null && (
+        <div className="gallery-lb" onClick={() => setActive(null)}>
+          <div className="gallery-lb-card" onClick={(e) => e.stopPropagation()}>
+            <img src={TERM_GALLERY[active].src} alt={TERM_GALLERY[active].cap} />
+            <div className="gallery-lb-cap">
+              <span className="tg-kind">{TERM_GALLERY[active].kind}</span>
+            </div>
+            <button
+              type="button"
+              className="pop-x"
+              aria-label="Close"
+              onClick={() => setActive(null)}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
+    </aside>
   );
 }

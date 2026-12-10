@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { Screen } from "@/components/app-shell";
 import { useNow } from "@/components/use-now";
 import { buildQuote, PLANS, MODES, SCHEDULES, php } from "@/lib/quote";
-import { phaseForTerm } from "@/lib/phase";
+import { phaseForTerm, formatDateLong } from "@/lib/phase";
 import { terms, school, fees } from "@/data/program";
 
 const STEPS = ["Student", "Plan", "Payment", "Parent & review"] as const;
@@ -496,7 +496,11 @@ function StepPayment({
             >
               <span className="text-zinc-700">
                 {p.label}
-                {p.dueOn && <span className="text-zinc-400"> · due {p.dueOn}</span>}
+                {p.dueOn && (
+                  <span className="text-zinc-400">
+                    · due {p.dueOn === "at enrollment" ? p.dueOn : formatDateLong(p.dueOn)}
+                  </span>
+                )}
               </span>
               <span className="font-semibold text-zinc-900">{php(p.amount)}</span>
             </div>
@@ -519,7 +523,8 @@ function StepPayment({
           personal account.
         </p>
         <p className="mt-3 text-xs text-amber-800">
-          Change the schedule above if you&apos;d rather pay per term.
+          Change the schedule above if you&apos;d rather pay in full, split
+          it in half, or pay in three parts.
         </p>
       </div>
 
