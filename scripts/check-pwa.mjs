@@ -421,7 +421,7 @@ ok(
     !/logoForBackground|updateLogoContrast|MutationObserver/.test(HOME) &&
     /decoding="async"/.test(HOME) &&
     /fetchPriority="high"/.test(HOME) &&
-    /max-w-\[360px\].*sm:max-w-\[420px\]/.test(HOME) &&
+      /className="block h-auto w-full bg-transparent drop-shadow-/.test(HOME) &&
     !/<h1\b/.test(HOME) &&
     !/\{school\.edition\}/.test(HOME),
 );
@@ -429,12 +429,37 @@ ok(
   "the Next.js landing shows a width-matched text fallback if the logo fails",
   /onError=\{\(\) => setLogoLoadFailed\(true\)\}/.test(HOME) &&
     /CSDA 2027 TERM CLASSES/.test(HOME) &&
-    /max-w-\[360px\].*sm:max-w-\[420px\]/.test(HOME),
+      /aspect-\[1471\/459\] w-full/.test(HOME),
 );
 ok(
   "the Next.js early-bird announcement displays its deadline",
-  /deadline \{formatDateLong\(earlyBirdEnd\)\}/.test(HOME) &&
-    /ends \{formatDateLong\(nextWindow\.closesOn\)\}/.test(HOME),
+    /formatDateLong\(earlyBirdUntilOf\(earlyBird\)\)/.test(HOME) &&
+      /formatDateLong\(nextWindow\.closesOn\)/.test(HOME),
+);
+ok(
+    "the Next.js hero fills the viewport with responsive artwork and directional scrims",
+    /h-\[100dvh\].*overflow-hidden/.test(HOME) &&
+      /from-\[#12100E\]\/95 via-\[#12100E\]\/65 to-\[#12100E\]\/25 md:bg-gradient-to-r md:from-\[#12100E\]\/92 md:via-\[#12100E\]\/68 md:to-transparent/.test(HOME) &&
+      /object-\[72%_center\] md:object-\[78%_center\] lg:object-\[72%_center\]/.test(HOME) &&
+      /max-w-\[1440px\][^"]*md:px-8[^"]*lg:px-14/.test(HOME),
+);
+ok(
+    "the hero has full-width paired CTAs and a four-column countdown",
+    /grid w-full grid-cols-2 gap-3/.test(HOME) &&
+      /grid w-full grid-cols-4 gap-2/.test(HOME) &&
+      /label: "Days"[\s\S]*label: "Hours"[\s\S]*label: "Minutes"[\s\S]*label: "Seconds"/.test(HOME),
+);
+ok(
+    "the home tab navigation and copyright footer overlay the hero responsively",
+    /<TabBar active=\{screen\} onNavigate=\{navigate\} overlay=\{isHome\}/.test(
+      read("components/app-shell.tsx"),
+    ) &&
+      /md:left-8 md:right-auto md:w-auto md:px-0 md:text-left lg:left-14/.test(
+        read("components/app-shell.tsx"),
+      ) &&
+      /absolute inset-x-0 top-3 z-30 border-0 bg-transparent md:hidden/.test(
+        read("components/tab-bar.tsx"),
+      ),
 );
 ok(
   "logo-variant preload links are removed",
