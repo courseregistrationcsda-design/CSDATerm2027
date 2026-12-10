@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { terms, schedule, campaignAnchors } from "@/data/program";
+import { termGalleryArtworks } from "@/data/artwork";
 import { useNow } from "@/components/use-now";
 import { phaseForTerm, phaseSummary, countdownParts, weekStartDate, formatDateLong } from "@/lib/phase";
 
@@ -276,164 +278,15 @@ function TermDetail({
 // Gallery filter stages — drives the filter pills and which items show.
 const GALLERY_FILTERS = ["All", "Concept Art", "2D Animation", "3D Builds"] as const;
 
-// Existing artworks appear in every term's syllabus window. Uploaded
-// artworks (the 6 WebP pieces added for this campaign) only appear in
-// Term 1's syllabus window. `featured` items take the large 2x2 hero
-// slot when the "All" filter is active.
-const TERM_GALLERY = [
-  {
-    src: "/art/art-cover.jpg",
-    cap: "Studio showcase cover",
-    kind: "Artwork",
-    term: "all",
-    stage: "Concept Art",
-    badge: "Concept Art",
-    student: "Module 1 Showcase",
-    featured: true,
-  },
-  {
-    src: "/art/art-splash.jpg",
-    cap: "Splash study — colour & form",
-    kind: "Student work",
-    term: "all",
-    stage: "Concept Art",
-    badge: "Concept Art",
-    student: "Module 2 Showcase",
-    featured: false,
-  },
-  {
-    src: "/art/art-23.jpg",
-    cap: "Composition No. 23",
-    kind: "Artwork",
-    term: "all",
-    stage: "Concept Art",
-    badge: "Concept Art",
-    student: "Module 2 Showcase",
-    featured: false,
-  },
-  {
-    src: "/art/art-25.jpg",
-    cap: "Composition No. 25",
-    kind: "Student work",
-    term: "all",
-    stage: "2D Animation",
-    badge: "2D Animation",
-    student: "Module 3 Showcase",
-    featured: false,
-  },
-  {
-    src: "/art/art-pg01.jpg",
-    cap: "Process page — sketch → finish",
-    kind: "Student work",
-    term: "all",
-    stage: "Concept Art",
-    badge: "Concept Art",
-    student: "Module 1 Showcase",
-    featured: false,
-  },
-  {
-    src: "/art/3d-showcase-csda-jpg.webp",
-    cap: "3D Showcase — rigged character turntable",
-    kind: "Artwork",
-    term: "term-1",
-    stage: "3D Builds",
-    badge: "3D Build",
-    student: "Module 4 Showcase",
-    featured: true,
-  },
-  {
-    src: "/art/axetransparent-3d-asset-csda-png.webp",
-    cap: "Axe — 3D asset study",
-    kind: "Artwork",
-    term: "term-1",
-    stage: "3D Builds",
-    badge: "3D Build",
-    student: "Module 4 Showcase",
-    featured: false,
-  },
-  {
-    src: "/art/ibaga-character-sheet-2-csda-png.webp",
-    cap: "Ibaga — character sheet 2",
-    kind: "Artwork",
-    term: "term-1",
-    stage: "Concept Art",
-    badge: "Concept Art",
-    student: "Module 2 Showcase",
-    featured: false,
-  },
-  {
-    src: "/art/ibaga-character-sheet-csda-png.webp",
-    cap: "Ibaga — character sheet",
-    kind: "Artwork",
-    term: "term-1",
-    stage: "Concept Art",
-    badge: "Concept Art",
-    student: "Module 2 Showcase",
-    featured: false,
-  },
-  {
-    src: "/art/pinnading-character-process-csda-png.webp",
-    cap: "Pinading — character process",
-    kind: "Artwork",
-    term: "term-1",
-    stage: "Concept Art",
-    badge: "Concept Art",
-    student: "Module 1 Showcase",
-    featured: false,
-  },
-  {
-    src: "/art/sea-slugs-character-sheet-csda-png.webp",
-    cap: "Sea Slugs — character sheet",
-    kind: "Artwork",
-    term: "term-1",
-    stage: "2D Animation",
-    badge: "2D Animation",
-    student: "Module 3 Showcase",
-    featured: false,
-  },
-  {
-    src: "/art/inv-lou09-csda-png.webp",
-    cap: "Inv Lou09 — 3D archway scene",
-    kind: "Artwork",
-    term: "term-1",
-    stage: "3D Builds",
-    badge: "3D Build",
-    student: "Module 4 Showcase",
-    featured: false,
-  },
-  {
-    src: "/art/inv-1-lou06-csda-png.webp",
-    cap: "Inv Lou06 — 3D archway study",
-    kind: "Artwork",
-    term: "term-1",
-    stage: "3D Builds",
-    badge: "3D Build",
-    student: "Module 4 Showcase",
-    featured: false,
-  },
-  {
-    src: "/art/pose3-csda-png.webp",
-    cap: "Pose3 — 3D character pose study",
-    kind: "Artwork",
-    term: "term-1",
-    stage: "3D Builds",
-    badge: "3D Build",
-    student: "Module 4 Showcase",
-    featured: false,
-  },
-] as const;
-
 /**
  * TermGallery — bento grid of artworks and student works with filter pills.
- * Click a piece to open it full-size in a lightbox. Uploaded artworks
- * (term: "term-1") only appear in Term 1's syllabus window.
+ * Click a piece to open it full-size in a lightbox.
  */
 function TermGallery({ termId }: { termId: string }) {
   const [activeFilter, setActiveFilter] = useState<typeof GALLERY_FILTERS[number]>("All");
-  const [selectedArtwork, setSelectedArtwork] = useState<typeof TERM_GALLERY[number] | null>(null);
+  const [selectedArtwork, setSelectedArtwork] = useState<typeof termGalleryArtworks[number] | null>(null);
 
-  // Uploaded artworks (term: "term-1") only appear in Term 1's syllabus window.
-  const baseItems = TERM_GALLERY.filter(
+  const baseItems = termGalleryArtworks.filter(
     (item) => item.term === "all" || item.term === termId
   );
 
@@ -472,14 +325,16 @@ function TermGallery({ termId }: { termId: string }) {
       <div className="columns-1 sm:columns-2 md:columns-3 gap-4 space-y-4">
         {filteredItems.map((item) => (
           <div
-            key={item.src}
+            key={item.src.src}
             onClick={() => setSelectedArtwork(item)}
             className="break-inside-avoid group relative overflow-hidden rounded-2xl bg-[#EFECE6] border border-[#E2DDD3] cursor-pointer shadow-xs hover:shadow-md transition-all duration-300"
           >
             {/* h-auto preserves natural aspect ratio so posters & comics never crop */}
-            <img
+            <Image
               src={item.src}
               alt={item.cap}
+              width={item.src.width}
+              height={item.src.height}
               loading="lazy"
               className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.03] animate-drift"
             />
@@ -507,9 +362,11 @@ function TermGallery({ termId }: { termId: string }) {
             className="relative max-w-3xl w-full overflow-hidden rounded-2xl bg-[#FAF7F2] border border-[#E2DDD3] shadow-2xl"
           >
             <div className="bg-[#181614] flex items-center justify-center">
-              <img
+              <Image
                 src={selectedArtwork.src}
                 alt={selectedArtwork.cap}
+                width={selectedArtwork.src.width}
+                height={selectedArtwork.src.height}
                 className="w-full max-h-[75vh] object-contain"
               />
             </div>

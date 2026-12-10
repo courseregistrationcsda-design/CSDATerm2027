@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
-import heroArtwork from "../../art/3d-showcase-csda-jpg.webp";
+import { useEffect, useMemo, useState } from "react";
 import { schedule } from "@/data/program";
+import { landingArtworkSlides } from "@/data/artwork";
 import {
   activeEarlyBirdTerm,
   countdownParts,
@@ -17,7 +17,25 @@ import { useNow } from "@/components/use-now";
 
 export function HomeScreen({ onNavigate }: { onNavigate: (screen: Screen) => void }) {
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
+  const [heroSlide, setHeroSlide] = useState(landingArtworkSlides[0]);
   const now = useNow(1000);
+  useEffect(() => {
+    const slides = [...landingArtworkSlides];
+    for (let i = slides.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [slides[i], slides[j]] = [slides[j], slides[i]];
+    }
+
+    let index = 0;
+    setHeroSlide(slides[index]);
+    const intervalId = window.setInterval(() => {
+      index = (index + 1) % slides.length;
+      setHeroSlide(slides[index]);
+    }, 5000);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   const nextStart = useMemo(() => (now ? nextTermStart(now) : null), [now]);
   const earlyBird = useMemo(() => (now ? activeEarlyBirdTerm(now) : null), [now]);
   const nextWindow = useMemo(() => (now ? nextEarlyBirdWindow(now) : null), [now]);
@@ -45,13 +63,14 @@ export function HomeScreen({ onNavigate }: { onNavigate: (screen: Screen) => voi
   return (
     <section className="relative flex h-[100dvh] w-full overflow-hidden bg-[#12100E] text-white">
       <Image
-        src={heroArtwork}
-        alt=""
+        key={heroSlide.src.src}
+        src={heroSlide.src}
+        alt={heroSlide.alt}
         aria-hidden="true"
         fill
         preload
         sizes="100vw"
-        className="object-cover object-[72%_center] md:object-[78%_center] lg:object-[72%_center]"
+        className="animate-hero-fade object-cover object-[72%_center] md:object-[78%_center] lg:object-[72%_center]"
       />
       <div
         aria-hidden="true"
