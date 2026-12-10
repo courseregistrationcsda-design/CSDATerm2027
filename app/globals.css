@@ -72,7 +72,7 @@ body {
   box-shadow: 0 0 0 2px #ead9b8 inset;
 }
 .tg-thumb {
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   background: #f5efe6;
 }

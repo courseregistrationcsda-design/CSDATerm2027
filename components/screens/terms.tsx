@@ -286,24 +286,27 @@ function TermDetail({
         </p>
       )}
         </div>
-        <TermGallery />
+        <TermGallery termId={term.id} />
       </div>
     </div>
   );
 }
 
+// Existing artworks appear in every term's syllabus window. Uploaded
+// artworks (the 6 WebP pieces added for this campaign) only appear in
+// Term 1's syllabus window.
 const TERM_GALLERY = [
-  { src: "/art/art-cover.jpg", cap: "Studio showcase cover", kind: "Artwork" },
-  { src: "/art/art-splash.jpg", cap: "Splash study — colour & form", kind: "Student work" },
-  { src: "/art/art-23.jpg", cap: "Composition No. 23", kind: "Artwork" },
-  { src: "/art/art-25.jpg", cap: "Composition No. 25", kind: "Student work" },
-  { src: "/art/art-pg01.jpg", cap: "Process page — sketch → finish", kind: "Student work" },
-  { src: "/art/3d-showcase-csda-jpg.webp", cap: "3D Showcase — rigged character turntable", kind: "Artwork" },
-  { src: "/art/axetransparent-3d-asset-csda-png.webp", cap: "Axe — 3D asset study", kind: "Artwork" },
-  { src: "/art/ibaga-character-sheet-2-csda-png.webp", cap: "Ibaga — character sheet 2", kind: "Artwork" },
-  { src: "/art/ibaga-character-sheet-csda-png.webp", cap: "Ibaga — character sheet", kind: "Artwork" },
-  { src: "/art/pinnading-character-process-csda-png.webp", cap: "Pinading — character process", kind: "Artwork" },
-  { src: "/art/sea-slugs-character-sheet-csda-png.webp", cap: "Sea Slugs — character sheet", kind: "Artwork" },
+  { src: "/art/art-cover.jpg", cap: "Studio showcase cover", kind: "Artwork", term: "all" },
+  { src: "/art/art-splash.jpg", cap: "Splash study — colour & form", kind: "Student work", term: "all" },
+  { src: "/art/art-23.jpg", cap: "Composition No. 23", kind: "Artwork", term: "all" },
+  { src: "/art/art-25.jpg", cap: "Composition No. 25", kind: "Student work", term: "all" },
+  { src: "/art/art-pg01.jpg", cap: "Process page — sketch → finish", kind: "Student work", term: "all" },
+  { src: "/art/3d-showcase-csda-jpg.webp", cap: "3D Showcase — rigged character turntable", kind: "Artwork", term: "term-1" },
+  { src: "/art/axetransparent-3d-asset-csda-png.webp", cap: "Axe — 3D asset study", kind: "Artwork", term: "term-1" },
+  { src: "/art/ibaga-character-sheet-2-csda-png.webp", cap: "Ibaga — character sheet 2", kind: "Artwork", term: "term-1" },
+  { src: "/art/ibaga-character-sheet-csda-png.webp", cap: "Ibaga — character sheet", kind: "Artwork", term: "term-1" },
+  { src: "/art/pinnading-character-process-csda-png.webp", cap: "Pinading — character process", kind: "Artwork", term: "term-1" },
+  { src: "/art/sea-slugs-character-sheet-csda-png.webp", cap: "Sea Slugs — character sheet", kind: "Artwork", term: "term-1" },
 ] as const;
 
 /**
@@ -312,11 +315,17 @@ const TERM_GALLERY = [
  * to open it full-size in a lightbox, drag a piece onto another to reorder
  * the wall.
  */
-function TermGallery() {
+function TermGallery({ termId }: { termId: string }) {
   const [order, setOrder] = useState<number[]>([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const [active, setActive] = useState<number | null>(null);
+
+  // Uploaded artworks (term: "term-1") only appear in Term 1's syllabus window.
+  const visibleOrder = order.filter((idx) => {
+    const item = TERM_GALLERY[idx];
+    return item.term === "all" || item.term === termId;
+  });
 
   function reorder(toIdx: number) {
     if (dragFrom === null || dragFrom === toIdx) return;
@@ -339,7 +348,7 @@ function TermGallery() {
         </p>
       </div>
       <div className="tg-list">
-        {order.map((idx) => {
+        {visibleOrder.map((idx) => {
           const item = TERM_GALLERY[idx];
           return (
             <div

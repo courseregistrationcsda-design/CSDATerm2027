@@ -471,12 +471,15 @@ window.addEventListener("appinstalled",function(){
   .tg-item:hover{transform:translateY(-2px);box-shadow:0 8px 22px var(--shadow);border-color:var(--line2)}
   .tg-item.dragging{opacity:.4}
   .tg-item.drag-over{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-line) inset}
-  .tg-thumb{aspect-ratio:4/3;overflow:hidden;background:var(--bg)}
+  .tg-thumb{aspect-ratio:1/1;overflow:hidden;background:var(--bg)}
   .tg-thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
   .tg-item:hover .tg-thumb img{transform:scale(1.05)}
   .tg-kind{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
   .tg-grip{position:absolute;top:8px;right:8px;font-size:15px;color:var(--ink5);opacity:.55;cursor:grab;user-select:none}
   .tg-note{font-size:11px;color:var(--ink5);line-height:1.45;margin:0}
+  /* Landing page gallery below the Enroll now button — square clip grid. */
+  .home-gallery{margin:clamp(24px,4vw,40px) 0;display:flex;flex-direction:column;gap:12px}
+  .home-gallery-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(140px,20vw,220px),1fr));gap:10px}
   .gallery-lb{position:fixed;inset:0;z-index:60;background:rgba(20,18,16,.86);display:flex;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(4px)}
   .gallery-lb-card{position:relative;max-width:min(720px,92vw);max-height:92vh;display:flex;flex-direction:column;align-items:center;gap:14px}
   .gallery-lb-card img{max-width:100%;max-height:74vh;object-fit:contain;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -1458,6 +1461,20 @@ function renderHome(app){
   ctaRow.appendChild(cta);
   ctaRow.appendChild(navCta);
   ht.appendChild(ctaRow);
+  // Gallery below the hero actions — all artworks shown as square clips,
+  // clickable to open full-size in a lightbox.
+  const homeGallery=el("section"); homeGallery.className="home-gallery";
+  homeGallery.innerHTML=`<h2 class="tld-h2">Gallery</h2>
+    <div class="home-gallery-list"></div>`;
+  const glist=homeGallery.querySelector(".home-gallery-list");
+  TERM_GALLERY.forEach((item,idx)=>{
+    const card=el("div"); card.className="tg-item";
+    card.innerHTML=`<div class="tg-thumb"><img src="${item.src}" alt="${item.cap}" loading="lazy"></div>
+      <span class="tg-grip" aria-hidden>⠿</span>`;
+    card.onclick=()=>openGalleryLightbox(idx);
+    glist.appendChild(card);
+  });
+  app.appendChild(homeGallery);
   // Count down to the NEXT term that hasn't started yet (always a future,
   // meaningful target). With enrollment opening a week after launch, the
   // active enrollable term may already be in progress, so "Term N starts in"
@@ -1985,6 +2002,8 @@ function renderTermGallery(gallery,t){
   const list=el("div"); list.className="tg-list";
   galleryOrder.forEach((idx)=>{
     const item=TERM_GALLERY[idx]; if(!item) return;
+    // Uploaded artworks (WebP) only appear in Term 1's syllabus window.
+    if(/art\/(3d-showcase|axetransparent|ibaga-character|pinnading-character|sea-slugs)/.test(item.src)&&t.id!=="term-1") return;
     const card=el("div"); card.className="tg-item"; card.draggable=true;
     card.dataset.idx=String(idx);
     card.innerHTML=`
