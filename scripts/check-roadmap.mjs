@@ -252,7 +252,7 @@ ok("roadmap: Contact/FAQ NOT a block below the roadmap", !doc.querySelector("#ap
 ok("roadmap: Contact & FAQ is a header link (.rm-faq-link)", !!doc.querySelector("#app .rm-topbar .rm-faq-link"));
 
 // ---- Flexible desktop scaling (clamp + ≥1600px breakpoint) ----
-ok("roadmap: desktop scaling uses fluid clamp() sizing", /clamp\(/.test(HTML) && /\.hero-text h1\{[^}]*clamp/.test(HTML));
+ok("roadmap: desktop scaling uses fluid clamp() sizing", /clamp\(/.test(HTML) && /\.hero-text p\{[^}]*clamp/.test(HTML));
 ok("roadmap: very-large-desktop (≥1600px) breakpoint added", /@media\(min-width:1600px\)/.test(HTML));
 
 // ---- No console errors during the whole flow ----

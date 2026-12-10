@@ -71,9 +71,9 @@ ok("hero rotation interval is 5000ms (5s)", HTML.includes("}, 5000)"));
 ok("hero rotation crossfades via active-class toggle", /classList\.toggle\("active"/.test(HTML));
 
 ok("hero has no duplicate school-name eyebrow", !doc.querySelector(".hero-text .kicker"));
-ok("hero title appears below the logo", doc.querySelector(".hero-text h1")?.textContent === "CSDA 2027 Term Class");
+ok("the duplicate hero title is removed", !doc.querySelector(".hero-text h1"));
 ok("hero stack is a centered fit-content column with a 92vw cap", /\.hero-text\{[^}]*display:flex;flex-direction:column;align-items:center;text-align:center;width:fit-content;max-width:92vw/.test(HTML));
-ok("term logo uses the static full-color asset above the title", doc.querySelector(".hero-text .hero-logo")?.getAttribute("src") === "/art/termlogo2027.png" && doc.querySelector(".hero-text .hero-logo")?.nextElementSibling?.tagName === "H1");
+ok("term logo uses the static full-color asset above the description", doc.querySelector(".hero-text .hero-logo")?.getAttribute("src") === "/art/termlogo2027.png" && doc.querySelector(".hero-text .hero-logo")?.nextElementSibling?.tagName === "P");
 ok("term logo scales from 360px to 420px", /\.hero-text \.hero-logo\{[^}]*width:100%;max-width:360px[^}]*height:auto/.test(HTML) && /@media\(min-width:640px\)\{\.hero-text \.hero-logo,\.hero-text \.hero-logo-fallback\{max-width:420px\}\}/.test(HTML));
 ok("switching preloads are removed", !doc.querySelector('link[rel="preload"][as="image"]'));
 ok("hero logo has async decoding, high fetch priority, and fixed dimensions", doc.querySelector(".hero-logo")?.getAttribute("decoding") === "async" && doc.querySelector(".hero-logo")?.getAttribute("fetchpriority") === "high" && doc.querySelector(".hero-logo")?.getAttribute("width") === "1471" && doc.querySelector(".hero-logo")?.getAttribute("height") === "459");
@@ -166,7 +166,7 @@ ok("r8: hero scrim flips to vertical 180deg on small/portrait screens", /@media\
 */
 ok("hero scrim combines subtle linear and center radial gradients", /\.hero::before\{[^}]*pointer-events:none;background:radial-gradient\(ellipse at center,rgba\(20,18,16,\.30\) 0%,rgba\(20,18,16,\.12\) 65%,transparent 100%\),linear-gradient\(180deg,rgba\(0,0,0,\.28\) 0%,rgba\(0,0,0,\.22\) 50%,rgba\(0,0,0,\.40\) 100%\)/.test(HTML));
 ok("r8: hero text forced light for AA/AAA contrast over scrim", /\.hero-text\{[^}]*color:#FFFDF9/.test(HTML));
-ok("hero title uses strong white styling", /\.hero-text h1\{[^}]*color:#FFFDF9[^}]*font-weight:800/.test(HTML));
+ok("hero-specific title styling is removed", !/\.hero-text h1\{/.test(HTML));
 ok("r8: hero description fluid clamp(), balanced, and fills the logo measure", /\.hero-text p\{[^}]*clamp\(/.test(HTML) && /\.hero-text p\{[^}]*max-width:100%/.test(HTML) && /\.hero-text p\{[^}]*text-wrap:balance/.test(HTML));
 ok("r8: hero countdown label fluid clamp()", /\.hero-text \.cd-label\{[^}]*clamp\(/.test(HTML));
 ok("r8: hero early-bird text fluid clamp()", /\.hero-text \.eb-text\{[^}]*clamp\(/.test(HTML));
@@ -254,7 +254,7 @@ ok("r13: home #app gap uses the fixed content-gap", /body\.screen-home #app\{[^}
 ok("r7: fluid type scale defined with clamp() (--fs-*)", /--fs-xs:clamp\(/.test(HTML) && /--fs-3xl:clamp\(/.test(HTML));
 ok("r7: root font-size respects user setting (html 100%)", /html\{font-size:100%/.test(HTML));
 ok("r7: compact phones scale the base down (≤480)", /@media \(max-width:480px\)\{ html\{font-size:93\.75%\}/.test(HTML));
-ok("hero title has explicit styling", /\.hero-text h1\{/.test(HTML));
+ok("hero has no extra title below the logo", !/\.hero-text h1\{/.test(HTML));
 ok("r7: body text uses fluid scale (text-wrap:pretty for 45–75 chars)", /body\{[^}]*text-wrap:pretty/.test(HTML));
 ok("r7: headings balance line wraps (text-wrap:balance) + hyphens prevented", /h1,h2,h3,h4\{text-wrap:balance[^}]*hyphens:none/.test(HTML));
 ok("r7: fluid container max-width ramp (.wrap)", /--container:min\(560px,100% - 2\.5rem\)/.test(HTML) && /--container-lg:min\(1040px,92vw\)/.test(HTML));

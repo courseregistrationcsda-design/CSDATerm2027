@@ -422,7 +422,7 @@ ok(
     /decoding="async"/.test(HOME) &&
     /fetchPriority="high"/.test(HOME) &&
     /max-w-\[360px\].*sm:max-w-\[420px\]/.test(HOME) &&
-    /CSDA 2027 Term Class/.test(HOME) &&
+    !/<h1\b/.test(HOME) &&
     !/\{school\.edition\}/.test(HOME),
 );
 ok(

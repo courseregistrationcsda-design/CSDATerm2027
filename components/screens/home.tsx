@@ -87,9 +87,6 @@ export function HomeScreen({
               className="mx-auto block bg-transparent mb-3 w-full max-w-[360px] h-auto drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:max-w-[420px]"
             />
           )}
-          <h1 className="text-center text-2xl font-bold text-white md:text-3xl">
-            CSDA 2027 Term Class
-          </h1>
           <p className="mt-3 max-w-md text-sm text-zinc-300 md:text-base">
             Three 14-week terms of creative digital arts — {schedule.days.join(", ")},{" "}
             {schedule.format.toLowerCase()}, in Baguio. One seat at a time.
