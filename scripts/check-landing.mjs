@@ -139,7 +139,7 @@ ok("landing: early-bird absolute saving surfaced on hero", /EARLY BIRD . 15%OFF.
 // Footer pinned to bottom on every screen (viewport-locked flex column)
 ok("flex layout pins footer to bottom on every screen", /body\{[^}]*height:100dvh;display:flex;flex-direction:column/.test(HTML));
 ok("app shell locks body height to viewport and contains overflow", /body\{[^}]*height:100dvh;display:flex;flex-direction:column;overflow:hidden/.test(HTML));
-ok("render() toggles screen-home body class", /classList\.toggle\("screen-home"/.test(HTML));
+ok("render() toggles home and roadmap body classes", /classList\.toggle\("screen-home"/.test(HTML) && /classList\.toggle\("screen-roadmap"/.test(HTML));
 
 // Schedule/Time/Mode/Program removed from the landing
 ok("landing: schedule/time/mode/program boxes removed", doc.querySelectorAll(".facts .fact").length === 0 && !doc.querySelector(".facts-section"));
@@ -170,7 +170,8 @@ ok("r8: desktop (≥1024) hero keeps a fluid 92vw cap", /@media\(min-width:1024p
 ok("landing: Enroll now opens the active term's full syllabus page", /cta\.onclick=\(\)=>\{[^}]*openTermId=ebTerm\.id;[^}]*screen="terms"/.test(HTML));
 
 // Footer always visible
-ok("footer is fixed, transparent, directly over the hero (no box)", /\.footer\{position:fixed/.test(HTML) && /\.footer\{[^}]*border:none/.test(HTML) && /\.wrap\{[^}]*padding:18px 16px calc\(var\(--footer-height/.test(HTML));
+ok("landing footer is fixed, transparent, directly over the hero", /\.footer\{position:fixed/.test(HTML) && /\.footer\{[^}]*border:none/.test(HTML) && /\.wrap\{[^}]*padding:18px 16px calc\(var\(--footer-height/.test(HTML));
+ok("roadmap footer returns to normal flex flow", /body\.screen-roadmap \.footer\{position:static[^}]*flex:0 0 auto[^}]*text-align:center[^}]*font-size:11px/.test(HTML));
 const footerText = doc.querySelector(".footer")?.textContent || "";
 ok("footer: 'Cordillera School of Digital Arts, Inc. 2027 All rights reserved.'", /Cordillera School of Digital Arts, Inc\. 2027 All rights reserved\./.test(footerText));
 
@@ -192,6 +193,11 @@ ok("fullscreen: auto-fullscreen function defined", /function tryAutoFullscreen/.
 ok("fullscreen: auto-fullscreen called on launch", /render\(\);\s*\ntryAutoFullscreen\(\);/.test(HTML));
 ok("responsive: body fills viewport with viewport-locked flex column", /body\{[^}]*height:100dvh;display:flex;flex-direction:column;overflow:hidden/.test(HTML));
 ok("responsive: footer pinned to bottom on every screen", /^\s*\.footer\{border-top:1px solid var\(--line\);background:var\(--footer-bg\);margin-top:0/.test(HTML) || /\.footer\{margin-top:0;flex:0 0 auto\}/.test(HTML));
+ok("scrollbars are hidden without disabling scrolling", /html,body,\*\{scrollbar-width:none;-ms-overflow-style:none\}/.test(HTML) && /::-webkit-scrollbar\{display:none;width:0;height:0\}/.test(HTML));
+ok("roadmap wrapper is fluid and capped at 1440px", /body\.screen-roadmap \.wrap\{width:100%;max-width:1440px/.test(HTML));
+ok("desktop roadmap uses a viewport-locked three-zone grid", /@media\(min-width:1024px\)\{[\s\S]*?body\.screen-roadmap #app\{display:grid;height:100%;min-height:0;grid-template-rows:auto auto minmax\(0,1fr\)/.test(HTML));
+ok("tablet roadmap scrolls naturally and uses a 2×2 module grid", /@media\(min-width:768px\) and \(max-width:1023px\)\{[\s\S]*?body\.screen-roadmap \.rm-mods\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(HTML));
+ok("mobile roadmap restores normal document scrolling", /@media\(max-width:767px\)\{[\s\S]*?body\.screen-roadmap\{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto\}/.test(HTML));
 ok("responsive: hero is fixed full-bleed background", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML));
 // Landing: logo/countdown column centered vertically and horizontally.
 ok("landing: logo/countdown column vertically centered (justify-content:safe center)", /body\.screen-home #app\{[^}]*justify-content:safe center/.test(HTML));
@@ -214,7 +220,7 @@ ok("r12: tablet block keeps the hero logo fluid and centered", /@media\(min-widt
 ok("r12: box-sizing border-box applied globally", /\*\{box-sizing:border-box\}/.test(HTML));
 ok("r12: measureSafeZone publishes --footer-height from bottom chrome", /function measureSafeZone\(\)\{[^}]*setProperty\("--footer-height"/.test(HTML));
 ok("r12: measureSafeZone only counts .foot when it is fixed", /getComputedStyle\(enrollBar\)\.position==="fixed"/.test(HTML));
-ok("r12: navigation scrolls the #app content wrapper (scrollTop helper)", /function scrollTop\(\)\{[^}]*getElementById\("app"\)/.test(HTML) && !/window\.scrollTo\(\{top:0,behavior:"smooth"\}\)/.test(HTML));
+ok("roadmap navigation resets document scrolling and app-shell scrolling", /function scrollTop\(\)\{[\s\S]*?window\.scrollTo\(0,0\)[\s\S]*?getElementById\("app"\)/.test(HTML));
 ok("r12: measureSafeZone re-runs on resize and fullscreen change", /addEventListener\("resize",measureSafeZone\)/.test(HTML) && /onFsChange\(\)\{[^}]*measureSafeZone\(\)/.test(HTML));
 ok("responsive: centered landing hero, background only on home", /body\.screen-home \.hero-text\{width:fit-content;max-width:92vw;margin:0 auto/.test(HTML) && /body:not\(.screen-home\) \.hero\{display:none\}/.test(HTML));
 
@@ -260,10 +266,12 @@ ok("r9: tablet (880–1199) text scaled down ~20%", /@media\(min-width:880px\) a
 ok("r9: enrollment step-0 back button jumps to masterclass roadmap", /else back\.onclick=\(\)=>\{ screen="roadmap"; render\(\); scrollTop\(\)/.test(HTML));
 ok("r12: 'View full syllabus' shows an Enroll-now / Join-the-pool CTA below the syllabus list", /renderTermTimeline\(app,t\);/.test(HTML) && /const ph=phaseForTerm\(t,new Date\(\)\)/.test(HTML) && /cta\.className="cta-box"/.test(HTML) && /cta\.textContent="Enroll now"/.test(HTML) && /cta\.textContent="Join the pool"/.test(HTML));
 
-// ===== Round 11 — CTA button styling, clickable roadmap module area =====
+// ===== Round 11 — CTA button styling, roadmap stage spotlight =====
 ok("r11: .cta-box has a real base CTA-button look (accent fill, white bold text)", /\.cta-box\{[^}]*cursor:pointer[^}]*background:var\(--accent\)[^}]*color:#fff[^}]*border-radius:12px[^}]*font-weight:800/.test(HTML));
-ok("r11: roadmap module list area is clickable to open the syllabus", /modsEl=left\.querySelector\("\.rm-mods"\)/.test(HTML) && /modsEl\.addEventListener\("click",\(\)=>\{ openTermId=activeTerm\.id; screen="terms"; render\(\)/.test(HTML));
-ok("r11: roadmap module list shows a pointer cursor affordance", /\.rm-mods\{[^}]*cursor:pointer/.test(HTML));
+ok("r11: roadmap stage rows are buttons linked to the active spotlight stage", /class="rm-mod\$\{i===spotlightIndex\?" active":""\}" data-spotlight-stage="\$\{i\}"/.test(HTML) && /button\.addEventListener\("click",\(\)=>updateSpotlight\(Number\(button\.dataset\.spotlightStage\)\)\)/.test(HTML));
+ok("r11: the spotlight carousel supports swipe, keyboard, and arrow navigation", /rm-spotlight-prev[\s\S]*rm-spotlight-next/.test(HTML) && /event\.key==="ArrowRight"\?1:-1/.test(HTML) && /Math\.abs\(delta\)>=40/.test(HTML));
+ok("r11: spotlight keeps a single contained image and minimum usable height", /\.rm-spotlight\{[^}]*min-height:160px/.test(HTML) && /\.rm-spotlight-image\{[^}]*object-fit:contain/.test(HTML));
+ok("r11: only the explicit syllabus button opens the full syllabus", /left\.querySelector\("#rm-syllabus"\)\.onclick=/.test(HTML) && !/modsEl\.addEventListener\("click"/.test(HTML));
 ok("r11: first back button below the enrollment form jumps to the masterclass roadmap", /if\(enroll\.step>0\) back\.onclick=.*else back\.onclick=\(\)=>\{ screen="roadmap"/s.test(HTML));
 ok("r7: flexible media — images/svg scale to container", /img,svg,video,canvas\{max-width:100%;height:auto/.test(HTML));
 ok("r7: flexible media — aspect-ratio on media containers", /aspect-ratio:1\/1/.test(HTML));
@@ -291,11 +299,29 @@ ok("landing: explore fab/popup removed (no plus-icon affordance)", !doc.querySel
 
 // ======================= ROADMAP HUB (terms list folded in) + syllabus window =======================
 // Round 8: "View full syllabus" must be easily seen for navigation/discovery.
-ok("r8: 'View full syllabus' is a prominent chip button (accent bg, bold, padded)", /\.rm-syllabus\{[^}]*background:var\(--accent\)/.test(HTML) && /\.rm-syllabus\{[^}]*font-weight:800/.test(HTML) && /\.rm-syllabus\{[^}]*padding:clamp\(/.test(HTML) && /\.rm-syllabus\{[^}]*border-radius:11px/.test(HTML) && !/\.rm-syllabus\{[^}]*font-size:12px/.test(HTML));
+ok("r8: 'View full syllabus' is prominent by default and compact on desktop", /\.rm-syllabus\{[^}]*background:var\(--accent\)/.test(HTML) && /\.rm-syllabus\{[^}]*font-weight:800/.test(HTML) && /\.rm-syllabus\{[^}]*padding:clamp\(/.test(HTML) && /\.rm-syllabus\{[^}]*border-radius:11px/.test(HTML) && /body\.screen-roadmap \.rm-syllabus\{padding:10px 12px;font-size:12px\}/.test(HTML));
 ok("r8: 'View full syllabus' has hover affordance", /\.rm-syllabus:hover\{[^}]*translateY/.test(HTML));
 const navBtn = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
 navBtn?.click(); await sleep(120);   // hero Navigate button → roadmap (hub)
 ok("r13: clicking the hero 'Navigate Masterclass Roadmap' button opens the masterclass roadmap", !!doc.querySelector("#app .rm-head, #app .rm-track, #app .rm-topbar"));
+ok("roadmap uses a shared compact header zone", !!doc.querySelector("#app .rm-header > .rm-topbar") && !!doc.querySelector("#app .rm-header > .rm-head") && doc.body.classList.contains("screen-roadmap"));
+ok("roadmap estimator separates selections from checkout for tablet layout", !!doc.querySelector("#app .rm-est-options .rm-pills") && !!doc.querySelector("#app .rm-est-checkout #rm-reserve"));
+ok("roadmap spotlight starts with one artwork and one dot per stage", doc.querySelectorAll("#app .rm-spotlight-image").length===1 && doc.querySelectorAll("#app .rm-spotlight-dot").length===4);
+const spotlight=doc.querySelector("#app .rm-spotlight");
+doc.querySelectorAll("#app .rm-mod")[1]?.click();
+ok("roadmap stage-row click selects its matching artwork", spotlight?.querySelector(".rm-spotlight-image")?.getAttribute("src")==="/art/pinnading-character-process-csda-png.webp" && doc.querySelectorAll("#app .rm-mod")[1]?.getAttribute("aria-pressed")==="true");
+spotlight?.querySelector(".rm-spotlight-next")?.click();
+ok("roadmap next arrow advances the selected stage", spotlight?.querySelector(".rm-spotlight-image")?.getAttribute("src")==="/art/sea-slugs-character-sheet-csda-png.webp");
+spotlight?.querySelector('.rm-spotlight-dots [data-spotlight-stage="3"]')?.click();
+ok("roadmap pagination dots select their stage", doc.querySelectorAll("#app .rm-mod")[3]?.getAttribute("aria-pressed")==="true");
+spotlight?.focus();
+spotlight?.dispatchEvent(new win.KeyboardEvent("keydown",{key:"ArrowLeft",bubbles:true,cancelable:true}));
+ok("roadmap keyboard arrows navigate the spotlight", doc.querySelectorAll("#app .rm-mod")[2]?.getAttribute("aria-pressed")==="true");
+const dispatchPointer=(type,x)=>spotlight?.dispatchEvent(new win.MouseEvent(type,{clientX:x,button:0,bubbles:true,cancelable:true}));
+dispatchPointer("pointerdown",100); dispatchPointer("pointermove",130); dispatchPointer("pointerup",130);
+ok("roadmap ignores swipes shorter than 40px", doc.querySelectorAll("#app .rm-mod")[2]?.getAttribute("aria-pressed")==="true");
+dispatchPointer("pointerdown",145); dispatchPointer("pointermove",100); dispatchPointer("pointerup",100);
+ok("roadmap swipe of 40px or more advances the spotlight", doc.querySelectorAll("#app .rm-mod")[3]?.getAttribute("aria-pressed")==="true");
 // Roadmap is the hub: terms list folded in.
 ok("roadmap: terms list folded into roadmap (no standalone term-poster grid)", doc.querySelectorAll("#app .term-poster").length === 0);
 // Round 6: Contact & FAQ is a link in the window header (aligned with the back button),
@@ -486,6 +512,7 @@ ok("roadmap: no automatic-updates pool footer text", !/automatic updates/i.test(
 // ======================= NON-ACTIVE TERM (Term 2) — Tuition Summary CTA becomes "Join the pool" =======================
 doc.querySelectorAll(".rm-stage")[1].click(); // Term 2 (not yet open for enrollment)
 await sleep(140);
+ok("term2: changing terms loads that term's spotlight artwork", doc.querySelector("#app .rm-spotlight-image")?.getAttribute("src")==="/art/axetransparent-3d-asset-csda-png.webp");
 ok("term2: non-active term still renders the roadmap Tuition Summary", /Tuition Summary/.test(doc.querySelector("#app .rm-est")?.textContent || ""));
 ok("term2: Tuition Summary 'Reserve Seat' CTA becomes 'Join the pool'", /Join the pool/.test(doc.querySelector("#app #rm-reserve")?.textContent || ""));
 ok("term2: pool form NOT inline in the Tuition Summary", !doc.querySelector("#app .rm-est input"));

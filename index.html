@@ -125,6 +125,8 @@ window.addEventListener("appinstalled",function(){
   img,svg,video,canvas{max-width:100%;height:auto;display:block}
   /* Smooth scrolling only when motion is welcome */
   html{scroll-behavior:smooth}
+  html,body,*{scrollbar-width:none;-ms-overflow-style:none}
+  html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none;width:0;height:0}
   /* Reduced motion: calm — no transforms/animations */
   @media(prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
@@ -152,10 +154,11 @@ window.addEventListener("appinstalled",function(){
   /* Precise vertical rhythm: header (tabbar) → content → footer.
      Fluid, centered container: scales from a phone-friendly column up to a
      sensible desktop width, never stretching endlessly (max-width ramp). */
-  .wrap{max-width:var(--container);margin:0 auto;padding:18px 16px calc(var(--footer-height,72px) + var(--safe-buffer) + env(safe-area-inset-bottom));width:100%;flex:1 1 auto;min-height:0;overflow-y:auto;position:relative;z-index:2;scrollbar-gutter:stable}
+  .wrap{max-width:var(--container);margin:0 auto;padding:18px 16px calc(var(--footer-height,72px) + var(--safe-buffer) + env(safe-area-inset-bottom));width:100%;flex:1 1 auto;min-height:0;overflow-y:auto;position:relative;z-index:2}
   @media(min-width:880px){ .wrap{max-width:var(--container-md) } }
   @media(min-width:1200px){ .wrap{max-width:var(--container-lg) } }
   @media(min-width:1600px){ .wrap{max-width:var(--container-xl) } }
+  body.screen-roadmap .wrap{width:100%;max-width:1440px}
   .tabbar{flex:0 0 auto}
   .footer{margin-top:0;flex:0 0 auto}
   /* Landing: center the hero stack on the logo's intrinsic measure. */
@@ -582,6 +585,7 @@ window.addEventListener("appinstalled",function(){
 
   /* ====================== MASTERCLASS ROADMAP SECTION ====================== */
   .rm-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
+  body.screen-roadmap .rm-topbar{padding-left:54px}
   .rm-faq-link{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--paper);color:var(--ink6);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
   .rm-faq-link:hover{background:var(--surface);color:var(--ink);border-color:var(--ink5)}
   .rm-back{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--paper);color:var(--ink6);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;margin:0;transition:background .15s,color .15s,border-color .15s}
@@ -612,13 +616,29 @@ window.addEventListener("appinstalled",function(){
   .rm-mod-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
   .rm-mod-head h4{font-size:var(--fs-md);font-weight:800;margin:4px 0 0}
   .rm-chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:10px;font-weight:700;background:var(--accent-bg);color:var(--accent-ink);border:1px solid var(--accent-line)}
-  .rm-mods{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-3);cursor:pointer;border-radius:12px;transition:background .15s}
-  .rm-mods:hover{background:var(--accent-bg)}
-  .rm-mod{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);transition:border-color .15s,background .15s}
-  .rm-mods:hover .rm-mod{border-color:var(--accent-line)}
+  .rm-mods{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-3);border-radius:12px}
+  .rm-mod{display:flex;width:100%;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;text-align:left;font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+  .rm-mod:hover,.rm-mod.active{border-color:var(--accent-line)}
+  .rm-mod.active{background:var(--accent-bg);box-shadow:0 0 0 1px var(--accent-line)}
   .rm-mod .num{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:var(--paper);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--ink6)}
   .rm-mod .name{font-size:var(--fs-sm);font-weight:700;margin:0}
   .rm-mod .meta{font-size:11px;color:var(--ink5);margin:2px 0 0}
+  .rm-spotlight{position:relative;display:flex;flex:1 1 0;min-height:160px;align-items:center;justify-content:center;margin:12px 0;overflow:hidden;border:1px solid #E2DDD3;border-radius:14px;background:#EFECE6;user-select:none;touch-action:pan-y;cursor:grab}
+  .rm-spotlight.dragging{cursor:grabbing}
+  .rm-spotlight-image{display:block;width:100%;height:100%;min-height:160px;object-fit:contain;padding:8px;transition:transform .18s ease,opacity .18s ease;pointer-events:none}
+  .rm-spotlight-image.is-entering{animation:rm-spotlight-enter .24s ease both}
+  .rm-spotlight.is-dragging .rm-spotlight-image{transform:translateX(var(--drag-offset,0px));transition:none}
+  @keyframes rm-spotlight-enter{from{opacity:.55;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
+  .rm-spotlight-nav{position:absolute;top:50%;display:flex;width:36px;height:36px;align-items:center;justify-content:center;transform:translateY(-50%);border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(44,40,36,.75);color:#FAF7F2;font-size:27px;line-height:1;backdrop-filter:blur(4px);cursor:pointer;transition:background .15s,transform .15s}
+  .rm-spotlight-nav:hover{background:#2C2824}
+  .rm-spotlight-nav:active{transform:translateY(-50%) scale(.94)}
+  .rm-spotlight-prev{left:10px}
+  .rm-spotlight-next{right:10px}
+  .rm-spotlight-caption{position:absolute;bottom:10px;left:12px;max-width:70%;overflow:hidden;border-radius:999px;padding:6px 10px;background:rgba(44,40,36,.78);color:#FAF7F2;font-size:10px;font-weight:800;letter-spacing:.03em;text-overflow:ellipsis;white-space:nowrap;backdrop-filter:blur(4px)}
+  .rm-spotlight-dots{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:6px}
+  .rm-spotlight-dot{width:8px;height:8px;padding:0;border:1px solid rgba(44,40,36,.6);border-radius:50%;background:rgba(250,247,242,.72);cursor:pointer;transition:transform .15s,background .15s}
+  .rm-spotlight-dot.active{transform:scale(1.25);background:#2C2824}
+  @media(prefers-reduced-motion:reduce){.rm-spotlight-image.is-entering{animation:none}}
   .rm-mod-foot{margin-top:14px;padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
   .rm-mod-foot .lbl{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ink5);margin:0}
   .rm-mod-foot .val{font-size:12px;font-weight:700;color:var(--ink-strong);margin:2px 0 0}
@@ -658,6 +678,96 @@ window.addEventListener("appinstalled",function(){
   .rm-cta:active{transform:scale(.97)}
   .rm-cta:disabled{opacity:.45;cursor:not-allowed}
   .rm-pool-form{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+
+  @media(max-width:767px){
+    body.screen-roadmap{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
+    body.screen-roadmap .wrap{flex:0 0 auto;min-height:auto;overflow:visible;margin:0 auto;padding:18px 20px 24px}
+    body.screen-roadmap .footer{position:static;left:auto;right:auto;bottom:auto;z-index:auto;flex:0 0 auto;padding:8px 12px 10px;text-align:center;font-size:11px}
+  }
+  @media(min-width:768px) and (max-width:1023px){
+    body.screen-roadmap{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
+    body.screen-roadmap .wrap{flex:0 0 auto;min-height:auto;overflow:visible;margin:0 auto;padding:18px 40px 24px 28px}
+    body.screen-roadmap .footer{position:static;left:auto;right:auto;bottom:auto;z-index:auto;flex:0 0 auto;padding:8px 12px 10px;text-align:center;font-size:11px}
+    body.screen-roadmap .rm-topbar{margin:0 0 12px;padding-left:54px}
+    body.screen-roadmap .home-icon{top:8px;left:8px}
+    body.screen-roadmap .corner-btn{right:4px}
+    body.screen-roadmap .rm-head.section{margin-top:0}
+    body.screen-roadmap .rm-head h2{font-size:clamp(24px,3vw,32px)}
+    body.screen-roadmap .rm-head p{max-width:none}
+    body.screen-roadmap .rm-track{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+    body.screen-roadmap .rm-stage{padding:14px}
+    body.screen-roadmap .rm-stage .rm-milestone{margin-top:8px;padding-top:7px}
+    body.screen-roadmap .rm-stage .rm-milestone .val{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+    body.screen-roadmap .rm-panel{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px;padding:14px}
+    body.screen-roadmap .rm-mod-head{padding-bottom:8px}
+    body.screen-roadmap .rm-mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+    body.screen-roadmap .rm-mod{padding:10px}
+    body.screen-roadmap .rm-mod-foot{margin-top:12px;padding:10px}
+    body.screen-roadmap .rm-est{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px 16px}
+    body.screen-roadmap .rm-est-head{grid-column:1/-1}
+    body.screen-roadmap .rm-est-options{grid-column:1;grid-row:2;min-width:0}
+    body.screen-roadmap .rm-est-checkout{grid-column:2;grid-row:2;display:flex;flex-direction:column;min-width:0}
+    body.screen-roadmap .rm-est-checkout .rm-cta{margin-top:auto}
+    body.screen-roadmap .rm-est .rm-label{margin:8px 0 5px}
+    body.screen-roadmap .rm-est-options>.rm-label:first-child{margin-top:0}
+    body.screen-roadmap .rm-est .rm-pill{padding:8px 10px}
+    body.screen-roadmap .rm-est .rm-price{margin-top:10px;padding-top:10px}
+  }
+  @media(min-width:1024px){
+    body.screen-roadmap{height:100dvh;min-height:0;overflow:hidden}
+    body.screen-roadmap .wrap{flex:1 1 auto;min-height:0;overflow:hidden;margin:0 auto;padding:10px 40px 0}
+    body.screen-roadmap #app{display:grid;height:100%;min-height:0;grid-template-rows:auto auto minmax(0,1fr);gap:clamp(8px,1.15vh,12px)}
+    body.screen-roadmap .rm-header{min-width:0}
+    body.screen-roadmap .rm-topbar{margin:0 0 4px;padding-left:54px}
+    body.screen-roadmap .rm-head.section{margin:0}
+    body.screen-roadmap .rm-head h2{font-size:clamp(22px,2.35vw,30px);margin-top:2px}
+    body.screen-roadmap .rm-head p{max-width:none;margin-top:3px;font-size:12px;line-height:1.35}
+    body.screen-roadmap .rm-track{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;min-height:0}
+    body.screen-roadmap .rm-stage{padding:12px 14px}
+    body.screen-roadmap .rm-stage>div:first-child{margin-bottom:5px!important}
+    body.screen-roadmap .rm-stage h3{margin-top:4px;font-size:13px}
+    body.screen-roadmap .rm-stage .rm-dates{margin-top:3px;font-size:11px}
+    body.screen-roadmap .rm-stage .rm-sessions{font-size:10px}
+    body.screen-roadmap .rm-stage .rm-milestone{margin-top:6px;padding-top:6px}
+    body.screen-roadmap .rm-stage .rm-milestone .val{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:11px}
+    body.screen-roadmap .rm-panel{height:100%;min-height:0;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:12px;margin:0;padding:12px}
+    body.screen-roadmap .rm-left{height:100%;min-height:0;justify-content:space-between;overflow-y:auto}
+    body.screen-roadmap .rm-mod-head{gap:6px;padding-bottom:8px}
+    body.screen-roadmap .rm-mod-head h4{margin-top:2px;font-size:14px}
+    body.screen-roadmap .rm-mods{flex:0 0 auto;min-height:0;gap:8px;margin-top:8px}
+    body.screen-roadmap .rm-mod{align-items:center;gap:8px;padding:7px 9px}
+    body.screen-roadmap .rm-mod .num{width:24px;height:24px}
+    body.screen-roadmap .rm-mod .name{font-size:12px}
+    body.screen-roadmap .rm-mod .meta{font-size:10px}
+    body.screen-roadmap .rm-spotlight{flex:1 1 0;min-height:160px;margin:10px 0}
+    body.screen-roadmap .rm-spotlight-image{min-height:160px}
+    body.screen-roadmap .rm-mod-foot{flex:0 0 auto;flex-wrap:nowrap;gap:8px;margin-top:8px;padding:8px}
+    body.screen-roadmap .rm-mod-foot>div{min-width:0}
+    body.screen-roadmap .rm-mod-foot .val{font-size:11px}
+    body.screen-roadmap .rm-syllabus{padding:10px 12px;font-size:12px}
+    body.screen-roadmap .rm-est{min-height:0;overflow-y:auto;padding:10px}
+    body.screen-roadmap .rm-est-head{flex:0 0 auto}
+    body.screen-roadmap .rm-est-options{min-width:0}
+    body.screen-roadmap .rm-est-checkout{margin-top:auto}
+    body.screen-roadmap .rm-est>h4{font-size:14px}
+    body.screen-roadmap .rm-est .rm-label{margin:6px 0 4px;font-size:9px}
+    body.screen-roadmap .rm-est-options>.rm-label:first-child{margin-top:6px}
+    body.screen-roadmap .rm-pills{gap:6px}
+    body.screen-roadmap .rm-pill{padding:5px 8px;border-radius:9px}
+    body.screen-roadmap .rm-pill .lbl{font-size:11px}
+    body.screen-roadmap .rm-pill .tag{margin-top:1px;font-size:9px}
+    body.screen-roadmap .rm-toggles{gap:5px}
+    body.screen-roadmap .rm-toggle{padding:5px 8px;font-size:10px}
+    body.screen-roadmap .rm-price{margin-top:8px;padding-top:7px}
+    body.screen-roadmap .rm-price .row{font-size:11px}
+    body.screen-roadmap .rm-price .total{margin-top:4px;font-size:26px}
+    body.screen-roadmap .rm-price .td-note{margin-top:4px}
+    body.screen-roadmap .rm-cta{margin-top:8px;padding:10px;font-size:12px}
+    body.screen-roadmap .footer{position:static;left:auto;right:auto;bottom:auto;z-index:auto;flex:0 0 auto;padding:8px 12px;text-align:center;font-size:11px}
+    body.screen-roadmap .home-icon{top:8px;left:8px}
+    body.screen-roadmap .rm-topbar{padding-left:54px}
+    body.screen-roadmap .corner-btn{right:max(4px,calc((100vw - 1440px)/2 + 4px))}
+  }
 
   /* Base CTA button look — accent fill, bold white label, shadow. The hero
      overrides this with its own larger variant. */
@@ -1355,12 +1465,12 @@ function measureSafeZone(){
   const h=Math.max(footH,barH,48);
   document.documentElement.style.setProperty("--footer-height", h+"px");
 }
-/* Scroll the main content wrapper to the top. With the viewport-locked shell
-   (body overflow hidden, .wrap overflow-y auto) the scrollable region is
-   #app, not the window — so navigation scrolls the content wrapper. */
+/* Reset both scroll containers: the roadmap uses document scrolling on
+   mobile/tablet, while the other screens scroll inside the app shell. */
 function scrollTop(){
+  try{ window.scrollTo(0,0); }catch(e){}
   const a=document.getElementById("app");
-  if(!a) { window.scrollTo(0,0); return; }
+  if(!a) return;
   try{ if(typeof a.scrollTo==="function") a.scrollTo({top:0,behavior:"smooth"}); else a.scrollTop=0; }
   catch(e){ a.scrollTop=0; }
 }
@@ -1421,9 +1531,10 @@ function render(){
   measureSafeZone();
   const app=$("app"); app.innerHTML="";
   app.style.paddingBottom="";
-  document.body.classList.toggle("screen-home", screen==="home");
-  if(screen!=="terms" || !openTermId) closeCourseWorkflow();
   if(screen==="fees") screen="terms"; // Fees tab removed — fees now live on each term window
+  document.body.classList.toggle("screen-home", screen==="home");
+  document.body.classList.toggle("screen-roadmap", screen==="roadmap"||(screen==="terms"&&!openTermId));
+  if(screen!=="terms" || !openTermId) closeCourseWorkflow();
   if(screen==="home") renderHome(app);
   else if(screen==="roadmap") renderRoadmap(app);
   else if(screen==="terms"){ // Terms list folded into the roadmap (the hub).
@@ -1511,8 +1622,28 @@ const RM_PLANS=[
   {id:"legacy",     app:"legacy",     label:"CSDA Legacy",        discount:20,   terms:1, tag:"20% OFF · alumni"},
   {id:"modules",    app:"modules",    label:"Individual Modules", discount:0,    terms:0, tag:"Pick your modules"}
 ];
+const RM_SPOTLIGHTS={
+  "term-1":[
+    {src:"/art/ibaga-character-sheet-csda-png.webp",alt:"Ibaga character design sheet"},
+    {src:"/art/pinnading-character-process-csda-png.webp",alt:"Pinading character concept process"},
+    {src:"/art/sea-slugs-character-sheet-csda-png.webp",alt:"Sea Slugs character sheet"},
+    {src:"/art/3d-showcase-csda-jpg.webp",alt:"Rigged 3D character showcase"}
+  ],
+  "term-2":[
+    {src:"/art/axetransparent-3d-asset-csda-png.webp",alt:"Axe 3D prop asset study"},
+    {src:"/art/art-cover.jpg",alt:"Original comic and story world showcase"},
+    {src:"/art/art-splash.jpg",alt:"Color and form splash study"},
+    {src:"/art/inv-lou09-csda-png.webp",alt:"3D environment archway scene"}
+  ],
+  "term-3":[
+    {src:"/art/pose3-csda-png.webp",alt:"3D character pose study"},
+    {src:"/art/art-25.jpg",alt:"2D animation artwork"},
+    {src:"/art/sea-slugs-character-sheet-csda-png.webp",alt:"Character design for animation"},
+    {src:"/art/3d-showcase-csda-jpg.webp",alt:"Rigged 3D character showcase"}
+  ]
+};
 // Local UI state for the roadmap screen (mirrors the component's useState).
-const rmState={ termId:TERMS[0].id, planId:"early_bird", delivery:"f2f", testDrive:false, moduleIds:[], poolOpen:false };
+const rmState={ termId:TERMS[0].id, planId:"early_bird", delivery:"f2f", testDrive:false, moduleIds:[], poolOpen:false, spotlightStage:0 };
 // Short "MMM D" date for badges, e.g. "Apr 18".
 function rmShortDate(iso){ if(!iso) return ""; const d=parseDate(iso); return d.toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
 // Milestone deliverable for a term — prefers an explicit culminating output,
@@ -1522,6 +1653,7 @@ function rmTermMeta(m){ return `${m.sessions} sessions · ${m.mode} ${m.slot}`; 
 
 function renderRoadmap(app){
   const now=new Date();
+  const header=el("div"); header.className="rm-header";
   // Window header: back button + Contact & FAQ link, aligned on one row.
   const topbar=el("div"); topbar.className="rm-topbar";
   const back=el("button"); back.className="rm-back"; back.type="button"; back.textContent="← Back";
@@ -1530,14 +1662,15 @@ function renderRoadmap(app){
   faqLink.onclick=()=>openFaqPop();
   topbar.appendChild(back);
   topbar.appendChild(faqLink);
-  app.appendChild(topbar);
+  header.appendChild(topbar);
 
   // Header
   const head=el("div"); head.className="rm-head section";
   head.innerHTML=`<p class="rm-kicker">2027 STUDIO PIPELINE · 126 SESSIONS ACROSS 3 TERMS</p>
     <h2>From First Sketch to Original Animated Short</h2>
     <p>Every 14-week term starts with 7 evening online sessions (5–7 PM MWF) before shifting to our Upper Bonifacio Studio Lab. Enroll one term at a time or lock in the full-year pipeline.</p>`;
-  app.appendChild(head);
+  header.appendChild(head);
+  app.appendChild(header);
 
   // 3-stage pipeline track
   const track=el("div"); track.className="rm-track";
@@ -1565,7 +1698,7 @@ function renderRoadmap(app){
       // On small screens, selecting a term box asks to view the full syllabus
       // first (confirmation popup). On desktop, selecting updates the panel.
       if(isSmallScreen()){ openSyllabusConfirm(t); return; }
-      rmState.termId=t.id; render();
+      rmState.termId=t.id; rmState.spotlightStage=0; render();
     };
     track.appendChild(b);
   });
@@ -1580,6 +1713,9 @@ function renderRoadmap(app){
   const left=el("div"); left.className="rm-left";
   const ph=phaseForTerm(activeTerm,now);
   const badgeOpenL=ph.phase==="earlyBird"||ph.phase==="open"||ph.phase==="active";
+  const spotlightSlides=RM_SPOTLIGHTS[activeTerm.id];
+  const spotlightIndex=rmState.spotlightStage%spotlightSlides.length;
+  const spotlightSlide=spotlightSlides[spotlightIndex];
   left.innerHTML=`<div class="rm-mod-head">
       <div>
         <span class="rm-badge ${badgeOpenL?"open":"soon"}">${badgeOpenL?(ph.phase==="earlyBird"?`TERM ${activeTerm.index} · EARLY BIRD LIVE`:`TERM ${activeTerm.index} · OPEN NOW`):`TERM ${activeTerm.index} · OPENS ${rmShortDate(activeTerm.enrollmentFrom)}`}</span>
@@ -1588,21 +1724,86 @@ function renderRoadmap(app){
       <span class="rm-chip">Free Off-Peak Studio Lab Access</span>
     </div>
     <div class="rm-mods">${activeTerm.modules.map((m,i)=>`
-      <div class="rm-mod">
+      <button type="button" class="rm-mod${i===spotlightIndex?" active":""}" data-spotlight-stage="${i}" aria-pressed="${i===spotlightIndex}">
         <div class="num">${i+1}</div>
         <div><p class="name">${esc(m.name)}</p><p class="meta">${esc(rmTermMeta(m))}</p></div>
-      </div>`).join("")}
+      </button>`).join("")}
+    </div>
+    <div class="rm-spotlight" role="region" tabindex="0" aria-label="${esc(activeTerm.name)}, Stage ${spotlightIndex+1}: ${esc(activeTerm.modules[spotlightIndex].name)}">
+      <img class="rm-spotlight-image is-entering" src="${spotlightSlide.src}" alt="${esc(spotlightSlide.alt)}" draggable="false">
+      <button type="button" class="rm-spotlight-nav rm-spotlight-prev" aria-label="Previous artwork">‹</button>
+      <button type="button" class="rm-spotlight-nav rm-spotlight-next" aria-label="Next artwork">›</button>
+      <span class="rm-spotlight-caption">STAGE 0${spotlightIndex+1} · ${esc(activeTerm.modules[spotlightIndex].name)}</span>
+      <div class="rm-spotlight-dots" role="group" aria-label="Choose a stage artwork">
+        ${activeTerm.modules.map((m,i)=>`<button type="button" class="rm-spotlight-dot${i===spotlightIndex?" active":""}" data-spotlight-stage="${i}" aria-label="Show Stage ${i+1} artwork" aria-pressed="${i===spotlightIndex}"></button>`).join("")}
+      </div>
     </div>
     <div class="rm-mod-foot">
       <div><p class="lbl">End-of-Term Milestone</p><p class="val">${esc(rmMilestone(activeTerm))}</p></div>
       <button type="button" class="rm-syllabus" id="rm-syllabus">View full syllabus →</button>
     </div>`;
   left.querySelector("#rm-syllabus").onclick=()=>{ openTermId=activeTerm.id; screen="terms"; render(); scrollTop(); };
-  // Clicking anywhere on the module list opens the full syllabus — same
-  // action as the "View full syllabus" button below it.
-  const modsEl=left.querySelector(".rm-mods");
-  modsEl.title="Open the full syllabus for this term";
-  modsEl.addEventListener("click",()=>{ openTermId=activeTerm.id; screen="terms"; render(); scrollTop(); });
+  const spotlight=left.querySelector(".rm-spotlight");
+  const updateSpotlight=(stageIndex)=>{
+    const index=(stageIndex+spotlightSlides.length)%spotlightSlides.length;
+    rmState.spotlightStage=index;
+    left.querySelectorAll(".rm-mod").forEach((row,i)=>{
+      row.classList.toggle("active",i===index);
+      row.setAttribute("aria-pressed",String(i===index));
+    });
+    const slide=spotlightSlides[index];
+    const image=spotlight.querySelector(".rm-spotlight-image");
+    image.src=slide.src;
+    image.alt=slide.alt;
+    image.classList.remove("is-entering");
+    void image.offsetWidth;
+    image.classList.add("is-entering");
+    spotlight.setAttribute("aria-label",`${activeTerm.name}, Stage ${index+1}: ${activeTerm.modules[index].name}`);
+    spotlight.querySelector(".rm-spotlight-caption").textContent=`STAGE 0${index+1} · ${activeTerm.modules[index].name}`;
+    spotlight.querySelectorAll(".rm-spotlight-dot").forEach((dot,i)=>{
+      dot.classList.toggle("active",i===index);
+      dot.setAttribute("aria-pressed",String(i===index));
+    });
+  };
+  left.querySelectorAll("[data-spotlight-stage]").forEach((button)=>{
+    button.addEventListener("click",()=>updateSpotlight(Number(button.dataset.spotlightStage)));
+  });
+  spotlight.querySelector(".rm-spotlight-prev").addEventListener("click",()=>updateSpotlight(rmState.spotlightStage-1));
+  spotlight.querySelector(".rm-spotlight-next").addEventListener("click",()=>updateSpotlight(rmState.spotlightStage+1));
+  spotlight.addEventListener("keydown",(event)=>{
+    if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
+    event.preventDefault();
+    updateSpotlight(rmState.spotlightStage+(event.key==="ArrowRight"?1:-1));
+  });
+  let pointerStart=null;
+  const clearSpotlightDrag=()=>{
+    pointerStart=null;
+    spotlight.classList.remove("dragging","is-dragging");
+    spotlight.style.removeProperty("--drag-offset");
+  };
+  spotlight.addEventListener("pointerdown",(event)=>{
+    if(event.button!==0||event.target.closest?.("button"))return;
+    pointerStart={x:event.clientX,id:event.pointerId};
+    spotlight.classList.add("dragging");
+    if(Number.isFinite(event.pointerId)&&spotlight.setPointerCapture)spotlight.setPointerCapture(event.pointerId);
+  });
+  spotlight.addEventListener("pointermove",(event)=>{
+    if(!pointerStart||(pointerStart.id!=null&&event.pointerId!==pointerStart.id))return;
+    const delta=event.clientX-pointerStart.x;
+    if(Math.abs(delta)>6){
+      event.preventDefault();
+      spotlight.classList.add("is-dragging");
+      spotlight.style.setProperty("--drag-offset",`${Math.max(-30,Math.min(30,delta*.15))}px`);
+    }
+  });
+  spotlight.addEventListener("pointerup",(event)=>{
+    if(!pointerStart||(pointerStart.id!=null&&event.pointerId!==pointerStart.id))return;
+    const delta=event.clientX-pointerStart.x;
+    clearSpotlightDrag();
+    if(Math.abs(delta)>=40)updateSpotlight(rmState.spotlightStage+(delta<0?1:-1));
+  });
+  spotlight.addEventListener("pointercancel",clearSpotlightDrag);
+  spotlight.addEventListener("lostpointercapture",clearSpotlightDrag);
   panel.appendChild(left);
 
   // Right: unified Tuition Summary — the promo estimator and the tuition
@@ -1635,34 +1836,39 @@ function renderRoadmap(app){
         <span class="ms-meta">${m.sessions} sessions · ${php(price)}${promo?" · 10% off":""}</span>
       </button>`;
     }).join("")}</div>` : "";
-  right.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+  right.innerHTML=`<div class="rm-est-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
       <h4>Tuition Summary</h4>
       ${savings>0?`<span class="rm-save">Save ${php(savings)}</span>`:""}
     </div>
-    <p class="rm-label">Select Promo / Bundle</p>
-    <div class="rm-pills">${RM_PLANS.map(p=>`
-      <button type="button" class="rm-pill ${p.id===rmState.planId?"active":""}" data-rmp="${p.id}">
-        <span class="lbl">${p.label}</span><span class="tag">${p.tag}</span>
-      </button>`).join("")}
+    <div class="rm-est-options">
+      <p class="rm-label">Select Promo / Bundle</p>
+      <div class="rm-pills">${RM_PLANS.map(p=>`
+        <button type="button" class="rm-pill ${p.id===rmState.planId?"active":""}" data-rmp="${p.id}">
+          <span class="lbl">${p.label}</span><span class="tag">${p.tag}</span>
+        </button>`).join("")}
+      </div>
+      ${modSel}
+      <p class="rm-label">Delivery Track</p>
+      <div class="rm-toggles">
+        <button type="button" class="rm-toggle ${rmState.delivery==="f2f"?"active":""}" data-rmd="f2f">Face-to-Face ${rmState.delivery==="f2f"?"✓":""}</button>
+        <button type="button" class="rm-toggle ${rmState.delivery==="online"?"active":""}" data-rmd="online">Online / After-Office ${rmState.delivery==="online"?"✓":""}</button>
+      </div>
     </div>
-    ${modSel}
-    <p class="rm-label">Delivery Track</p>
-    <div class="rm-toggles">
-      <button type="button" class="rm-toggle ${rmState.delivery==="f2f"?"active":""}" data-rmd="f2f">Face-to-Face ${rmState.delivery==="f2f"?"✓":""}</button>
-      <button type="button" class="rm-toggle ${rmState.delivery==="online"?"active":""}" data-rmd="online">Online / After-Office ${rmState.delivery==="online"?"✓":""}</button>
+    <div class="rm-est-checkout">
+      <p class="rm-label">Optional ₱1,500 Test Drive</p>
+      <div class="rm-toggles">
+        <button type="button" class="rm-toggle ${rmState.testDrive?"active":""}" data-rmt="1">Deduct ₱1,500 ${rmState.testDrive?"✓":""}</button>
+      </div>
+      <div class="rm-price">
+        <div class="row"><span>${planLine}</span></div>
+        ${savings>0?`<div class="row"><span>Regular</span><span>${php(rawTotal)}</span></div>`:""}
+        ${isModules&&rmState.moduleIds.length===0?`<p class="td-note" style="color:var(--ink5);font-weight:600">Select at least one module to see pricing.</p>`:""}
+        <div class="total">${php(discTotal)}</div>
+        ${rmState.testDrive&&discTotal>0?`<p class="td-note">₱1,500 now · ${php(dueAfter)} remaining balance</p>`:""}
+      </div>
+      <button type="button" class="rm-cta" id="rm-reserve">${isInactive?"Join the pool →":`Reserve Seat with ${rmPlan.label} →`}</button>
     </div>
-    <p class="rm-label">Optional ₱1,500 Test Drive</p>
-    <div class="rm-toggles">
-      <button type="button" class="rm-toggle ${rmState.testDrive?"active":""}" data-rmt="1">Deduct ₱1,500 ${rmState.testDrive?"✓":""}</button>
-    </div>
-    <div class="rm-price">
-      <div class="row"><span>${planLine}</span></div>
-      ${savings>0?`<div class="row"><span>Regular</span><span>${php(rawTotal)}</span></div>`:""}
-      ${isModules&&rmState.moduleIds.length===0?`<p class="td-note" style="color:var(--ink5);font-weight:600">Select at least one module to see pricing.</p>`:""}
-      <div class="total">${php(discTotal)}</div>
-      ${rmState.testDrive&&discTotal>0?`<p class="td-note">₱1,500 now · ${php(dueAfter)} remaining balance</p>`:""}
-    </div>
-    <button type="button" class="rm-cta" id="rm-reserve">${isInactive?"Join the pool →":`Reserve Seat with ${rmPlan.label} →`}</button>`;
+    `;
   right.querySelectorAll("[data-rmp]").forEach(b=>b.onclick=()=>{ rmState.planId=b.dataset.rmp; render(); });
   right.querySelectorAll("[data-rmd]").forEach(b=>b.onclick=()=>{ rmState.delivery=b.dataset.rmd; render(); });
   right.querySelector("[data-rmt]").onclick=()=>{ rmState.testDrive=!rmState.testDrive; render(); };
