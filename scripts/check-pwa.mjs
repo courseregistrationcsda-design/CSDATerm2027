@@ -406,19 +406,19 @@ ok(
 section("Next.js app");
 const HOME = read("components/screens/home.tsx");
 ok(
-  "the Next.js landing switches between both transparent logo variants",
-  /TERM_LOGO_COLOR\s*=\s*"\/art\/term%20logo%202027\.png"/.test(HOME) &&
-    /TERM_LOGO_WHITE\s*=\s*"\/art\/term%20bw%20logo%202027\.png"/.test(HOME) &&
-    /updateLogoContrast/.test(HOME) &&
+  "the Next.js landing uses the static full-color logo",
+  /src="\/art\/term%20logo%202027\.png"/.test(HOME) &&
+    /alt="Cordillera School of Digital Arts 2027 Term Classes"/.test(HOME) &&
+    !/logoForBackground|updateLogoContrast|MutationObserver/.test(HOME) &&
     /decoding="async"/.test(HOME) &&
     /fetchPriority="high"/.test(HOME) &&
-    /mb-\[15px\]/.test(HOME) &&
+    /max-w-\[340px\].*sm:max-w-\[420px\]/.test(HOME) &&
+    /CSDA 2027 Term Class/.test(HOME) &&
     !/\{school\.edition\}/.test(HOME),
 );
 ok(
-  "the Next.js head preloads both logos",
-  /preload" as="image" href="\/art\/term%20logo%202027\.png"/.test(read("app/layout.tsx")) &&
-    /preload" as="image" href="\/art\/term%20bw%20logo%202027\.png"/.test(read("app/layout.tsx")),
+  "logo-variant preload links are removed",
+  !/<link rel="preload"[^>]+as="image"/.test(read("app/layout.tsx")),
 );
 ok("app/manifest.ts exists", exists("app/manifest.ts"));
 if (exists("app/manifest.ts")) {

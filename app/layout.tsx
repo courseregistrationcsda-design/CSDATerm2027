@@ -39,10 +39,6 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="h-full antialiased">
-      <head>
-        <link rel="preload" as="image" href="/art/term%20logo%202027.png" />
-        <link rel="preload" as="image" href="/art/term%20bw%20logo%202027.png" />
-      </head>
       <body className="min-h-full flex flex-col bg-[#f7f5f0] text-zinc-900">
         {children}
       </body>

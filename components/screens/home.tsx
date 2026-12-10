@@ -1,12 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import type { Screen } from "@/components/app-shell";
 import { useNow } from "@/components/use-now";
 import Countdown from "@/components/countdown";
 import {
-  school,
   terms,
   keyFacts,
   schedule,
@@ -22,37 +21,6 @@ import {
   nextTermStart,
 } from "@/lib/phase";
 
-const TERM_LOGO_COLOR = "/art/term%20logo%202027.png";
-const TERM_LOGO_WHITE = "/art/term%20bw%20logo%202027.png";
-
-function logoForBackground(background: HTMLElement) {
-  const mode = background.dataset.logoBackground;
-  if (mode === "light") return TERM_LOGO_COLOR;
-  if (mode === "dark" || mode === "busy") return TERM_LOGO_WHITE;
-
-  for (
-    let element: HTMLElement | null = background;
-    element;
-    element = element.parentElement
-  ) {
-    const style = getComputedStyle(element);
-    if (style.backgroundImage !== "none") return TERM_LOGO_WHITE;
-
-    const rgba = style.backgroundColor.match(/[\d.]+/g)?.map(Number);
-    if (rgba && rgba.length >= 3 && (rgba[3] ?? 1) > 0) {
-      const linear = rgba.slice(0, 3).map((channel) => {
-        const value = channel / 255;
-        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-      });
-      const luminance =
-        0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-      return luminance < 0.5 ? TERM_LOGO_WHITE : TERM_LOGO_COLOR;
-    }
-  }
-
-  return TERM_LOGO_COLOR;
-}
-
 /**
  * Home — banner with a live countdown to the next term, the Early Bird
  * 15% CTA (active up to 15 days before each term's start), weekly
@@ -65,54 +33,6 @@ export function HomeScreen({
   onNavigate: (screen: Screen) => void;
 }) {
   const now = useNow(1000);
-  const bannerRef = useRef<HTMLDivElement>(null);
-  const switchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingLogo = useRef<string | null>(null);
-  const currentLogo = useRef(TERM_LOGO_WHITE);
-  const [logoSrc, setLogoSrc] = useState(TERM_LOGO_WHITE);
-  const [logoVisible, setLogoVisible] = useState(true);
-
-  const updateLogoContrast = useCallback(() => {
-    const banner = bannerRef.current;
-    if (!banner) return;
-    const nextLogo = logoForBackground(banner);
-    if (nextLogo === currentLogo.current) {
-      if (switchTimer.current) clearTimeout(switchTimer.current);
-      switchTimer.current = null;
-      pendingLogo.current = null;
-      setLogoVisible(true);
-      return;
-    }
-    if (pendingLogo.current === nextLogo) return;
-
-    if (switchTimer.current) clearTimeout(switchTimer.current);
-    pendingLogo.current = nextLogo;
-    setLogoVisible(false);
-    switchTimer.current = setTimeout(() => {
-      currentLogo.current = nextLogo;
-      setLogoSrc(nextLogo);
-      requestAnimationFrame(() => setLogoVisible(true));
-      switchTimer.current = null;
-      pendingLogo.current = null;
-    }, 100);
-  }, []);
-
-  useEffect(() => {
-    const banner = bannerRef.current;
-    if (!banner) return;
-    updateLogoContrast();
-    const observer = new MutationObserver(updateLogoContrast);
-    observer.observe(banner, {
-      attributes: true,
-      attributeFilter: ["class", "style", "data-logo-background"],
-    });
-    window.addEventListener("resize", updateLogoContrast);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", updateLogoContrast);
-      if (switchTimer.current) clearTimeout(switchTimer.current);
-    };
-  }, [updateLogoContrast]);
 
   const nextStart = useMemo(
     () => (now ? nextTermStart(now) : null),
@@ -132,28 +52,31 @@ export function HomeScreen({
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 lg:max-w-5xl lg:px-8 lg:pt-10">
       {/* Banner */}
-      <div
-        ref={bannerRef}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-700 p-8 text-white shadow-lg md:p-12"
-      >
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900 via-zinc-800 to-zinc-700 p-8 text-white shadow-lg md:p-12">
         <PaperCutArt />
-        <div className="relative">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/45 via-black/35 to-black/60"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,18,16,0.52)_0%,rgba(20,18,16,0.18)_65%,transparent_100%)]"
+        />
+        <div className="relative z-10">
           <Image
-            src={logoSrc}
-            alt="CSDA 2027 Term Classes logo"
+            src="/art/term%20logo%202027.png"
+            alt="Cordillera School of Digital Arts 2027 Term Classes"
             width={1471}
             height={459}
             decoding="async"
             fetchPriority="high"
             loading="eager"
             unoptimized
-            className={`mx-auto mb-[15px] h-auto w-[min(70vw,860px)] max-w-full bg-transparent transition-opacity duration-200 ${
-              logoVisible ? "opacity-100" : "opacity-0"
-            }`}
+            className="mx-auto block bg-transparent mb-3 w-full max-w-[340px] h-auto drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:max-w-[420px]"
           />
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-300">
-            {school.program}
-          </p>
+          <h1 className="text-center text-2xl font-bold text-white md:text-3xl">
+            CSDA 2027 Term Class
+          </h1>
           <p className="mt-3 max-w-md text-sm text-zinc-300 md:text-base">
             Three 14-week terms of creative digital arts — {schedule.days.join(", ")},{" "}
             {schedule.format.toLowerCase()}, in Baguio. One seat at a time.

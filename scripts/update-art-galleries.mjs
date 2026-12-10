@@ -68,14 +68,6 @@ if (!updated.includes(oldForEach)) {
 }
 updated = updated.replace(oldForEach, newForEach);
 
-// Update HERO_TONES sampling to use shuffled indices.
-const oldToneLoop = "await Promise.all(HERO_IMAGES.map((src,i)=>sampleHeroTone(src,i)));";
-const newToneLoop =
-  "await Promise.all(_HERO_ORDER.map((o,i)=>sampleHeroTone(HERO_IMAGES[o],i)));";
-if (updated.includes(oldToneLoop)) {
-  updated = updated.replace(oldToneLoop, newToneLoop);
-}
-
 // ------------------------------------------------------------------
 // 2. TERM_GALLERY — append the 6 WebP artworks for term 1
 // ------------------------------------------------------------------
