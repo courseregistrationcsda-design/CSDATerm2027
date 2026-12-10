@@ -414,21 +414,21 @@ function TermGallery({ termId }: { termId: string }) {
 
   return (
     <aside className="term-gallery">
-      <div className="mb-5">
+      <div className="mb-6">
         <p className="text-[11px] font-bold tracking-[0.12em] uppercase text-[#7A7267]">
           Gallery
         </p>
-        <h3 className="text-sm font-medium text-[#3D3730] mt-0.5 mb-3.5">
+        <h3 className="text-sm font-medium text-[#3D3730] mt-0.5 mb-4">
           Student Works &amp; Term Progression
         </h3>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           {GALLERY_FILTERS.map((filter) => {
             const isActive = activeFilter === filter;
             return (
               <button
                 key={filter}
                 onClick={() => setActiveFilter(filter)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
+                className={`px-4 py-2 rounded-full text-xs font-medium transition-all duration-200 ${
                   isActive
                     ? "bg-[#2C2824] text-[#FAF7F2] shadow-sm"
                     : "bg-[#EFECE6] text-[#5C554C] hover:bg-[#E4DFD5] border border-[#E2DDD3]"
@@ -441,9 +441,9 @@ function TermGallery({ termId }: { termId: string }) {
         </div>
       </div>
       <div
-        className={`grid gap-3.5 ${
+        className={`grid gap-5 ${
           activeFilter === "All"
-            ? "grid-cols-1 md:grid-cols-4 md:grid-rows-2 md:h-[440px]"
+            ? "grid-cols-1 md:grid-cols-4 md:grid-rows-2 md:h-[480px]"
             : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 auto-rows-[220px]"
         }`}
       >
@@ -453,8 +453,8 @@ function TermGallery({ termId }: { termId: string }) {
             <div
               key={item.src}
               onClick={() => setSelectedArtwork(item)}
-              className={`group relative overflow-hidden rounded-2xl bg-[#EFECE6] border border-[#E2DDD3] cursor-pointer shadow-xs transition-all duration-300 hover:shadow-md ${
-                isHero ? "md:col-span-2 md:row-span-2 min-h-[280px]" : "min-h-[190px]"
+              className={`group relative overflow-hidden rounded-3xl bg-[#EFECE6] border border-[#E2DDD3] cursor-pointer shadow-xs transition-all duration-300 hover:shadow-md ${
+                isHero ? "md:col-span-2 md:row-span-2 min-h-[380px]" : "min-h-[200px]"
               }`}
             >
               <img
@@ -463,8 +463,8 @@ function TermGallery({ termId }: { termId: string }) {
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
-              <div className="absolute bottom-3 left-3 flex items-center gap-2">
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#2C2824]/90 text-[#FAF7F2] backdrop-blur-xs">
+              <div className="absolute bottom-4 left-4 flex items-center gap-2">
+                <span className="px-3 py-1.5 rounded-full text-[11px] font-medium bg-[#2C2824]/90 text-[#FAF7F2] backdrop-blur-xs">
                   {item.badge}
                 </span>
               </div>
@@ -479,7 +479,7 @@ function TermGallery({ termId }: { termId: string }) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-3xl w-full overflow-hidden rounded-2xl bg-[#FAF7F2] border border-[#E2DDD3] shadow-2xl"
+            className="relative max-w-3xl w-full overflow-hidden rounded-3xl bg-[#FAF7F2] border border-[#E2DDD3] shadow-2xl"
           >
             <img
               src={selectedArtwork.src}
