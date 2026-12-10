@@ -23,7 +23,7 @@ const dom = new JSDOM(HTML, {
     win.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
     win.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
     // Pin "now" to 2026-12-07 — inside Term 1's early-bird window (enrollment
-    // opened 2026-12-01, promo runs 10 days). Matches the live date and makes
+    // opened 2026-12-01, promo ends 2026-12-27). Matches the live date and makes
     // the active enrollment path (hero LIVE NOW, Reserve Seat, enroll wizard)
     // deterministic; Terms 2 & 3 remain upcoming ("Join the pool").
     const FIXED_NOW = new Date("2026-12-07T00:00:00");
@@ -74,10 +74,18 @@ ok("hero has no duplicate school-name eyebrow", !doc.querySelector(".hero-text .
 ok("hero title appears below the logo", doc.querySelector(".hero-text h1")?.textContent === "CSDA 2027 Term Class");
 ok("hero stack is a centered fit-content column with a 92vw cap", /\.hero-text\{[^}]*display:flex;flex-direction:column;align-items:center;text-align:center;width:fit-content;max-width:92vw/.test(HTML));
 ok("term logo uses the static full-color asset above the title", doc.querySelector(".hero-text .hero-logo")?.getAttribute("src") === "/art/term%20logo%202027.png" && doc.querySelector(".hero-text .hero-logo")?.nextElementSibling?.tagName === "H1");
-ok("term logo scales from 340px to 420px", /\.hero-text \.hero-logo\{[^}]*width:100%;max-width:340px[^}]*height:auto/.test(HTML) && /@media\(min-width:640px\)\{\.hero-text \.hero-logo\{max-width:420px\}\}/.test(HTML));
+ok("term logo scales from 340px to 420px", /\.hero-text \.hero-logo\{[^}]*width:100%;max-width:340px[^}]*height:auto/.test(HTML) && /@media\(min-width:640px\)\{\.hero-text \.hero-logo,\.hero-text \.hero-logo-fallback\{max-width:420px\}\}/.test(HTML));
 ok("switching preloads are removed", !doc.querySelector('link[rel="preload"][as="image"]'));
 ok("hero logo has async decoding, high fetch priority, and fixed dimensions", doc.querySelector(".hero-logo")?.getAttribute("decoding") === "async" && doc.querySelector(".hero-logo")?.getAttribute("fetchpriority") === "high" && doc.querySelector(".hero-logo")?.getAttribute("width") === "1471" && doc.querySelector(".hero-logo")?.getAttribute("height") === "459");
 ok("term logo is transparent, centered, and has subtle contrasting shadows", doc.querySelector(".hero-logo")?.classList.contains("bg-transparent") && doc.querySelector(".hero-logo")?.classList.contains("mx-auto") && /filter:drop-shadow\(0 0 1px rgba\(250,247,242,\.55\)\) drop-shadow\(0 2px 12px rgba\(0,0,0,\.45\)\)/.test(HTML));
+const failedLogo = doc.querySelector(".hero-text .hero-logo");
+failedLogo?.dispatchEvent(new win.Event("error"));
+ok(
+  "landing replaces a failed logo with the scaled CSDA text fallback",
+  doc.querySelector(".hero-logo-fallback")?.textContent === "CSDA 2027 TERM CLASSES" &&
+    /aspect-ratio:1471\/459/.test(HTML) &&
+    /max-width:420px/.test(HTML),
+);
 ok("logo switching scripts and canvas sampling are removed", !/updateLogoContrast|sampleHeroTone|createElement\("canvas"\)|getImageData/.test(HTML));
 ok("term logo has no opaque backing or padding", /\.hero-text \.hero-logo\{[^}]*padding:0[^}]*background:transparent/.test(HTML));
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
@@ -105,6 +113,7 @@ ok("countdown sits below the label", (() => {
 
 // Plain-text early-bird line (NOT in a box), below the countdown
 ok("early-bird plain text present", /EARLY BIRD . 15%OFF. LIVE NOW/.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
+ok("landing announces the December 27 early-bird deadline", /ENDS DECEMBER 27, 2026/i.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
 ok("early-bird is plain text (no .tag box element)", !doc.querySelector(".hero-text .tag"));
 ok("early-bird text is below the countdown", (() => {
   const cd = doc.querySelector(".hero-text .cd-big");

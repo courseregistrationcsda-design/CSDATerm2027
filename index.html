@@ -299,8 +299,9 @@ window.addEventListener("appinstalled",function(){
   /* Hero foreground is one centered stack measured by the logo. */
   .hero-text{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;width:fit-content;max-width:92vw;margin:0 auto;padding:clamp(6px,1.5vw,18px) clamp(2px,1vw,12px) 0;color:#FFFDF9;hyphens:none}
   .hero-text .hero-logo{display:block;width:100%;max-width:340px;height:auto;margin:0 auto .75rem;padding:0;border-radius:0;background:transparent;filter:drop-shadow(0 0 1px rgba(250,247,242,.55)) drop-shadow(0 2px 12px rgba(0,0,0,.45))}
+  .hero-text .hero-logo-fallback{display:flex;align-items:center;justify-content:center;aspect-ratio:1471/459;width:100%;max-width:340px;margin:0 auto .75rem;padding:0 4px;color:#FFFDF9;font-size:clamp(1.35rem,5vw,2rem);font-weight:900;letter-spacing:.04em;line-height:1.05;text-align:center;text-wrap:balance;text-shadow:0 2px 12px rgba(0,0,0,.55)}
   .hero-text h1{margin:0;color:#FFFDF9;font-size:clamp(1.25rem,3vw,2rem);font-weight:800;letter-spacing:-.02em;text-shadow:0 2px 12px rgba(0,0,0,.45)}
-  @media(min-width:640px){.hero-text .hero-logo{max-width:420px}}
+  @media(min-width:640px){.hero-text .hero-logo,.hero-text .hero-logo-fallback{max-width:420px}}
   .hero-text p{width:100%;max-width:100%;margin:clamp(8px,1.2vw,14px) 0 0;font-size:clamp(13px,2.4vw,19px);line-height:1.55;overflow-wrap:break-word;text-align:center;text-wrap:balance;text-shadow:0 1px 8px rgba(0,0,0,.6)}
   .hero-text .cta-box{
     margin:clamp(14px,2vw,22px) 0 0;display:flex;width:100%;max-width:100%;align-items:center;justify-content:center;
@@ -1062,7 +1063,7 @@ const TERM_GOALS=[
 ];
 const TERMS=[
   {id:"term-1",index:1,name:"Character Concept Design to 3D",color:"#c2410c",startDate:"2027-01-11",endDate:"2027-04-17",weeks:14,sessions:42,benefit:"Build a complete character portfolio",benefits:["12+ portfolio pieces","A rigged 3D character","Walk & run cycles"],
-   publishedOn:"2026-12-01",enrollmentFrom:"2026-12-01",enrollmentTo:"2027-04-17",
+   publishedOn:"2026-12-01",earlyBirdUntil:"2026-12-27",enrollmentFrom:"2026-12-01",enrollmentTo:"2027-04-17",
    modules:[
      {name:"Character Design Fundamentals",sessions:7,mode:"Online",slot:"5:00 – 7:00 PM"},
      {name:"Concept Art for Character Design",sessions:10,mode:"F2F",slot:"9:00 AM – 12:00 NN"},
@@ -1312,9 +1313,9 @@ function formatPoolDate(pool){ if(!pool) return ""; return fmtDate(pool); }
 // code edit, only the window dates). Falls back to startDate + 7 days for
 // terms that rely on the launch-derived default.
 function enrollmentOpenOf(term){ return term.enrollmentFrom||(term.startDate?addDays(term.startDate,7):null); }
-// Early-bird promos activate at the same moment enrollments open and run
-// for the next 10 days.
-function earlyBirdUntilOf(term){ const open=enrollmentOpenOf(term); return open?addDays(open,10):null; }
+// Use a term-specific early-bird deadline when configured; otherwise keep
+// the default 10-day window after enrollment opens.
+function earlyBirdUntilOf(term){ if(term.earlyBirdUntil) return term.earlyBirdUntil; const open=enrollmentOpenOf(term); return open?addDays(open,10):null; }
 
 /* ============================================================
    SESSION CALENDAR
@@ -1589,13 +1590,24 @@ function bestPromoPlan(){
 }
 function renderHome(app){
   const now=new Date();
-  const ebTerm=activeEarlyBirdTerm(now)||TERMS[0];
+  const activeEbTerm=activeEarlyBirdTerm(now);
+  const nextEbWindow=activeEbTerm?null:nextEarlyBirdWindow(now);
+  const ebTerm=activeEbTerm||nextEbWindow?.term||TERMS[0];
   // Hero text — allowed to cover almost half the screen (breaks the old
   // "right third" rule), on the hero background
   const ht=el("div"); ht.className="hero-text";
   ht.innerHTML=`<img class="hero-logo mx-auto block bg-transparent mb-3" src="/art/term%20logo%202027.png" alt="Cordillera School of Digital Arts 2027 Term Classes" width="1471" height="459" decoding="async" fetchpriority="high">
     <h1>CSDA 2027 Term Class</h1>
     <p>Three 14-week terms of creative digital arts — ${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio. One seat at a time.</p>`;
+  const heroLogo=ht.querySelector(".hero-logo");
+  heroLogo.addEventListener("error",()=>{
+    const fallback=el("div");
+    fallback.className="hero-logo-fallback";
+    fallback.setAttribute("role","img");
+    fallback.setAttribute("aria-label","CSDA 2027 Term Classes");
+    fallback.textContent="CSDA 2027 TERM CLASSES";
+    heroLogo.replaceWith(fallback);
+  },{once:true});
   // Two distinct hero actions side by side, so navigation and enrollment are
   // never confused. "Enroll now" opens the active term's full syllabus page
   // (which then starts enrollment for that term); "Navigate Masterclass
@@ -1621,8 +1633,8 @@ function renderHome(app){
   const cd=el("div"); cd.className="cd-big"; cd.dataset.cdBig=nxt.startDate;
   cd.appendChild(cdUnitsBig(countdownParts(nxt.startDate,now)));
   ht.appendChild(cd);
-  const ebActive=isEarlyBirdActive(ebTerm,now);
-  const eb=el("div"); eb.className="eb-text"; eb.textContent=ebActive?`EARLY BIRD . 15%OFF. LIVE NOW · SAVE ${php(FEES.bundles.earlyBird.save.f2f)}`:`EARLY BIRD . 15%OFF. STARTS ${fmtDate(enrollmentOpenOf(ebTerm))}`;
+  const ebActive=Boolean(activeEbTerm);
+  const eb=el("div"); eb.className="eb-text"; eb.textContent=ebActive?`EARLY BIRD . 15%OFF. LIVE NOW · SAVE ${php(FEES.bundles.earlyBird.save.f2f)} · ENDS ${fmtDate(earlyBirdUntilOf(ebTerm))}`:`EARLY BIRD . 15%OFF. STARTS ${fmtDate(enrollmentOpenOf(ebTerm))} · ENDS ${fmtDate(earlyBirdUntilOf(ebTerm))}`;
   ht.appendChild(eb);
   app.appendChild(ht);
   // The original "Explore the masterclass roadmap" fab icon (a circle-plus

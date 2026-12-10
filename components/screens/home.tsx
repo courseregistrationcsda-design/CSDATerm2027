@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { Screen } from "@/components/app-shell";
 import { useNow } from "@/components/use-now";
 import Countdown from "@/components/countdown";
@@ -14,6 +14,7 @@ import {
 } from "@/data/program";
 import {
   activeEarlyBirdTerm,
+  addDays,
   countdownParts,
   earlyBirdUntilOf,
   formatDateLong,
@@ -23,7 +24,7 @@ import {
 
 /**
  * Home — banner with a live countdown to the next term, the Early Bird
- * 15% CTA (active up to 15 days before each term's start), weekly
+ * 15% CTA (active through each term's configured deadline), weekly
  * schedule, key facts, and the annual term calendar as a compressed
  * table.
  */
@@ -32,6 +33,7 @@ export function HomeScreen({
 }: {
   onNavigate: (screen: Screen) => void;
 }) {
+  const [logoLoadFailed, setLogoLoadFailed] = useState(false);
   const now = useNow(1000);
 
   const nextStart = useMemo(
@@ -63,17 +65,28 @@ export function HomeScreen({
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,18,16,0.30)_0%,rgba(20,18,16,0.12)_65%,transparent_100%)]"
         />
         <div className="relative z-10">
-          <Image
-            src="/art/term%20logo%202027.png"
-            alt="Cordillera School of Digital Arts 2027 Term Classes"
-            width={1471}
-            height={459}
-            decoding="async"
-            fetchPriority="high"
-            loading="eager"
-            unoptimized
-            className="mx-auto block bg-transparent mb-3 w-full max-w-[340px] h-auto drop-shadow-[0_0_1px_rgba(250,247,242,0.55)] drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:max-w-[420px]"
-          />
+          {logoLoadFailed ? (
+            <div
+              role="img"
+              aria-label="CSDA 2027 Term Classes"
+              className="mx-auto mb-3 flex aspect-[1471/459] w-full max-w-[340px] items-center justify-center px-1 text-center text-[clamp(1.35rem,5vw,2rem)] font-black uppercase leading-tight tracking-wide text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:max-w-[420px]"
+            >
+              CSDA 2027 TERM CLASSES
+            </div>
+          ) : (
+            <Image
+              src="/art/term%20logo%202027.png"
+              alt="Cordillera School of Digital Arts 2027 Term Classes"
+              width={1471}
+              height={459}
+              decoding="async"
+              fetchPriority="high"
+              loading="eager"
+              unoptimized
+              onError={() => setLogoLoadFailed(true)}
+              className="mx-auto block bg-transparent mb-3 w-full max-w-[340px] h-auto drop-shadow-[0_0_1px_rgba(250,247,242,0.55)] drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] sm:max-w-[420px]"
+            />
+          )}
           <h1 className="text-center text-2xl font-bold text-white md:text-3xl">
             CSDA 2027 Term Class
           </h1>
@@ -212,7 +225,7 @@ export function HomeScreen({
 
 /**
  * Early Bird 15% CTA. Shown live while a term's early-bird window is
- * open (up to 15 days before that term starts). Outside an active
+ * open (through its configured deadline). Outside an active
  * window, it counts down to the next early-bird deadline so visitors
  * always have a reason to come back.
  */
@@ -230,7 +243,7 @@ function EarlyBirdCta({
   // Case 1: a term's early-bird window is live right now.
   if (activeTerm && earlyBirdUntilOf(activeTerm) && now) {
     const earlyBirdEnd = earlyBirdUntilOf(activeTerm);
-    const days = countdownParts(earlyBirdEnd, now);
+    const days = countdownParts(addDays(earlyBirdEnd, 1), now);
     const f2fPrice = fees.bundles.earlyBird.f2f;
     return (
       <section className="mt-6 overflow-hidden rounded-3xl border border-emerald-200 bg-emerald-50 p-6 shadow-sm md:p-7">
@@ -247,7 +260,8 @@ function EarlyBirdCta({
               <strong className="tabular-nums">
                 {days.days}d {days.hours}h {days.minutes}m {days.seconds}s
               </strong>{" "}
-              — {formatDateLong(activeTerm.startDate)} start.
+              — deadline {formatDateLong(earlyBirdEnd)}; term starts{" "}
+              {formatDateLong(activeTerm.startDate)}.
             </p>
           </div>
           {f2fPrice != null ? (
@@ -289,7 +303,7 @@ function EarlyBirdCta({
             <strong className="tabular-nums">
               {opens.days}d {opens.hours}h {opens.minutes}m {opens.seconds}s
             </strong>
-            .
+            , and ends {formatDateLong(nextWindow.closesOn)}.
           </p>
         </section>
       );

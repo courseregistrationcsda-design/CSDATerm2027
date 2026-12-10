@@ -224,14 +224,15 @@ section("§5 enrollment windows", () => {
   assert.equal(enrollmentOpenOf(terms[1]), addDays(terms[1].startDate, 7));
   assert.equal(enrollmentOpenOf(terms[1]), "2027-05-10");
   assert.equal(enrollmentOpenOf(terms[2]), "2027-08-30");
-  // Early bird: 10 days from enrollment opening (no pinned value).
-  // Term 1 → 2026-12-11, Term 2 → 2027-05-20, Term 3 → 2027-09-09.
-  assert.equal(terms[0].earlyBirdUntil, null);
-  assert.equal(earlyBirdUntilOf(terms[0]), addDays(enrollmentOpenOf(terms[0]), 10));
-  assert.equal(earlyBirdUntilOf(terms[0]), "2026-12-11");
+  // Term 1 has a published December 27 deadline; later terms retain the
+  // default 10-day window from their enrollment-open date.
+  assert.equal(terms[0].earlyBirdUntil, "2026-12-27");
+  assert.equal(earlyBirdUntilOf(terms[0]), "2026-12-27");
   assert.equal(earlyBirdUntilOf(terms[1]), "2027-05-20");
   assert.equal(earlyBirdUntilOf(terms[2]), "2027-09-09");
   assert.equal(closingDayOf(terms[0]), "2027-04-17");
+  assert.equal(isEarlyBirdActive(terms[0], new Date("2026-12-27T23:59:59")), true);
+  assert.equal(isEarlyBirdActive(terms[0], new Date("2026-12-28T00:00:00")), false);
 });
 
 // §6 — Enrollment notice window
@@ -607,17 +608,16 @@ section("§18 landing countdown & early-bird CTA", () => {
   assert.equal(nextTermStart(parseDate("2027-01-11"))?.startDate, t2.startDate);
   assert.equal(nextTermStart(parseDate("2027-12-01")), null, "no future terms after year end");
 
-  // Early bird is active only during the 10-day window from enrollment
-  // opening (enrollmentFrom). Term 1 → 2026-12-01 .. 2026-12-11.
+  // Term 1's early bird remains active through its published deadline.
   assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-05")), true);
-  assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-11")), true, "last day of window");
-  assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-12")), false, "after window closes");
+  assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-27")), true, "last day of window");
+  assert.equal(isEarlyBirdActive(t1, parseDate("2026-12-28")), false, "after window closes");
   assert.equal(isEarlyBirdActive(t1, parseDate("2026-11-25")), false, "before window opens");
 
   // activeEarlyBirdTerm picks the live one.
   assert.equal(activeEarlyBirdTerm(parseDate("2026-12-05")), t1);
   assert.equal(activeEarlyBirdTerm(parseDate("2026-11-25")), null, "no active window before T1 enrollment");
-  assert.equal(activeEarlyBirdTerm(parseDate("2026-12-12")), null);
+  assert.equal(activeEarlyBirdTerm(parseDate("2026-12-28")), null);
 
   // nextEarlyBirdWindow points at the upcoming window when none is live.
   const win = nextEarlyBirdWindow(parseDate("2026-11-25"));

@@ -426,6 +426,17 @@ ok(
     !/\{school\.edition\}/.test(HOME),
 );
 ok(
+  "the Next.js landing shows a width-matched text fallback if the logo fails",
+  /onError=\{\(\) => setLogoLoadFailed\(true\)\}/.test(HOME) &&
+    /CSDA 2027 TERM CLASSES/.test(HOME) &&
+    /max-w-\[340px\].*sm:max-w-\[420px\]/.test(HOME),
+);
+ok(
+  "the Next.js early-bird announcement displays its deadline",
+  /deadline \{formatDateLong\(earlyBirdEnd\)\}/.test(HOME) &&
+    /ends \{formatDateLong\(nextWindow\.closesOn\)\}/.test(HOME),
+);
+ok(
   "logo-variant preload links are removed",
   !/<link rel="preload"[^>]+as="image"/.test(read("app/layout.tsx")),
 );

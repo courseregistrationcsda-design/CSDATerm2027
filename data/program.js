@@ -114,10 +114,9 @@ export const terms = [
     endDate: "2027-04-17",
     weeks: 14,
     sessions: 42,
-    // Enrollment activates 1 week after launch (Jan 18); early bird runs
-    // for the next 10 days. Enrollment stays open through the term.
+    // Term 1's early-bird offer closes on December 27, 2026.
     publishedOn: "2026-12-01",
-    earlyBirdUntil: null,
+    earlyBirdUntil: "2026-12-27",
     enrollmentFrom: "2026-12-01",
     enrollmentTo: "2027-04-17",
     modules: [
