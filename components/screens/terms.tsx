@@ -391,6 +391,36 @@ const TERM_GALLERY = [
     student: "Module 3 Showcase",
     featured: false,
   },
+  {
+    src: "/art/inv-lou09-csda-png.webp",
+    cap: "Inv Lou09 — 3D archway scene",
+    kind: "Artwork",
+    term: "term-1",
+    stage: "3D Builds",
+    badge: "3D Build",
+    student: "Module 4 Showcase",
+    featured: false,
+  },
+  {
+    src: "/art/inv-1-lou06-csda-png.webp",
+    cap: "Inv Lou06 — 3D archway study",
+    kind: "Artwork",
+    term: "term-1",
+    stage: "3D Builds",
+    badge: "3D Build",
+    student: "Module 4 Showcase",
+    featured: false,
+  },
+  {
+    src: "/art/pose3-csda-png.webp",
+    cap: "Pose3 — 3D character pose study",
+    kind: "Artwork",
+    term: "term-1",
+    stage: "3D Builds",
+    badge: "3D Build",
+    student: "Module 4 Showcase",
+    featured: false,
+  },
 ] as const;
 
 /**
