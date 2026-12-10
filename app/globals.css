@@ -5,29 +5,15 @@ body {
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
-/* Syllabus window: 3-part grid — 2/3 content + 1/3 gallery */
-.term-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: clamp(18px, 2.6vw, 36px);
-  align-items: start;
-}
-@media (max-width: 980px) {
-  .term-grid {
-    grid-template-columns: 1fr;
-  }
-}
 .term-main {
   min-width: 0;
 }
 .term-gallery {
-  position: sticky;
-  top: 74px;
-  align-self: start;
   display: flex;
   flex-direction: column;
   gap: 12px;
   overflow: hidden;
+  margin-top: clamp(24px, 4vw, 40px);
 }
 .tg-head {
   padding-bottom: 2px;

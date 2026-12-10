@@ -123,25 +123,6 @@ function TermDetail({
   const week7 = weekStartDate(term, 7);
   const week12 = weekStartDate(term, 12);
 
-  // Match the gallery column's height to the content column so its bottom edge
-  // lines up with the CTA button (the last element of the content column).
-  useEffect(() => {
-    const sync = () => {
-      const main = document.querySelector(
-        ".term-grid .term-main",
-      ) as HTMLElement | null;
-      const gallery = document.querySelector(
-        ".term-gallery",
-      ) as HTMLElement | null;
-      if (main && gallery && main.offsetHeight > 0) {
-        gallery.style.height = `${main.offsetHeight}px`;
-      }
-    };
-    sync();
-    window.addEventListener("resize", sync);
-    return () => window.removeEventListener("resize", sync);
-  }, []);
-
   return (
     <div className="mx-auto max-w-3xl px-4 pb-24 pt-6 lg:max-w-5xl lg:px-8 lg:pt-10">
       <button
@@ -177,7 +158,7 @@ function TermDetail({
 
       {/* Syllabus window: 2/3 curriculum + timeline content, 1/3 a
           clickable/draggable gallery of artworks and student works. */}
-      <div className="term-grid mt-6">
+      <div className="mt-6">
         <div className="term-main">
       {/* Schedule */}
       <section className="mt-6">
