@@ -418,21 +418,18 @@ function TermGallery({ termId }: { termId: string }) {
         <p className="text-[11px] font-bold tracking-[0.12em] uppercase text-[#7A7267]">
           Gallery
         </p>
-        <h3 className="text-sm font-medium text-[#3D3730] mt-0.5 mb-4">
-          Student Works &amp; Term Progression
+        <h3 className="text-sm font-semibold tracking-wide uppercase text-[#2C2824] mt-0.5 mb-4">
+          Student Works & Term Progression
         </h3>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           {GALLERY_FILTERS.map((filter) => {
             const isActive = activeFilter === filter;
             return (
               <button
                 key={filter}
+                type="button"
                 onClick={() => setActiveFilter(filter)}
-                className={`px-4 py-2 rounded-full text-xs font-medium transition-all duration-200 ${
-                  isActive
-                    ? "bg-[#2C2824] text-[#FAF7F2] shadow-sm"
-                    : "bg-[#EFECE6] text-[#5C554C] hover:bg-[#E4DFD5] border border-[#E2DDD3]"
-                }`}
+                className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer ${isActive ? "bg-[#2C2824] text-[#FAF7F2] shadow-xs" : "bg-[#EFECE6] text-[#5C554C] hover:bg-[#E4DFD5] border border-[#E2DDD3]"}`}
               >
                 {filter}
               </button>
@@ -440,64 +437,66 @@ function TermGallery({ termId }: { termId: string }) {
           })}
         </div>
       </div>
-      <div
-        className={`grid gap-5 ${
-          activeFilter === "All"
-            ? "grid-cols-1 md:grid-cols-4 md:grid-rows-2 md:h-[480px]"
-            : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 auto-rows-[220px]"
-        }`}
-      >
-        {filteredItems.map((item) => {
-          const isHero = activeFilter === "All" && item.featured;
-          return (
-            <div
-              key={item.src}
-              onClick={() => setSelectedArtwork(item)}
-              className={`group relative overflow-hidden rounded-3xl bg-[#EFECE6] border border-[#E2DDD3] cursor-pointer shadow-xs transition-all duration-300 hover:shadow-md ${
-                isHero ? "md:col-span-2 md:row-span-2 min-h-[380px]" : "min-h-[200px]"
-              }`}
-            >
-              <img
-                src={item.src}
-                alt={item.cap}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-80 group-hover:opacity-95 transition-opacity" />
-              <div className="absolute bottom-4 left-4 flex items-center gap-2">
-                <span className="px-3 py-1.5 rounded-full text-[11px] font-medium bg-[#2C2824]/90 text-[#FAF7F2] backdrop-blur-xs">
-                  {item.badge}
-                </span>
-              </div>
+
+      {/* 3-Column Uncropped Masonry Grid */}
+      <div className="columns-1 sm:columns-2 md:columns-3 gap-4 space-y-4">
+        {filteredItems.map((item) => (
+          <div
+            key={item.src}
+            onClick={() => setSelectedArtwork(item)}
+            className="break-inside-avoid group relative overflow-hidden rounded-2xl bg-[#EFECE6] border border-[#E2DDD3] cursor-pointer shadow-xs hover:shadow-md transition-all duration-300"
+          >
+            {/* h-auto preserves natural aspect ratio so posters & comics never crop */}
+            <img
+              src={item.src}
+              alt={item.cap}
+              loading="lazy"
+              className="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.03] animate-drift"
+            />
+            {/* Bottom gradient for crisp badge readability */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent opacity-85 group-hover:opacity-95 transition-opacity" />
+
+            {/* Bottom-left Stage Tag */}
+            <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
+              <span className="px-2.5 py-1 rounded-md text-[10px] font-semibold tracking-wider uppercase bg-[#1E1C1A]/90 text-[#FAF7F2] backdrop-blur-xs border border-white/10">
+                {item.badge}
+              </span>
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
+
+      {/* Lightbox Modal for Full-Resolution Inspection */}
       {selectedArtwork && (
         <div
           onClick={() => setSelectedArtwork(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-3xl w-full overflow-hidden bg-[#FAF7F2] border border-[#E2DDD3] shadow-2xl"
+            className="relative max-w-3xl w-full overflow-hidden rounded-2xl bg-[#FAF7F2] border border-[#E2DDD3] shadow-2xl"
           >
-            <img
-              src={selectedArtwork.src}
-              alt={selectedArtwork.cap}
-              className="w-full max-h-[75vh] object-contain bg-[#1E1C1A]"
-            />
-            <div className="flex items-center justify-between px-5 py-3.5">
+            <div className="bg-[#181614] flex items-center justify-center">
+              <img
+                src={selectedArtwork.src}
+                alt={selectedArtwork.cap}
+                className="w-full max-h-[75vh] object-contain"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-4 px-5 py-4 bg-[#FAF7F2]">
               <div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#D97706]">
-                  {selectedArtwork.badge}
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#D97706]">
+                  {selectedArtwork.student}
                 </span>
-                <h4 className="text-sm font-semibold text-[#2C2824]">
+                <h4 className="text-sm font-semibold text-[#2C2824] mt-0.5">
                   {selectedArtwork.cap}
                 </h4>
               </div>
               <button
+                type="button"
                 onClick={() => setSelectedArtwork(null)}
-                className="px-3 py-1.5 rounded-full text-xs font-medium bg-[#EFECE6] text-[#2C2824] hover:bg-[#E2DDD3]"
+                className="px-4 py-1.5 rounded-full text-xs font-medium bg-[#EFECE6] text-[#2C2824] hover:bg-[#E2DDD3] transition-colors cursor-pointer shrink-0"
               >
                 Close
               </button>

@@ -2064,34 +2064,32 @@ function renderTermGallery(gallery,t){
 
   const head=el("div"); head.className="gallery-header";
   head.innerHTML=`
-    <p class="gallery-kicker">Gallery</p>
+    <p class="home-gallery-kicker">Gallery</p>
     <h3 class="tld-h2" style="margin:4px 0 8px 0">Student Works & Term Progression</h3>
-    <div class="gallery-filters"></div>
+    <div class="home-gallery-filters"></div>
   `;
   gallery.appendChild(head);
-  const filtBox=head.querySelector(".gallery-filters");
+  const filtBox=head.querySelector(".home-gallery-filters");
   GALLERY_FILTERS.forEach((filter)=>{
     const isActive=activeGalleryFilter===filter;
-    const btn=el("button");
-    btn.textContent=filter;
-    btn.className="gallery-filter-btn"+(isActive?" gallery-filter-btn-active":"");
+    const btn=el("button"); btn.textContent=filter;
+    btn.className="home-gallery-filter-btn"+(isActive?" home-gallery-filter-btn-active":"");
     btn.onclick=()=>{ activeGalleryFilter=filter; renderTermGallery(gallery,t); };
     filtBox.appendChild(btn);
   });
 
+  // 3-Column Uncropped Masonry Grid
   const grid=el("div");
-  grid.className="gallery-bento";
+  grid.className="home-gallery-grid";
   filteredItems.forEach((item)=>{
-    const isHero=activeGalleryFilter==="All"&&item.featured;
-    const card=el("div");
-    card.className="gallery-card"+(isHero?" gallery-card-hero":"");
-    card.innerHTML=`
-      <img src="${item.src}" alt="${item.cap}" loading="lazy">
-      <div class="gallery-card-overlay"></div>
-      <div class="gallery-card-badge">${item.badge}</div>
+    const it=el("div"); it.className="home-gallery-item";
+    it.innerHTML=`
+      <img src="${item.src}" alt="${item.cap}" loading="lazy" class="animate-drift">
+      <div class="home-gallery-overlay"></div>
+      <div class="home-gallery-badge"><span>${item.badge}</span></div>
     `;
-    card.onclick=()=>{ selectedGalleryItem=item; openGalleryLightbox(); };
-    grid.appendChild(card);
+    it.onclick=()=>{ selectedGalleryItem=item; openGalleryLightbox(); };
+    grid.appendChild(it);
   });
   gallery.appendChild(grid);
 
