@@ -479,7 +479,7 @@ function TermGallery({ termId }: { termId: string }) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-w-3xl w-full overflow-hidden rounded-3xl bg-[#FAF7F2] border border-[#E2DDD3] shadow-2xl"
+            className="relative max-w-3xl w-full overflow-hidden bg-[#FAF7F2] border border-[#E2DDD3] shadow-2xl"
           >
             <img
               src={selectedArtwork.src}
