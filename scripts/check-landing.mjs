@@ -272,6 +272,9 @@ ok("r11: roadmap stage rows are buttons linked to the active spotlight stage", /
 ok("r11: the spotlight carousel supports swipe, keyboard, and arrow navigation", /rm-spotlight-prev[\s\S]*rm-spotlight-next/.test(HTML) && /event\.key==="ArrowRight"\?1:-1/.test(HTML) && /Math\.abs\(delta\)>=40/.test(HTML));
 ok("r11: spotlight keeps a single contained image and minimum usable height", /\.rm-spotlight\{[^}]*min-height:160px/.test(HTML) && /\.rm-spotlight-image\{[^}]*object-fit:contain/.test(HTML));
 ok("r11: only the explicit syllabus button opens the full syllabus", /left\.querySelector\("#rm-syllabus"\)\.onclick=/.test(HTML) && !/modsEl\.addEventListener\("click"/.test(HTML));
+ok("tuition summary uses compact vertical spacing without auto-pushing checkout", /\.rm-est\{[^}]*display:flex;flex-direction:column;gap:12px/.test(HTML) && !/rm-est-checkout\{margin-top:auto/.test(HTML));
+ok("promo pills expose warm detail strips and dark hover/focus tooltips", /\.rm-promo-detail\{[^}]*background:#EFECE6;color:#5C554C/.test(HTML) && /\.rm-pill-tooltip\{[^}]*background:#2C2824;color:#FAF7F2/.test(HTML) && /\.rm-pill:hover \.rm-pill-tooltip,\.rm-pill:focus-visible \.rm-pill-tooltip\{opacity:1;visibility:visible\}/.test(HTML));
+ok("test drive is grouped and savings are emphasized beside the total", /\.rm-testdrive\{[^}]*justify-content:space-between[^}]*background:rgba\(239,236,230,\.7\)/.test(HTML) && /\.rm-price-total\{[^}]*justify-content:space-between/.test(HTML) && /\.rm-savings-pill\{[^}]*background:#DCFCE7;color:#047857/.test(HTML));
 ok("r11: first back button below the enrollment form jumps to the masterclass roadmap", /if\(enroll\.step>0\) back\.onclick=.*else back\.onclick=\(\)=>\{ screen="roadmap"/s.test(HTML));
 ok("r7: flexible media — images/svg scale to container", /img,svg,video,canvas\{max-width:100%;height:auto/.test(HTML));
 ok("r7: flexible media — aspect-ratio on media containers", /aspect-ratio:1\/1/.test(HTML));
@@ -306,6 +309,19 @@ navBtn?.click(); await sleep(120);   // hero Navigate button → roadmap (hub)
 ok("r13: clicking the hero 'Navigate Masterclass Roadmap' button opens the masterclass roadmap", !!doc.querySelector("#app .rm-head, #app .rm-track, #app .rm-topbar"));
 ok("roadmap uses a shared compact header zone", !!doc.querySelector("#app .rm-header > .rm-topbar") && !!doc.querySelector("#app .rm-header > .rm-head") && doc.body.classList.contains("screen-roadmap"));
 ok("roadmap estimator separates selections from checkout for tablet layout", !!doc.querySelector("#app .rm-est-options .rm-pills") && !!doc.querySelector("#app .rm-est-checkout #rm-reserve"));
+ok("tuition summary helper explains how to customize pricing", doc.querySelector("#app .rm-est-helper")?.textContent==="Select any promo, delivery track, or test drive option below to customize your tuition.");
+const expectedPromoDetails=[
+  "Valid until Dec 15, 2026 • Save 15% on Term 1 tuition when reserving early.",
+  "Standard base rate for a single 14-week term (42 sessions).",
+  "10% OFF per student when enrolling with a friend or family member.",
+  "12.5% OFF when bundling two terms together (84 sessions).",
+  "18% OFF when enrolling in the complete 3-term studio pipeline (126 sessions).",
+  "20% OFF loyalty discount for returning CSDA students and alumni.",
+  "Customize your schedule by selecting individual modules only."
+];
+ok("each promo has an info icon and an accessible hover tooltip with its exact terms", doc.querySelectorAll("#app .rm-pill-info").length===7 && JSON.stringify(Array.from(doc.querySelectorAll("#app .rm-pill-tooltip"),(tip)=>tip.textContent))===JSON.stringify(expectedPromoDetails));
+ok("selected promo terms remain visible below the promo grid for touch users", doc.querySelector("#app .rm-promo-detail")?.textContent===expectedPromoDetails[0]);
+ok("early-bird pricing shows the itemized base, discount, total, and savings", (()=>{const card=doc.querySelector("#app .rm-est");return card?.querySelector(".rm-save")?.textContent==="Save ₱3,790"&&card.querySelector(".base-amount")?.textContent==="₱25,270"&&card.querySelector(".base-amount")?.classList.contains("discounted")&&card.querySelector(".row.discount")?.textContent.includes("Early Bird Discount (15% OFF)")&&card.querySelector(".total")?.textContent==="₱21,480"&&card.querySelector(".rm-savings-pill")?.textContent==="You save ₱3,790";})());
 ok("roadmap spotlight starts with one artwork and one dot per stage", doc.querySelectorAll("#app .rm-spotlight-image").length===1 && doc.querySelectorAll("#app .rm-spotlight-dot").length===4);
 const spotlight=doc.querySelector("#app .rm-spotlight");
 doc.querySelectorAll("#app .rm-mod")[1]?.click();
@@ -322,6 +338,12 @@ dispatchPointer("pointerdown",100); dispatchPointer("pointermove",130); dispatch
 ok("roadmap ignores swipes shorter than 40px", doc.querySelectorAll("#app .rm-mod")[2]?.getAttribute("aria-pressed")==="true");
 dispatchPointer("pointerdown",145); dispatchPointer("pointermove",100); dispatchPointer("pointerup",100);
 ok("roadmap swipe of 40px or more advances the spotlight", doc.querySelectorAll("#app .rm-mod")[3]?.getAttribute("aria-pressed")==="true");
+doc.querySelector('#app [data-rmp="single"]')?.click();
+ok("tuition summary updates the active promo detail and removes the zero-savings badge", doc.querySelector("#app .rm-promo-detail")?.textContent===expectedPromoDetails[1]&&!doc.querySelector("#app .rm-save"));
+doc.querySelector('#app [data-rmp="early_bird"]')?.click();
+doc.querySelector("#app [data-rmt]")?.click();
+ok("test drive is itemized as a credit and updates the remaining balance", doc.querySelector("#app .row.testdrive-credit")?.textContent.includes("− ₱1,500")&&doc.querySelector("#app .rm-price-total-label")?.textContent==="Remaining Balance"&&doc.querySelector("#app .total")?.textContent==="₱19,980");
+doc.querySelector("#app [data-rmt]")?.click();
 // Roadmap is the hub: terms list folded in.
 ok("roadmap: terms list folded into roadmap (no standalone term-poster grid)", doc.querySelectorAll("#app .term-poster").length === 0);
 // Round 6: Contact & FAQ is a link in the window header (aligned with the back button),

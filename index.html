@@ -646,17 +646,27 @@ window.addEventListener("appinstalled",function(){
   .rm-syllabus:hover{transform:translateY(-1px);box-shadow:0 6px 16px var(--shadow);filter:brightness(1.05)}
   .rm-syllabus:active{transform:translateY(0)}
   .rm-mod-foot{flex-wrap:wrap}
-  .rm-est{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:var(--sp-3);display:flex;flex-direction:column}
+  .rm-est{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:var(--sp-3);display:flex;flex-direction:column;gap:12px}
+  .rm-est-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
   .rm-est>h4{font-size:var(--fs-sm);font-weight:800;margin:0}
-  .rm-save{display:inline-block;border-radius:999px;padding:2px 9px;font-size:10px;font-weight:800;background:var(--accent-bg);color:var(--accent-ink)}
+  .rm-est-head h4{font-size:var(--fs-sm);font-weight:800;margin:0}
+  .rm-est-helper{font-size:12px;color:#7A7267;line-height:1.35;margin:3px 0 0}
+  .rm-save{display:inline-block;border-radius:999px;padding:2px 9px;font-size:10px;font-weight:800;background:var(--accent-bg);color:var(--accent-ink);white-space:nowrap}
   .rm-label{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ink5);margin:12px 0 6px}
   .rm-pills{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .rm-pill{text-align:left;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--paper);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+  .rm-pill{position:relative;text-align:left;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--paper);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
   .rm-pill:hover{border-color:var(--ink5)}
+  .rm-pill:hover,.rm-pill:focus-visible{z-index:31}
   .rm-pill.active{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+  .rm-pill-title{display:flex;align-items:center;justify-content:space-between;gap:6px}
   .rm-pill .lbl{font-size:var(--fs-sm);font-weight:700;display:block}
+  .rm-pill-info{flex:0 0 auto;font-size:13px;line-height:1;color:var(--ink5)}
+  .rm-pill.active .rm-pill-info{color:var(--accent-on-dark)}
   .rm-pill .tag{font-size:9.5px;margin-top:2px;display:block;opacity:.85}
   .rm-pill.active .tag{color:var(--accent-on-dark)}
+  .rm-pill-tooltip{position:absolute;bottom:calc(100% + 6px);left:0;z-index:30;display:block;width:max-content;max-width:min(280px,75vw);padding:10px;border-radius:8px;background:#2C2824;color:#FAF7F2;font-size:11px;font-weight:500;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.24);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s,visibility .15s}
+  .rm-pill:hover .rm-pill-tooltip,.rm-pill:focus-visible .rm-pill-tooltip{opacity:1;visibility:visible}
+  .rm-promo-detail{margin:8px 0 0;padding:8px 12px;border:1px solid #E2DDD3;border-radius:9px;background:#EFECE6;color:#5C554C;font-size:11px;line-height:1.4}
   /* Inline individual-module selection (same 2+ → 10% off rule as enroll) */
   .rm-modsel{display:flex;flex-direction:column;gap:8px;margin-top:2px}
   .rm-modsel-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--paper);cursor:pointer;transition:border-color .15s,background .15s}
@@ -669,11 +679,24 @@ window.addEventListener("appinstalled",function(){
   .rm-toggle{border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:11px;font-weight:700;background:var(--paper);color:var(--ink);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
   .rm-toggle:hover{border-color:var(--ink5)}
   .rm-toggle.active{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
-  .rm-price{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-  .rm-price .row{font-size:var(--fs-sm);color:var(--ink6);display:flex;justify-content:space-between;gap:8px;margin-top:2px}
-  .rm-price .total{font-size:22px;font-weight:800;color:var(--ink-strong);margin-top:6px}
+  .rm-testdrive{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border:1px solid #E2DDD3;border-radius:12px;background:rgba(239,236,230,.7)}
+  .rm-testdrive-copy{min-width:0}
+  .rm-testdrive-title{font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink5);margin:0}
+  .rm-testdrive-description{font-size:11px;line-height:1.35;color:#7A7267;margin:3px 0 0}
+  .rm-testdrive .rm-toggle{flex:0 0 auto;padding:7px 10px;font-size:10px;white-space:nowrap}
+  .rm-est-checkout{display:flex;flex-direction:column;gap:8px}
+  .rm-price{margin-top:0;padding-top:10px;border-top:1px solid var(--line)}
+  .rm-price .row{font-size:var(--fs-sm);color:var(--ink6);display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px}
+  .rm-price .row.base{margin-top:0}
+  .rm-price .base-amount.discounted{text-decoration:line-through;color:var(--ink5)}
+  .rm-price .row.discount{font-weight:800;color:#047857}
+  .rm-price .row.testdrive-credit{font-weight:800;color:#B45309}
+  .rm-price-total{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+  .rm-price-total-label{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink5);margin:0}
+  .rm-price .total{font-size:22px;font-weight:800;line-height:1.1;color:var(--ink-strong);margin-top:2px}
+  .rm-savings-pill{flex:0 0 auto;border-radius:999px;padding:6px 10px;background:#DCFCE7;color:#047857;font-size:11px;font-weight:800;white-space:nowrap}
   .rm-price .td-note{font-size:11px;color:var(--accent-ink);margin-top:6px;font-weight:700}
-  .rm-cta{width:100%;margin-top:14px;border:none;border-radius:999px;padding:13px;font-size:14px;font-weight:800;background:var(--accent);color:#fff;cursor:pointer;transition:background .15s,transform .08s}
+  .rm-cta{width:100%;margin-top:0;border:none;border-radius:999px;padding:13px;font-size:14px;font-weight:800;background:var(--accent);color:#fff;cursor:pointer;transition:background .15s,transform .08s}
   .rm-cta:hover{background:var(--accent-ink)}
   .rm-cta:active{transform:scale(.97)}
   .rm-cta:disabled{opacity:.45;cursor:not-allowed}
@@ -711,7 +734,9 @@ window.addEventListener("appinstalled",function(){
     body.screen-roadmap .rm-est .rm-label{margin:8px 0 5px}
     body.screen-roadmap .rm-est-options>.rm-label:first-child{margin-top:0}
     body.screen-roadmap .rm-est .rm-pill{padding:8px 10px}
-    body.screen-roadmap .rm-est .rm-price{margin-top:10px;padding-top:10px}
+    body.screen-roadmap .rm-est .rm-price{margin-top:0;padding-top:10px}
+    body.screen-roadmap .rm-testdrive{padding:9px 11px}
+    body.screen-roadmap .rm-promo-detail{margin-top:6px;padding:7px 9px}
   }
   @media(min-width:1024px){
     body.screen-roadmap{height:100dvh;min-height:0;overflow:hidden}
@@ -745,11 +770,12 @@ window.addEventListener("appinstalled",function(){
     body.screen-roadmap .rm-mod-foot>div{min-width:0}
     body.screen-roadmap .rm-mod-foot .val{font-size:11px}
     body.screen-roadmap .rm-syllabus{padding:10px 12px;font-size:12px}
-    body.screen-roadmap .rm-est{min-height:0;overflow-y:auto;padding:10px}
+    body.screen-roadmap .rm-est{height:100%;min-height:0;overflow-y:auto;padding:10px}
     body.screen-roadmap .rm-est-head{flex:0 0 auto}
     body.screen-roadmap .rm-est-options{min-width:0}
-    body.screen-roadmap .rm-est-checkout{margin-top:auto}
+    body.screen-roadmap .rm-est-checkout{margin-top:0}
     body.screen-roadmap .rm-est>h4{font-size:14px}
+    body.screen-roadmap .rm-est-helper{font-size:11px}
     body.screen-roadmap .rm-est .rm-label{margin:6px 0 4px;font-size:9px}
     body.screen-roadmap .rm-est-options>.rm-label:first-child{margin-top:6px}
     body.screen-roadmap .rm-pills{gap:6px}
@@ -758,9 +784,12 @@ window.addEventListener("appinstalled",function(){
     body.screen-roadmap .rm-pill .tag{margin-top:1px;font-size:9px}
     body.screen-roadmap .rm-toggles{gap:5px}
     body.screen-roadmap .rm-toggle{padding:5px 8px;font-size:10px}
-    body.screen-roadmap .rm-price{margin-top:8px;padding-top:7px}
+    body.screen-roadmap .rm-price{margin-top:0;padding-top:7px}
     body.screen-roadmap .rm-price .row{font-size:11px}
     body.screen-roadmap .rm-price .total{margin-top:4px;font-size:26px}
+    body.screen-roadmap .rm-savings-pill{padding:5px 8px;font-size:10px}
+    body.screen-roadmap .rm-testdrive{padding:8px 10px}
+    body.screen-roadmap .rm-testdrive-description{font-size:10px}
     body.screen-roadmap .rm-price .td-note{margin-top:4px}
     body.screen-roadmap .rm-cta{margin-top:8px;padding:10px;font-size:12px}
     body.screen-roadmap .footer{position:static;left:auto;right:auto;bottom:auto;z-index:auto;flex:0 0 auto;padding:8px 12px;text-align:center;font-size:11px}
@@ -1614,13 +1643,13 @@ function renderHome(app){
 // The promo/bundle plans + Individual Modules the roadmap estimator offers,
 // mapped to app plan ids. (testDrive is a separate flow, excluded here.)
 const RM_PLANS=[
-  {id:"early_bird", app:"earlyBird",  label:"Early Bird Term 1",  discount:15,   terms:1, tag:"15% OFF · Live now"},
-  {id:"single",     app:"single",     label:"Single Term",        discount:0,    terms:1, tag:"Standard"},
-  {id:"barkada",    app:"barkada",    label:"Barkada / Sibling",  discount:10,   terms:1, tag:"10% OFF / head"},
-  {id:"two_term",   app:"combo",      label:"2-Term Combo",       discount:12.5, terms:2, tag:"12.5% OFF · 84 sessions"},
-  {id:"full_year",  app:"fullYear",   label:"Full-Year 3-Term",   discount:18,   terms:3, tag:"18% OFF · 126 sessions"},
-  {id:"legacy",     app:"legacy",     label:"CSDA Legacy",        discount:20,   terms:1, tag:"20% OFF · alumni"},
-  {id:"modules",    app:"modules",    label:"Individual Modules", discount:0,    terms:0, tag:"Pick your modules"}
+  {id:"early_bird", app:"earlyBird",  label:"Early Bird Term 1",  discount:15,   terms:1, tag:"15% OFF · Live now", detail:"Valid until Dec 15, 2026 • Save 15% on Term 1 tuition when reserving early."},
+  {id:"single",     app:"single",     label:"Single Term",        discount:0,    terms:1, tag:"Standard", detail:"Standard base rate for a single 14-week term (42 sessions)."},
+  {id:"barkada",    app:"barkada",    label:"Barkada / Sibling",  discount:10,   terms:1, tag:"10% OFF / head", detail:"10% OFF per student when enrolling with a friend or family member."},
+  {id:"two_term",   app:"combo",      label:"2-Term Combo",       discount:12.5, terms:2, tag:"12.5% OFF · 84 sessions", detail:"12.5% OFF when bundling two terms together (84 sessions)."},
+  {id:"full_year",  app:"fullYear",   label:"Full-Year 3-Term",   discount:18,   terms:3, tag:"18% OFF · 126 sessions", detail:"18% OFF when enrolling in the complete 3-term studio pipeline (126 sessions)."},
+  {id:"legacy",     app:"legacy",     label:"CSDA Legacy",        discount:20,   terms:1, tag:"20% OFF · alumni", detail:"20% OFF loyalty discount for returning CSDA students and alumni."},
+  {id:"modules",    app:"modules",    label:"Individual Modules", discount:0,    terms:0, tag:"Pick your modules", detail:"Customize your schedule by selecting individual modules only."}
 ];
 const RM_SPOTLIGHTS={
   "term-1":[
@@ -1821,9 +1850,14 @@ function renderRoadmap(app){
   const discTotal=quote?quote.total:(isModules?0:Math.round((rawTotal*(1-rmPlan.discount/100))/10)*10);
   const savings=rawTotal-discTotal;
   const dueAfter=rmState.testDrive?Math.max(0,discTotal-FEES.testDrive):discTotal;
-  const planLine=isModules
-    ? `Individual Modules · ${rmState.moduleIds.length} module${rmState.moduleIds.length===1?"":"s"}`
-    : `${rmPlan.label} · ${rmState.delivery==="f2f"?"Face-to-Face":"Online / After-Office"}`;
+  const testDriveCredit=rmState.testDrive?Math.min(discTotal,FEES.testDrive):0;
+  const displayedTotal=rmState.testDrive?dueAfter:discTotal;
+  const displayedTotalLabel=rmState.testDrive?"Remaining Balance":"Total Tuition";
+  const savingsLabel=rmPlan.id==="early_bird"
+    ? "Early Bird Discount (15% OFF)"
+    : rmPlan.id==="modules"
+      ? "Individual Modules Discount (10% OFF)"
+      : `${rmPlan.label} Discount (${rmPlan.discount}% OFF)`;
   // Inline module selection — same rule as the enroll flow: 2+ modules → 10% off.
   const modSel = isModules ? `<p class="rm-label">Select modules</p>
     <p class="xtiny muted" style="margin:-2px 0 10px">Pick 2 or more to trigger the 10% module promo.</p>
@@ -1836,17 +1870,23 @@ function renderRoadmap(app){
         <span class="ms-meta">${m.sessions} sessions · ${php(price)}${promo?" · 10% off":""}</span>
       </button>`;
     }).join("")}</div>` : "";
-  right.innerHTML=`<div class="rm-est-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-      <h4>Tuition Summary</h4>
+  right.innerHTML=`<div class="rm-est-head">
+      <div>
+        <h4>Tuition Summary</h4>
+        <p class="rm-est-helper">Select any promo, delivery track, or test drive option below to customize your tuition.</p>
+      </div>
       ${savings>0?`<span class="rm-save">Save ${php(savings)}</span>`:""}
     </div>
     <div class="rm-est-options">
       <p class="rm-label">Select Promo / Bundle</p>
       <div class="rm-pills">${RM_PLANS.map(p=>`
-        <button type="button" class="rm-pill ${p.id===rmState.planId?"active":""}" data-rmp="${p.id}">
-          <span class="lbl">${p.label}</span><span class="tag">${p.tag}</span>
+        <button type="button" class="rm-pill ${p.id===rmState.planId?"active":""}" data-rmp="${p.id}" aria-describedby="rm-promo-tip-${p.id}">
+          <span class="rm-pill-title"><span class="lbl">${p.label}</span><span class="rm-pill-info" aria-hidden="true">ⓘ</span></span>
+          <span class="tag">${p.tag}</span>
+          <span class="rm-pill-tooltip" role="tooltip" id="rm-promo-tip-${p.id}">${esc(p.detail)}</span>
         </button>`).join("")}
       </div>
+      <p class="rm-promo-detail" aria-live="polite">${esc(rmPlan.detail)}</p>
       ${modSel}
       <p class="rm-label">Delivery Track</p>
       <div class="rm-toggles">
@@ -1855,16 +1895,26 @@ function renderRoadmap(app){
       </div>
     </div>
     <div class="rm-est-checkout">
-      <p class="rm-label">Optional ₱1,500 Test Drive</p>
-      <div class="rm-toggles">
+      <div class="rm-testdrive">
+        <div class="rm-testdrive-copy">
+          <p class="rm-testdrive-title">Optional ₱1,500 Test Drive</p>
+          <p class="rm-testdrive-description">Try Week 1 before committing • Deducted from tuition</p>
+        </div>
         <button type="button" class="rm-toggle ${rmState.testDrive?"active":""}" data-rmt="1">Deduct ₱1,500 ${rmState.testDrive?"✓":""}</button>
       </div>
       <div class="rm-price">
-        <div class="row"><span>${planLine}</span></div>
-        ${savings>0?`<div class="row"><span>Regular</span><span>${php(rawTotal)}</span></div>`:""}
+        <div class="row base"><span>Base Tuition (${rmState.delivery==="f2f"?"Face-to-Face":"Online / After-Office"})</span><span class="base-amount${savings>0?" discounted":""}">${php(rawTotal)}</span></div>
+        ${savings>0?`<div class="row discount"><span>${savingsLabel}</span><span>− ${php(savings)}</span></div>`:""}
+        ${testDriveCredit>0?`<div class="row testdrive-credit"><span>Test Drive credit (applied to balance)</span><span>− ${php(testDriveCredit)}</span></div>`:""}
         ${isModules&&rmState.moduleIds.length===0?`<p class="td-note" style="color:var(--ink5);font-weight:600">Select at least one module to see pricing.</p>`:""}
-        <div class="total">${php(discTotal)}</div>
-        ${rmState.testDrive&&discTotal>0?`<p class="td-note">₱1,500 now · ${php(dueAfter)} remaining balance</p>`:""}
+        <div class="rm-price-total">
+          <div>
+            <p class="rm-price-total-label">${displayedTotalLabel}</p>
+            <div class="total">${php(displayedTotal)}</div>
+          </div>
+          ${savings>0?`<span class="rm-savings-pill">You save ${php(savings)}</span>`:""}
+        </div>
+        ${rmState.testDrive&&discTotal>0?`<p class="td-note">${php(testDriveCredit)} Test Drive paid now · ${php(dueAfter)} remaining balance</p>`:""}
       </div>
       <button type="button" class="rm-cta" id="rm-reserve">${isInactive?"Join the pool →":`Reserve Seat with ${rmPlan.label} →`}</button>
     </div>
