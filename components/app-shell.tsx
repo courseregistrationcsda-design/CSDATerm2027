@@ -82,23 +82,13 @@ export default function AppShell() {
         )}
         {screen === "questions" && <QuestionsScreen onNavigate={navigate} />}
       </main>
-      <AppFooter overlay={isHome} />
+      {!isHome && <AppFooter />}
       <PwaInstall />
     </div>
   );
 }
 
-function AppFooter({ overlay = false }: { overlay?: boolean }) {
-  if (overlay) {
-    return (
-      <footer className="pointer-events-none absolute inset-x-0 bottom-3 z-20 w-full px-5 text-center md:bottom-4 md:left-8 md:right-auto md:w-auto md:px-0 md:text-left lg:left-14">
-        <p className="text-[0.65rem] font-medium text-white/75">
-          Cordillera School of Digital Arts, Inc. 2027 All rights reserved.
-        </p>
-      </footer>
-    );
-  }
-
+function AppFooter() {
   return (
     <footer className="border-t border-zinc-200 bg-white/60">
       <div className="mx-auto flex max-w-3xl flex-col items-center gap-2 px-4 py-6 text-center text-xs text-zinc-500 lg:max-w-5xl lg:px-8">
