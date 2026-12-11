@@ -169,7 +169,7 @@ window.addEventListener("appinstalled",function(){
   body.screen-home #app{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;padding:0 20px 16px}
   body.screen-home .wrap{max-width:none;margin:0;padding:0}
   body.screen-home .hero-text{width:100%;max-width:460px;margin:0 auto}
-  @media(max-width:720px){
+  @media(max-width:767px){
     body.screen-home .hero-text{max-width:460px}
   }
   /* Very small phones (≤480px): center the logo, CTA, countdown column
@@ -219,6 +219,14 @@ window.addEventListener("appinstalled",function(){
     .cd-big .u b{font-size:clamp(20px,2.6vw,30px);min-width:clamp(36px,4vw,50px)}
     .rm-head h2{font-size:40px}
     .rm-price .total{font-size:38px}
+  }
+  /* Tablet & Desktop (768px+): left-aligned foreground over white gradient */
+  @media(min-width:768px){
+    .hero-img{background-position:72% top}
+    .hero-scrim{background:linear-gradient(90deg,rgba(255,255,255,.70) 0%,rgba(255,255,255,.70) 36%,rgba(255,255,255,.58) 50%,rgba(255,255,255,.18) 65%,rgba(255,255,255,0) 100%);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+    .hero-text{align-items:flex-start;text-align:left;margin:0}
+    .hero-text .hero-description,.hero-text .cd-label,.hero-text .cd-big,.hero-text .eb-text,.hero-text .hero-footer{text-align:left}
+    .hero-text .cta-box{justify-content:flex-start}
   }
   a{color:var(--link)}  a:hover{text-decoration:underline}
   :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
