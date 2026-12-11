@@ -61,7 +61,7 @@ export function HomeScreen({ onNavigate }: { onNavigate: (screen: Screen) => voi
       ];
 
   return (
-    <section className="relative flex h-[100dvh] w-full overflow-hidden bg-white text-[#1E1C1A]">
+    <section className="relative h-[100dvh] w-full overflow-hidden bg-white">
       <Image
         key={heroSlide.src.src}
         src={heroSlide.src}
@@ -70,18 +70,18 @@ export function HomeScreen({ onNavigate }: { onNavigate: (screen: Screen) => voi
         fill
         preload
         sizes="100vw"
-        className="z-0 animate-hero-fade object-cover object-[72%_center] md:object-[78%_center] lg:object-[72%_center]"
+        className="absolute inset-0 z-0 h-full w-full object-cover object-top"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1]"
+        className="pointer-events-none absolute inset-0 z-10"
         style={{
           background:
-            "linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.25) 18%, rgba(255,255,255,0.92) 35%, #FFFFFF 45%, #FFFFFF 100%)",
+            "linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 15%, rgba(255,255,255,0.92) 43%, #FFFFFF 45%, #FFFFFF 100%)",
         }}
       />
 
-      <div className="relative z-10 flex h-[100dvh] w-full flex-col items-center justify-end overflow-hidden px-5 pb-4 sm:pb-6">
+      <div className="relative z-20 flex h-full w-full flex-col items-center justify-end px-5 pb-4 sm:pb-6">
         <div className="mx-auto flex w-full max-w-[460px] flex-col items-center text-center">
           {logoLoadFailed ? (
             <div
@@ -106,14 +106,14 @@ export function HomeScreen({ onNavigate }: { onNavigate: (screen: Screen) => voi
             />
           )}
 
-          <p className="mb-4 w-full text-center text-xs font-medium text-[#2C2824] sm:text-sm">
+          <p className="text-center w-full text-xs sm:text-sm font-medium text-[#2C2824] mb-4">
             Three 14-week terms of creative digital arts. Classes run{" "}
             {schedule.days.join(", ")} at{" "}
             {schedule.timeSlots.map((slot) => slot.label).join(" / ")},{" "}
             {schedule.format.toLowerCase()} in Baguio.
           </p>
 
-          <div className="mb-4 grid w-full grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 w-full mb-4">
             <button
               type="button"
               onClick={() => onNavigate("enroll")}
@@ -141,12 +141,12 @@ export function HomeScreen({ onNavigate }: { onNavigate: (screen: Screen) => voi
             <div
               role="timer"
               aria-label={`Countdown to ${nextStart?.startDate ?? "the next term"}`}
-              className="mb-3 grid w-full grid-cols-4 gap-3"
+              className="grid grid-cols-4 gap-3 w-full mb-3"
             >
               {countdownUnits.map(({ label, value }) => (
                 <div
                   key={label}
-                  className="min-w-0 rounded-xl border border-[#E2DDD3] bg-white px-1.5 py-2.5 text-center text-[#1E1C1A] shadow-xs"
+                  className="min-w-0 bg-white border border-[#E2DDD3] rounded-xl px-1.5 py-2.5 shadow-xs text-center text-[#1E1C1A]"
                 >
                   <span className="block text-lg font-bold tabular-nums sm:text-xl">
                     {String(value).padStart(2, "0")}
