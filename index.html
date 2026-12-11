@@ -222,11 +222,11 @@ window.addEventListener("appinstalled",function(){
   }
   /* Tablet & Desktop (768px+): left-aligned foreground over white gradient */
   @media(min-width:768px){
-    .hero-img{background-position:72% top}
-    .hero-scrim{background:linear-gradient(90deg,rgba(255,255,255,.70) 0%,rgba(255,255,255,.70) 36%,rgba(255,255,255,.58) 50%,rgba(255,255,255,.18) 65%,rgba(255,255,255,0) 100%);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
-    .hero-text{align-items:flex-start;text-align:left;margin:0}
-    .hero-text .hero-description,.hero-text .cd-label,.hero-text .cd-big,.hero-text .eb-text,.hero-text .hero-footer{text-align:left}
-    .hero-text .cta-box{justify-content:flex-start}
+    body.screen-home .hero-img{background-position:72% top}
+    body.screen-home .hero-scrim{background:linear-gradient(90deg,rgba(255,255,255,.70) 0%,rgba(255,255,255,.70) 36%,rgba(255,255,255,.58) 50%,rgba(255,255,255,.18) 65%,rgba(255,255,255,0) 100%);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+    body.screen-home .hero-text{align-items:flex-start;text-align:left;margin:0}
+    body.screen-home .hero-text .hero-description,body.screen-home .hero-text .cd-label,body.screen-home .hero-text .cd-big,body.screen-home .hero-text .eb-text,body.screen-home .hero-text .hero-footer{text-align:left}
+    body.screen-home .hero-text .cta-box{justify-content:flex-start}
   }
   a{color:var(--link)}  a:hover{text-decoration:underline}
   :focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
@@ -2009,7 +2009,7 @@ function buildHero(){
   _HERO_ORDER.forEach((o,i)=>{ const src=HERO_IMAGES[o]; const im=el("div"); im.className="hero-img"+(i===0?" active":""); im.style.backgroundImage=`url("${src}")`; imgs.appendChild(im); });
   hero.appendChild(imgs);
   const scrim=el("div"); scrim.className="hero-scrim"; scrim.setAttribute("aria-hidden","true");
-  scrim.style.background="linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 26%, rgba(255,255,255,0.92) 43%, #FFFFFF 55%, #FFFFFF 100%)";
+  scrim.style.background="linear-gradient(90deg, rgba(255,255,255,0.70) 0%, rgba(255,255,255,0.70) 36%, rgba(255,255,255,0.58) 50%, rgba(255,255,255,0.18) 65%, rgba(255,255,255,0) 100%)";
   hero.appendChild(scrim);
   document.body.insertBefore(hero, document.body.firstChild);
 }
