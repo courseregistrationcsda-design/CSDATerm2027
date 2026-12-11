@@ -105,10 +105,10 @@ ok("hero has no duplicate school-name eyebrow", !doc.querySelector(".hero-text .
 ok("the duplicate hero title is removed", !doc.querySelector(".hero-text h1"));
 ok("hero stack is a centered lower-anchored 460px column", /body\.screen-home #app\{[^}]*justify-content:flex-end/.test(HTML) && /\.hero-text\{[^}]*display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:460px/.test(HTML));
 ok("term logo uses the static full-color asset above the description", doc.querySelector(".hero-text .hero-logo")?.getAttribute("src") === "/art/termlogo2027.png" && doc.querySelector(".hero-text .hero-logo")?.nextElementSibling?.tagName === "P");
-ok("term logo fills the shared 460px column without a separate cap", /\.hero-text \.hero-logo\{[^}]*width:100%;max-width:none;height:auto/.test(HTML) && /\.hero-text\{[^}]*max-width:460px/.test(HTML));
+ok("term logo fills the shared 460px column without a separate cap", /.hero-panel .hero-logo{[^}]*width:100%;max-width:none;height:auto/.test(HTML) && /\.hero-text\{[^}]*max-width:460px/.test(HTML));
 ok("switching preloads are removed", !doc.querySelector('link[rel="preload"][as="image"]'));
 ok("hero logo has async decoding, high fetch priority, and fixed dimensions", doc.querySelector(".hero-logo")?.getAttribute("decoding") === "async" && doc.querySelector(".hero-logo")?.getAttribute("fetchpriority") === "high" && doc.querySelector(".hero-logo")?.getAttribute("width") === "1471" && doc.querySelector(".hero-logo")?.getAttribute("height") === "459");
-ok("term logo remains transparent and has no added shadow", doc.querySelector(".hero-logo")?.classList.contains("bg-transparent") && doc.querySelector(".hero-logo")?.classList.contains("mx-auto") && /\.hero-text \.hero-logo\{[^}]*background:transparent;filter:none/.test(HTML));
+ok("term logo remains transparent and has no added shadow", doc.querySelector(".hero-logo")?.classList.contains("bg-transparent") && doc.querySelector(".hero-logo")?.classList.contains("mx-auto") && /.hero-panel .hero-logo{[^}]*background:transparent;filter:none/.test(HTML));
 const failedLogo = doc.querySelector(".hero-text .hero-logo");
 failedLogo?.dispatchEvent(new win.Event("error"));
 ok(
@@ -118,18 +118,18 @@ ok(
     /max-width:none/.test(HTML),
 );
 ok("logo switching scripts and canvas sampling are removed", !/updateLogoContrast|sampleHeroTone|createElement\("canvas"\)|getImageData/.test(HTML));
-ok("term logo has no opaque backing or padding", /\.hero-text \.hero-logo\{[^}]*padding:0[^}]*background:transparent/.test(HTML));
+ok("term logo has no opaque backing or padding", /.hero-panel .hero-logo{[^}]*padding:0[^}]*background:transparent/.test(HTML));
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
 ok("CTA is 'Enroll now'", doc.querySelector(".hero-text .cta-box")?.textContent === "Enroll now");
-ok("CTA pair uses equal-width columns and balanced padding", /\.hero-text \.cta-row\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(HTML) && /\.hero-text \.cta-row \.cta-box\{[^}]*padding:12px 16px/.test(HTML));
+ok("CTA pair uses equal-width columns and balanced padding", /.hero-panel .cta-row{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(HTML) && /.hero-panel .cta-row .cta-box{[^}]*padding:12px 16px/.test(HTML));
 
 // Ordered block under the CTA: label -> countdown -> early bird
 ok("countdown label text 'Term N starts in' under CTA (next upcoming term)", /Term \d+ starts in/.test(doc.querySelector(".hero-text .cd-label")?.textContent || ""));
 ok("countdown present (.cd-big)", !!doc.querySelector(".hero-text .cd-big"));
 ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero-text .cd-big .u").length === 4);
-ok("hero countdown fills the shared width with four equal columns", /\.hero-text \.cd-big\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-text \.cd-big \.cd-units\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:12px;width:100%\}/.test(HTML));
-ok("countdown uses bordered white cards with full-width digits", /\.hero-text \.cd-big \.u\{[^}]*background:#fff;border:1px solid #E2DDD3;border-radius:12px/.test(HTML) && /\.hero-text \.cd-big \.u b\{[^}]*width:100%;min-width:0;padding:0/.test(HTML));
-ok("promo footer line is centered across the shared width", /\.hero-text \.eb-text\{[^}]*width:100%[^}]*text-align:center/.test(HTML));
+ok("hero countdown fills the shared width with four equal columns", /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cd-big .cd-units{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:12px;width:100%\}/.test(HTML));
+ok("countdown uses bordered white cards with full-width digits", /.hero-panel .cd-big .u{[^}]*background:#fff;border:1px solid #E2DDD3;border-radius:12px/.test(HTML) && /.hero-panel .cd-big .u b{[^}]*width:100%;min-width:0;padding:0/.test(HTML));
+ok("promo footer line is centered across the shared width", /.hero-panel .eb-text{[^}]*width:100%[^}]*text-align:center/.test(HTML));
 ok("countdown locked to next upcoming term start (Term 1 = 2027-01-11 on pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11");
 ok("label sits directly below CTA", (() => {
   const cta = doc.querySelector(".hero-text .cta-box");
@@ -159,8 +159,8 @@ ok("landing: explore FAB icon removed (no .explore-fab)", !doc.querySelector(".e
 ok("landing: explore info popup removed (no .explore-pop)", !doc.querySelector(".explore-pop"));
 
 // The foreground stack, CTA row, and countdown share a centered axis.
-ok("landing: CTA and countdown are centered under the logo", /\.hero-text\{[^}]*align-items:center;text-align:center/.test(HTML) && /\.hero-text \.cd-label\{[^}]*text-align:center/.test(HTML));
-ok("landing: description, CTA row, countdown, promo, and footer fill the shared measure", /\.hero-text \.hero-description\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-text \.cta-row\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-text \.cd-big\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-text \.eb-text\{[^}]*width:100%/.test(HTML) && /\.hero-text \.hero-footer\{[^}]*width:100%/.test(HTML));
+ok("landing: CTA and countdown are centered under the logo", /\.hero-text\{[^}]*align-items:center;text-align:center/.test(HTML) && /.hero-panel .cd-label{[^}]*text-align:center/.test(HTML));
+ok("landing: description, CTA row, countdown, promo, and footer fill the shared measure", /.hero-panel .hero-description{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cta-row{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .eb-text{[^}]*width:100%/.test(HTML) && /.hero-panel .hero-footer{[^}]*width:100%/.test(HTML));
 // Very small phones (≤480px): logo + CTA + countdown column centered.
 ok("mobile-small: ≤480px centers the logo/CTA column", (() => {
   const i = HTML.indexOf("@media(max-width:480px){");
@@ -198,14 +198,14 @@ ok("r8: hero scrim flips to vertical 180deg on small/portrait screens", /@media\
 ok("hero scrim exists with no background overlay", /\.hero-scrim\{position:absolute;inset:0;z-index:10;pointer-events:none\}/.test(HTML) && /hero\.appendChild\(imgs\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
 ok("r8: hero text uses high-contrast dark ink over the scrim", /\.hero-text\{[^}]*color:#1E1C1A/.test(HTML));
 ok("hero-specific title styling is removed", !/\.hero-text h1\{/.test(HTML));
-ok("r8: hero description is centered, fluid, balanced, and fills the logo measure", /\.hero-text \.hero-description\{[^}]*font-size:clamp\(/.test(HTML) && /\.hero-text \.hero-description\{[^}]*max-width:100%/.test(HTML) && /\.hero-text \.hero-description\{[^}]*text-wrap:balance/.test(HTML));
-ok("r8: hero countdown label fluid clamp()", /\.hero-text \.cd-label\{[^}]*clamp\(/.test(HTML));
-ok("r8: hero early-bird text fluid clamp()", /\.hero-text \.eb-text\{[^}]*clamp\(/.test(HTML));
+ok("r8: hero description is centered, fluid, balanced, and fills the logo measure", /.hero-panel .hero-description{[^}]*font-size:clamp\(/.test(HTML) && /.hero-panel .hero-description{[^}]*max-width:100%/.test(HTML) && /.hero-panel .hero-description{[^}]*text-wrap:balance/.test(HTML));
+ok("r8: hero countdown label fluid clamp()", /.hero-panel .cd-label{[^}]*clamp\(/.test(HTML));
+ok("r8: hero early-bird text fluid clamp()", /.hero-panel .eb-text{[^}]*clamp\(/.test(HTML));
 ok("r8: hero CTA fluid clamp()", /\.hero-text \.cta-box\{[^}]*clamp\(/.test(HTML));
 ok("r8: hero countdown numbers fluid clamp()", /\.cd-big \.u b\{[^}]*clamp\(/.test(HTML) && /\.cd-big \.u\{[^}]*min-width:clamp\(/.test(HTML));
 ok("r8: hero text block uses the shared 460px measure", /body\.screen-home \.hero-text\{width:100%;max-width:460px;margin:0 auto/.test(HTML));
 ok("r8: hero landing container is bottom-aligned with compact padding", /body\.screen-home #app\{[^}]*justify-content:flex-end[^}]*gap:0[^}]*padding:0 20px 16px/.test(HTML));
-ok("hero logo is unrestricted within the 460px column", /\.hero-text \.hero-logo\{[^}]*max-width:none/.test(HTML) && /\.hero-text\{[^}]*max-width:460px/.test(HTML));
+ok("hero logo is unrestricted within the 460px column", /.hero-panel .hero-logo{[^}]*max-width:none/.test(HTML) && /\.hero-text\{[^}]*max-width:460px/.test(HTML));
 ok("r8: desktop hero retains the shared 460px cap", /body\.screen-home \.hero-text\{width:100%;max-width:460px;margin:0 auto/.test(HTML));
 // Landing "Enroll now" leads to the full syllabus page of the current active
 // term (early-bird term), not straight into enroll. The syllabus page carries
@@ -213,7 +213,7 @@ ok("r8: desktop hero retains the shared 460px cap", /body\.screen-home \.hero-te
 ok("landing: Enroll now opens the active term's full syllabus page", /cta\.onclick=\(\)=>\{[^}]*openTermId=ebTerm\.id;[^}]*screen="terms"/.test(HTML));
 
 // Footer always visible
-ok("landing copyright is inside the hero stack and the external footer is hidden", /body\.screen-home \.footer\{display:none\}/.test(HTML) && /heroFooter\.textContent="Cordillera School of Digital Arts, Inc\. 2027 All Rights Reserved"/.test(HTML) && /\.hero-text \.hero-footer\{[^}]*color:#6E665C/.test(HTML));
+ok("landing copyright is inside the hero stack and the external footer is hidden", /body\.screen-home \.footer\{display:none\}/.test(HTML) && /heroFooter\.textContent="Cordillera School of Digital Arts, Inc\. 2027 All Rights Reserved"/.test(HTML) && /.hero-panel .hero-footer{[^}]*color:#6E665C/.test(HTML));
 ok("roadmap footer returns to normal flex flow", /body\.screen-roadmap \.footer\{position:static[^}]*flex:0 0 auto[^}]*text-align:center[^}]*font-size:11px/.test(HTML));
 const footerText = doc.querySelector(".footer")?.textContent || "";
 ok("footer: 'Cordillera School of Digital Arts, Inc. 2027 All rights reserved.'", /Cordillera School of Digital Arts, Inc\. 2027 All rights reserved\./.test(footerText));
@@ -258,7 +258,7 @@ ok("r12: body is a 100dvh flex-column shell (viewport-locked)", /body\{[^}]*heig
 ok("r12: .wrap is the flex:1 scroll region (min-height:0, overflow-y:auto)", /\.wrap\{[^}]*flex:1 1 auto;min-height:0;overflow-y:auto/.test(HTML));
 ok("r12: home content uses compact bottom-centered padding", /body\.screen-home #app\{[^}]*padding:0 20px 16px/.test(HTML));
 // Rule 3: proportional logo scaling on tablet.
-ok("r12: tablet block keeps the hero logo proportional inside the 460px column", /@media\(min-width:768px\) and \(max-width:1024px\)/.test(HTML) && /\.hero-text \.hero-logo\{[^}]*width:100%;max-width:none/.test(HTML) && /\.hero-text\{[^}]*max-width:460px/.test(HTML));
+ok("r12: tablet block keeps the hero logo proportional inside the 460px column", /@media\(min-width:768px\) and \(max-width:1024px\)/.test(HTML) && /.hero-panel .hero-logo{[^}]*width:100%;max-width:none/.test(HTML) && /\.hero-text\{[^}]*max-width:460px/.test(HTML));
 // Rule 4: global box-sizing + contained scroll.
 ok("r12: box-sizing border-box applied globally", /\*\{box-sizing:border-box\}/.test(HTML));
 ok("r12: measureSafeZone publishes --footer-height from bottom chrome", /function measureSafeZone\(\)\{[^}]*setProperty\("--footer-height"/.test(HTML));
@@ -274,7 +274,7 @@ ok("r13: hero has a 'Navigate Masterclass Roadmap' button beside 'Enroll now'", 
 ok("r13: 'Navigate Masterclass Roadmap' button is styled identically to 'Enroll now' (both .cta-box)", /cta\.className="cta-box"/.test(HTML) && /navCta\.className="cta-box"/.test(HTML) && !/cta-nav/.test(HTML));
 ok("r13: 'Navigate Masterclass Roadmap' button routes to the roadmap", /navCta\.onclick=\(\)=>\{[^}]*screen="roadmap"/.test(HTML));
 ok("r13: duplicate school-name eyebrow is absent and copyright is in the hero", !doc.querySelector(".hero-text .kicker") && /Cordillera School of Digital Arts, Inc\. 2027 All Rights Reserved/.test(doc.querySelector(".hero-text .hero-footer")?.textContent || ""));
-ok("r13: early-bird announcement (.eb-text) wraps + no ellipsis cut-off + hyphens prevented", /\.hero-text \.eb-text\{[^}]*white-space:normal/.test(HTML) && !/\.hero-text \.eb-text\{[^}]*text-overflow:ellipsis/.test(HTML) && /\.hero-text \.eb-text\{[^}]*hyphens:none/.test(HTML));
+ok("r13: early-bird announcement (.eb-text) wraps + no ellipsis cut-off + hyphens prevented", /.hero-panel .eb-text{[^}]*white-space:normal/.test(HTML) && !/.hero-panel .eb-text{[^}]*text-overflow:ellipsis/.test(HTML) && /.hero-panel .eb-text{[^}]*hyphens:none/.test(HTML));
 ok("r13: tablet hero uses the centered 460px cap", /body\.screen-home \.hero-text\{width:100%;max-width:460px;margin:0 auto\}/.test(HTML));
 ok("r13: content-gap defined 16-24px (mobile/tablet clamp)", /--content-gap:clamp\(18px,1rem \+ 1vw,24px\)/.test(HTML));
 ok("r13: desktop content-gap 24-40px", /@media\(min-width:1024px\)\{[^}]*--content-gap:clamp\(28px,1\.4rem \+ 1\.4vw,40px\)/.test(HTML));
@@ -614,7 +614,7 @@ ok("hover: global subtle hover transition defined for interactive elements", /\.
 // ======================= LANDING — logo-width alignment =======================
 ok("landing: CTA row and countdown span the logo's shared width", (() => {
   const cta = [...doc.querySelectorAll("style")].map((s) => s.textContent).join("");
-  return /\.hero-text\{[^}]*max-width:460px/.test(cta) && /\.hero-text \.hero-logo\{[^}]*width:100%;max-width:none/.test(cta) && /\.hero-text \.cta-row\{[^}]*width:100%;max-width:100%/.test(cta) && /\.hero-text \.cd-big\{[^}]*width:100%;max-width:100%/.test(cta);
+  return /\.hero-text\{[^}]*max-width:460px/.test(cta) && /.hero-panel .hero-logo{[^}]*width:100%;max-width:none/.test(cta) && /.hero-panel .cta-row{[^}]*width:100%;max-width:100%/.test(cta) && /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(cta);
 })());
 
 // ======================= PAGE ENGINE vs SERVER ENGINE =======================
