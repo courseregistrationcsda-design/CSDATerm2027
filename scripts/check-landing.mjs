@@ -80,9 +80,9 @@ const UPLOADED_ART = [
   "martinez-characterkey.webp",
   "poster2.webp",
 ];
-ok("hero images include all 28 uploaded WebP artworks plus existing slides", doc.querySelectorAll(".hero .hero-img").length === 35);
-// The hero artwork loop includes the existing and newly uploaded art in
-// random order on every page load.
+ok("hero keeps only the active and next artwork in the DOM", doc.querySelectorAll(".hero .hero-img").length === 2);
+// The hero artwork loop keeps all artworks available while loading only two
+// at a time, instead of requesting the complete gallery on mobile startup.
 const EXISTING_HERO_ART = [
   "3d-showcase-csda-jpg.webp",
   "axetransparent-3d-asset-csda-png.webp",
@@ -91,15 +91,19 @@ const EXISTING_HERO_ART = [
   "pinnading-character-process-csda-png.webp",
   "sea-slugs-character-sheet-csda-png.webp",
 ];
-ok("hero loop retains all six existing WebP artworks", (() => {
+ok("hero rotation can select every uploaded and existing artwork", (() => {
   const layers = [...doc.querySelectorAll(".hero .hero-img")].map((i) => i.style.backgroundImage || "");
-  return EXISTING_HERO_ART.every((name) => layers.some((l) => l.includes(`/art/${name}`))) &&
-    UPLOADED_ART.every((name) => layers.some((l) => l.includes(`/art/optimized/${name}`)));
+  return EXISTING_HERO_ART.length === 6 && UPLOADED_ART.length === 28 &&
+    EXISTING_HERO_ART.every((name) => HTML.includes(name)) &&
+    UPLOADED_ART.every((name) => HTML.includes(name)) &&
+    HTML.includes("HERO_IMAGES[_HERO_ORDER[(heroIdx+1)%_HERO_ORDER.length]]") &&
+    layers.length === 2 && layers.every((layer) => /\/art\//.test(layer));
 })());
-ok("hero loop includes the December banner", [...doc.querySelectorAll(".hero .hero-img")].some((layer) => (layer.style.backgroundImage || "").includes("/art/december-banner.jpg")));
+ok("hero image rotation pauses when hidden or off the landing screen", /if\(document\.hidden\|\|!document\.body\.classList\.contains\("screen-home"\)\)return/.test(HTML));
+ok("hero loop still includes the December banner", HTML.includes('"/art/december-banner.jpg"'));
 ok("hero crossfade transition defined (opacity 1.4s)", /transition:opacity 1\.4s ease/.test(HTML));
 ok("hero rotation interval is 5000ms (5s)", HTML.includes("}, 5000)"));
-ok("hero rotation crossfades via active-class toggle", /classList\.toggle\("active"/.test(HTML));
+ok("hero rotation crossfades by swapping active and next layers", /next\.classList\.add\("active"\);[\s\S]*?current\.classList\.remove\("active"\)/.test(HTML));
 
 ok("hero has no duplicate school-name eyebrow", !doc.querySelector(".hero-text .kicker"));
 ok("the duplicate hero title is removed", !doc.querySelector(".hero-text h1"));
@@ -433,14 +437,48 @@ ok("legal: close button removes the modal", !doc.querySelector(".legal-pop"));
 ok("chrome: home icon shows on a non-landing screen", doc.querySelector("#home-btn")?.classList.contains("show"));
 ok("roadmap: heading present (no standalone 'The 2027 terms')", !/The 2027 terms/.test(doc.querySelector("#app").textContent));
 ok("roadmap: enrollment-opens nudge on upcoming terms (recommendation #3)", /Enrollment opens/.test(doc.querySelector("#app").textContent));
+ok("roadmap mini gallery offers an all-artworks browser", !!doc.querySelector(".rm-spotlight-browse"));
+doc.querySelector(".rm-spotlight-browse")?.click(); await sleep(80);
+ok("roadmap artwork browser opens on demand", !!doc.querySelector(".artwork-browser[role='dialog']"));
+ok("roadmap artwork browser includes all uploaded WebP artworks", (() => {
+  const sources = [...doc.querySelectorAll(".artwork-browser .home-gallery-item img")]
+    .map((image) => image.getAttribute("src"));
+  return UPLOADED_ART.every((name) => sources.includes(`/art/optimized/${name}`)) &&
+    sources.length >= UPLOADED_ART.length + 10;
+})());
+ok("roadmap artwork thumbnails load lazily and decode asynchronously", (() => {
+  const images = [...doc.querySelectorAll(".artwork-browser .home-gallery-item img")];
+  return images.length > 0 && images.every((image) =>
+    image.getAttribute("loading") === "lazy" &&
+    image.getAttribute("decoding") === "async" &&
+    !image.classList.contains("animate-drift")
+  );
+})());
+const artworkCount = doc.querySelectorAll(".artwork-browser .home-gallery-item").length;
+Array.from(doc.querySelectorAll(".artwork-browser .home-gallery-filter-btn"))
+  .find((button) => button.textContent === "Concept Art")?.click();
+await sleep(40);
+ok("roadmap artwork browser filters by category", (() => {
+  const items = [...doc.querySelectorAll(".artwork-browser .home-gallery-item")];
+  return items.length > 0 && items.length < artworkCount &&
+    items.every((item) => item.querySelector(".home-gallery-badge")?.textContent === "Concept Art");
+})());
+Array.from(doc.querySelectorAll(".artwork-browser .home-gallery-filter-btn"))
+  .find((button) => button.textContent === "All")?.click();
+await sleep(40);
+doc.querySelector(".artwork-browser .home-gallery-item")?.click();
+await sleep(40);
+ok("roadmap artwork browser opens individual artwork in a lightbox", !!doc.querySelector(".artwork-browser") && !!doc.querySelector(".gallery-lb"));
+doc.querySelector(".gallery-lb .pop-x")?.click();
+await sleep(40);
+ok("closing an artwork lightbox keeps the all-artworks browser open", !!doc.querySelector(".artwork-browser") && !doc.querySelector(".gallery-lb"));
+doc.querySelector(".artwork-browser-close")?.click(); await sleep(40);
+ok("roadmap artwork browser closes without leaving the roadmap", !doc.querySelector(".artwork-browser") && !!doc.querySelector(".rm-track"));
+ok("mobile milestone labels wrap into separate halves", /@media\(max-width:520px\)\{[\s\S]*?\.tl-lbl\{width:50%;white-space:normal;transform:none/.test(HTML));
 
 doc.querySelector("#rm-syllabus")?.click(); await sleep(120);            // → term detail
 ok("term detail: single-column syllabus layout (.term-layout, no .term-side)", !!doc.querySelector("#app .term-layout") && !!doc.querySelector("#app .term-main") && !doc.querySelector("#app .term-side"));
-ok("term detail gallery includes all 28 uploaded WebP artworks", (() => {
-  const sources = [...doc.querySelectorAll("#app .term-gallery .home-gallery-item img")]
-    .map((image) => image.getAttribute("src"));
-  return UPLOADED_ART.every((name) => sources.includes(`/art/optimized/${name}`));
-})());
+ok("term detail hides the artwork wall to keep syllabus pages light", !doc.querySelector("#app .term-gallery") && !doc.querySelector("#app .home-gallery-grid"));
 ok("term detail: NO Tuition Summary in this window (redundant)", !/Tuition Summary/.test(doc.querySelector("#app .term-layout")?.textContent || ""));
 ok("term detail: 'Build course workflow' button removed from syllabus", !doc.querySelector("#app .term-layout .btn-wf"));
 ok("term detail: perk pill badge in header (studio lab access)", /Free Off-Peak Studio Lab Access at Upper Bonifacio Studio/.test(doc.querySelector("#app").textContent));

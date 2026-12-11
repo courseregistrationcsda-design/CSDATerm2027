@@ -457,15 +457,6 @@ window.addEventListener("appinstalled",function(){
   .gallery-lb{position:fixed;inset:0;z-index:60;background:rgba(20,18,16,.86);display:flex;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(4px)}
   .gallery-lb-card{position:relative;max-width:min(720px,92vw);max-height:92vh;display:flex;flex-direction:column;align-items:center;gap:14px;overflow:hidden;background:#fff}
   .gallery-lb-card img{max-width:100%;max-height:74vh;object-fit:contain;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-  /* Landing page gallery — subtle drift animation */
-  @keyframes drift {
-    0% { transform: translate(0, 0) rotate(0deg); }
-    33% { transform: translate(4px, -2px) rotate(1deg); }
-    66% { transform: translate(-2px, 3px) rotate(-1deg); }
-    100% { transform: translate(0, 0) rotate(0deg); }
-  }
-  .animate-drift { animation: drift 7s ease-in-out infinite; }
-  
   .gallery-lb-cap{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:#fff}
   .gallery-lb-cap .tg-kind{color:var(--accent-on-dark)}
   /* Header */
@@ -499,6 +490,12 @@ window.addEventListener("appinstalled",function(){
   .tl-lbl-end{transform:translateX(-100%)}
   .tl-lbl span{font-size:10.5px;font-weight:700;color:var(--ink)}
   .tl-lbl b{font-size:10px;font-weight:600;color:var(--ink5);font-style:normal}
+  @media(max-width:520px){
+    .tl-track{height:88px}
+    .tl-lbl{width:50%;white-space:normal;transform:none;align-items:flex-start;text-align:left}
+    .tl-lbl:not(.tl-lbl-end){left:0!important}
+    .tl-lbl-end{left:100%!important;transform:translateX(-100%);align-items:flex-end;text-align:right}
+  }
   /* Tuition sidebar */
   .tuition-card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:var(--sp-4)}
   .tc-title{font-size:var(--fs-md);font-weight:800;color:#231F20;margin:0 0 16px}
@@ -634,6 +631,8 @@ window.addEventListener("appinstalled",function(){
   .rm-spotlight-dots{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:6px}
   .rm-spotlight-dot{width:8px;height:8px;padding:0;border:1px solid rgba(44,40,36,.6);border-radius:50%;background:rgba(250,247,242,.72);cursor:pointer;transition:transform .15s,background .15s}
   .rm-spotlight-dot.active{transform:scale(1.25);background:#2C2824}
+  .rm-spotlight-browse{position:absolute;top:10px;left:50%;transform:translateX(-50%);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:9px 13px;background:rgba(44,40,36,.82);color:#FAF7F2;font-size:11px;font-weight:800;white-space:nowrap;backdrop-filter:blur(4px);cursor:pointer}
+  .rm-spotlight-browse:hover{background:#2C2824}
   @media(prefers-reduced-motion:reduce){.rm-spotlight-image.is-entering{animation:none}}
   .rm-mod-foot{margin-top:14px;padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
   .rm-mod-foot .lbl{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ink5);margin:0}
@@ -984,7 +983,7 @@ window.addEventListener("appinstalled",function(){
   .home-gallery-grid { columns: 1; gap: 16px; }
   @media (min-width: 640px) { .home-gallery-grid { columns: 2; } }
   @media (min-width: 1024px) { .home-gallery-grid { columns: 3; } }
-  .home-gallery-item { break-inside: avoid; position: relative; overflow: hidden; border-radius: 24px; background: var(--paper); border: 1px solid var(--line); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; display: inline-block; width: 100%; margin-bottom: 16px; }
+  .home-gallery-item { break-inside: avoid; position: relative; overflow: hidden; border-radius: 24px; background: var(--paper); border: 1px solid var(--line); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; display: inline-block; width: 100%; margin-bottom: 16px; padding: 0; color: inherit; text-align: left; }
   .home-gallery-item:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(35,31,32,0.12); }
   .home-gallery-item img { width: 100%; height: auto; display: block; transition: transform 0.5s; }
   .home-gallery-item:hover img { transform: scale(1.03); }
@@ -992,6 +991,15 @@ window.addEventListener("appinstalled",function(){
   .home-gallery-item:hover .home-gallery-overlay { opacity: 0.95; }
   .home-gallery-badge { position: absolute; bottom: 14px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: center; }
   .home-gallery-badge span { font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: rgba(30,28,26,0.9); padding: 6px 12px; border-radius: 999px; backdrop-filter: blur(2px); border: 1px solid rgba(255,255,255,0.1); }
+
+  .artwork-browser{position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;padding:clamp(8px,2vw,24px);background:rgba(20,18,16,.82);backdrop-filter:blur(3px)}
+  .artwork-browser-card{width:min(1100px,100%);height:min(92dvh,900px);overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--surface);overscroll-behavior:contain}
+  .artwork-browser-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:var(--surface);border-bottom:1px solid var(--line)}
+  .artwork-browser-head h2{font-size:16px;font-weight:800;color:var(--ink-strong)}
+  .artwork-browser-head p{margin:2px 0 0;font-size:12px;color:var(--ink5)}
+  .artwork-browser-close{flex:0 0 auto;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-size:20px;cursor:pointer}
+  .artwork-browser-gallery{padding:18px}
+  .artwork-browser-gallery .home-gallery-header{margin-bottom:14px}
 
   /* Lightbox title */
   .gallery-lb-title{font-size:15px;font-weight:700;color:#231F20;margin:6px 0 0;line-height:1.3}
@@ -1799,6 +1807,7 @@ function renderRoadmap(app){
       <button type="button" class="rm-spotlight-nav rm-spotlight-prev" aria-label="Previous artwork">‹</button>
       <button type="button" class="rm-spotlight-nav rm-spotlight-next" aria-label="Next artwork">›</button>
       <span class="rm-spotlight-caption">STAGE 0${spotlightIndex+1} · ${esc(activeTerm.modules[spotlightIndex].name)}</span>
+      <button type="button" class="rm-spotlight-browse" aria-haspopup="dialog" aria-label="View all student artworks">View all artworks</button>
       <div class="rm-spotlight-dots" role="group" aria-label="Choose a stage artwork">
         ${activeTerm.modules.map((m,i)=>`<button type="button" class="rm-spotlight-dot${i===spotlightIndex?" active":""}" data-spotlight-stage="${i}" aria-label="Show Stage ${i+1} artwork" aria-pressed="${i===spotlightIndex}"></button>`).join("")}
       </div>
@@ -1835,6 +1844,7 @@ function renderRoadmap(app){
   });
   spotlight.querySelector(".rm-spotlight-prev").addEventListener("click",()=>updateSpotlight(rmState.spotlightStage-1));
   spotlight.querySelector(".rm-spotlight-next").addEventListener("click",()=>updateSpotlight(rmState.spotlightStage+1));
+  spotlight.querySelector(".rm-spotlight-browse").addEventListener("click",openArtworkBrowser);
   spotlight.addEventListener("keydown",(event)=>{
     if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
     event.preventDefault();
@@ -1985,12 +1995,19 @@ function renderRoadmap(app){
 let heroIdx=0;
 function startHeroRotation(){
   setInterval(()=>{
+    if(document.hidden||!document.body.classList.contains("screen-home"))return;
     const imgs=document.querySelector(".hero .hero-imgs");
     if(!imgs) return;
-    const layers=imgs.querySelectorAll(".hero-img");
-    if(layers.length<2) return;
-    heroIdx=(heroIdx+1)%layers.length;
-    layers.forEach((l,i)=>l.classList.toggle("active", i===heroIdx));
+    const current=imgs.querySelector(".hero-img.active");
+    const next=imgs.querySelector(".hero-img:not(.active)");
+    if(!current||!next)return;
+    heroIdx=(heroIdx+1)%_HERO_ORDER.length;
+    next.classList.add("active");
+    current.classList.remove("active");
+    const preload=el("div"); preload.className="hero-img";
+    preload.style.backgroundImage=`url("${HERO_IMAGES[_HERO_ORDER[(heroIdx+1)%_HERO_ORDER.length]]}")`;
+    imgs.appendChild(preload);
+    window.setTimeout(()=>current.remove(),1500);
   }, 5000);
 }
 // Build the full-bleed hero background once (fixed, behind all content).
@@ -1998,7 +2015,7 @@ function buildHero(){
   if(document.querySelector(".hero")) return;
   const hero=el("section"); hero.className="hero";
   const imgs=el("div"); imgs.className="hero-imgs";
-  _HERO_ORDER.forEach((o,i)=>{ const src=HERO_IMAGES[o]; const im=el("div"); im.className="hero-img"+(i===0?" active":""); im.style.backgroundImage=`url("${src}")`; imgs.appendChild(im); });
+  _HERO_ORDER.slice(0,2).forEach((o,i)=>{ const src=HERO_IMAGES[o]; const im=el("div"); im.className="hero-img"+(i===0?" active":""); im.style.backgroundImage=`url("${src}")`; imgs.appendChild(im); });
   hero.appendChild(imgs);
   const scrim=el("div"); scrim.className="hero-scrim"; scrim.setAttribute("aria-hidden","true");
   scrim.style.background="linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 26%, rgba(255,255,255,0.92) 43%, #FFFFFF 55%, #FFFFFF 100%)";
@@ -2185,23 +2202,15 @@ function renderTermDetail(app,t){
   back.onclick=()=>{ screen="roadmap"; render(); scrollTop(); };
   app.appendChild(back);
 
-  // Syllabus window — single column. Curriculum + timeline on top, the
-  // "Enroll now" / "Join the pool" CTA below it, then the artwork gallery
-  // underneath. Uploaded artworks (WebP) only appear in Term 1's gallery.
+  // Syllabus window — keep curriculum, milestones, and enrollment focused.
   const layout=el("div"); layout.className="term-layout";
   const main=el("div"); main.className="term-main";
   renderTermLeft(main, t);
   layout.appendChild(main);
   app.appendChild(layout);
-  const gallery=el("aside"); gallery.className="term-gallery";
-  renderTermGallery(gallery, t);
-  app.appendChild(gallery);
 }
 
-/* Keep the gallery column exactly as tall as the content column (whose CTA
-/* Gallery — a clickable + draggable gallery of artworks and student
-   works. Click a piece to open it full-size in a lightbox; drag a piece onto
-   another to reorder the wall. */
+/* Filterable artwork grid used by the on-demand roadmap gallery. */
 const GALLERY_FILTERS=["All","Concept Art","2D Animation","3D Builds"];
 
 const TERM_GALLERY=[
@@ -2248,15 +2257,16 @@ const TERM_GALLERY=[
   { src:"/art/inv-1-lou06-csda-png.webp", cap:"Inv Lou06 — 3D archway study", kind:"Artwork", term:"term-1", stage:"3D Builds", badge:"3D Build", student:"Module 4 Showcase", featured:false },
   { src:"/art/pose3-csda-png.webp", cap:"Pose3 — 3D character pose study", kind:"Artwork", term:"term-1", stage:"3D Builds", badge:"3D Build", student:"Module 4 Showcase", featured:false },
 ];
-let galleryOrder=[0,1,2,3,4,5,6,7,8,9,10,11,12,13];  // current display order (drag-to-reorder)
-
 let activeGalleryFilter="All";
 let selectedGalleryItem=null;
 let galleryLB=null;
+let artworkBrowser=null;
 
-function renderTermGallery(gallery,t){
+function renderTermGallery(gallery,t,allTerms=false){
   gallery.innerHTML="";
-  const baseItems=TERM_GALLERY.filter((item)=>item.term==="all"||item.term===t.id);
+  const baseItems=allTerms
+    ?TERM_GALLERY
+    :TERM_GALLERY.filter((item)=>item.term==="all"||item.term===t.id);
   const filteredItems=activeGalleryFilter==="All"
     ?baseItems
     :baseItems.filter((item)=>item.stage===activeGalleryFilter);
@@ -2264,7 +2274,7 @@ function renderTermGallery(gallery,t){
   const head=el("div"); head.className="gallery-header";
   head.innerHTML=`
     <p class="home-gallery-kicker">Gallery</p>
-    <h3 class="tld-h2" style="margin:4px 0 8px 0">Student Works & Term Progression</h3>
+    <h3 class="tld-h2" style="margin:4px 0 8px 0">${allTerms?"All Student Artworks":"Student Works & Term Progression"}</h3>
     <div class="home-gallery-filters"></div>
   `;
   gallery.appendChild(head);
@@ -2273,7 +2283,7 @@ function renderTermGallery(gallery,t){
     const isActive=activeGalleryFilter===filter;
     const btn=el("button"); btn.textContent=filter;
     btn.className="home-gallery-filter-btn"+(isActive?" home-gallery-filter-btn-active":"");
-    btn.onclick=()=>{ activeGalleryFilter=filter; renderTermGallery(gallery,t); };
+    btn.onclick=()=>{ activeGalleryFilter=filter; renderTermGallery(gallery,t,allTerms); };
     filtBox.appendChild(btn);
   });
 
@@ -2281,9 +2291,9 @@ function renderTermGallery(gallery,t){
   const grid=el("div");
   grid.className="home-gallery-grid";
   filteredItems.forEach((item)=>{
-    const it=el("div"); it.className="home-gallery-item";
+    const it=el("button"); it.type="button"; it.className="home-gallery-item";
     it.innerHTML=`
-      <img src="${item.src}" alt="${item.cap}" loading="lazy" class="animate-drift">
+      <img src="${item.src}" alt="${item.cap}" loading="lazy" decoding="async">
       <div class="home-gallery-overlay"></div>
       <div class="home-gallery-badge"><span>${item.badge}</span></div>
     `;
@@ -2295,6 +2305,43 @@ function renderTermGallery(gallery,t){
   if(selectedGalleryItem){
     openGalleryLightbox();
   }
+}
+
+function openArtworkBrowser(){
+  closeArtworkBrowser();
+  activeGalleryFilter="All";
+  const overlay=el("div"); overlay.className="artwork-browser";
+  overlay.setAttribute("role","dialog");
+  overlay.setAttribute("aria-modal","true");
+  overlay.setAttribute("aria-labelledby","artwork-browser-title");
+  const card=el("section"); card.className="artwork-browser-card";
+  card.innerHTML=`<header class="artwork-browser-head">
+      <div><h2 id="artwork-browser-title">Student artworks</h2><p>Browse every available artwork by category.</p></div>
+      <button type="button" class="artwork-browser-close" aria-label="Close artwork gallery">×</button>
+    </header>`;
+  const gallery=el("aside"); gallery.className="artwork-browser-gallery";
+  renderTermGallery(gallery,null,true);
+  card.appendChild(gallery);
+  overlay.appendChild(card);
+  overlay.addEventListener("click",(event)=>{if(event.target===overlay)closeArtworkBrowser();});
+  card.querySelector(".artwork-browser-close").addEventListener("click",closeArtworkBrowser);
+  document.body.appendChild(overlay);
+  artworkBrowser=overlay;
+  document.addEventListener("keydown",artworkBrowserKey);
+  card.querySelector(".artwork-browser-close").focus();
+}
+
+function artworkBrowserKey(event){
+  if(event.key==="Escape"&&!galleryLB)closeArtworkBrowser();
+}
+
+function closeArtworkBrowser(){
+  if(!artworkBrowser)return;
+  closeGalleryLightbox();
+  artworkBrowser.remove();
+  artworkBrowser=null;
+  document.removeEventListener("keydown",artworkBrowserKey);
+  document.querySelector(".rm-spotlight-browse")?.focus();
 }
 
 function openGalleryLightbox(){
