@@ -102,11 +102,14 @@ ok("hero rotation can select every uploaded and existing artwork", (() => {
 ok("hero image rotation pauses when hidden or off the landing screen", /if\(document\.hidden\|\|!document\.body\.classList\.contains\("screen-home"\)\)return/.test(HTML));
 ok("hero loop still includes the December banner", HTML.includes('"/art/december-banner.jpg"'));
 ok("hero crossfade transition defined (opacity 1.4s)", /transition:opacity 1\.4s ease/.test(HTML));
-ok("hero rotation interval is 5000ms (5s)", HTML.includes("}, 5000)"));
+ok("hero rotation interval is 7000ms (7s exposure)", /HERO_EXPOSURE_MS\s*=\s*7000/.test(HTML) && HTML.includes("}, HERO_EXPOSURE_MS)"));
 ok("hero rotation crossfades by swapping active and next layers", /next\.classList\.add\("active"\);[\s\S]*?current\.classList\.remove\("active"\)/.test(HTML));
-ok("hero artwork zooms in 30% over the cycle", /HERO_ZOOM_MAX\s*=\s*0\.30/.test(HTML) && /scale\(" \+ \(1\+HERO_ZOOM_MAX\)/.test(HTML));
-ok("hero zoom direction is randomised per artwork (any direction)", /heading = Math\.random\(\)\*Math\.PI\*2/.test(HTML) && /heroRandomZoom/.test(HTML));
-ok("hero zoom uses a slow transform transition and a random transform-origin", /transition:opacity 1\.4s ease,transform 5s/.test(HTML) && /style\.transformOrigin = im\.dataset\.heroOriginX/.test(HTML));
+ok("hero artwork zooms in just 15% over the cycle", /HERO_ZOOM_MAX\s*=\s*0\.15/.test(HTML) && /\(1\+HERO_ZOOM_MAX\)/.test(HTML));
+ok("hero assigns every artwork its own randomised drift", /function heroRandomZoom/.test(HTML) && /heroPickPattern\(\)/.test(HTML) && /dataset\.heroZoomTo/.test(HTML));
+ok("hero drift runs on a 7s transform transition", /transition:opacity 1\.4s ease,transform 7s/.test(HTML));
+ok("hero drift directions cover left-right, right-left and both diagonals", /HERO_PATTERNS/.test(HTML) && /name:"left-to-right"/.test(HTML) && /name:"right-to-left"/.test(HTML) && /name:"diagonal-down-right"/.test(HTML) && /name:"diagonal-up-left"/.test(HTML));
+ok("hero drift direction is chosen at random per artwork", /function heroPickPattern\(\)/.test(HTML) && /Math\.random\(\)\*HERO_PATTERNS\.length/.test(HTML));
+ok("hero multiply-blend tint overlay makes colours pop", /\.hero-tint\{[^}]*mix-blend-mode:multiply/.test(HTML) && /tint\.className="hero-tint"/.test(HTML));
 
 ok("hero has no duplicate school-name eyebrow", !doc.querySelector(".hero-text .kicker"));
 ok("the duplicate hero title is removed", !doc.querySelector(".hero-text h1"));

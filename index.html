@@ -286,17 +286,30 @@ window.addEventListener("appinstalled",function(){
   }
   .hero-imgs{position:absolute;inset:0;z-index:0}
   /* Each layer shows the COMPLETE artwork (contain — never cropped), then
-     slowly breathes in: a 30% zoom drifting toward a random direction.
-     The drift start point (transform-origin) and heading are randomised per
-     layer in JS so no two artworks move the same way. */
+     drifts smoothly across the frame for 7s: a gentle 15% zoom paired with a
+     pan that runs left→right, right→left, or diagonally. The travel direction
+     is picked at random per artwork in JS (heroPickPattern). */
   .hero-img{
     position:absolute;inset:0;z-index:0;
     background-size:contain;background-position:center;background-repeat:no-repeat;
     background-color:#FFFFFF;
     opacity:0;
-    transform:scale(1);transform-origin:50% 50%;
-    transition:opacity 1.4s ease,transform 5s cubic-bezier(.22,.61,.36,1);
+    transform:translate3d(0,0,0) scale(1);transform-origin:50% 50%;
+    transition:opacity 1.4s ease,transform 7s cubic-bezier(.25,.46,.45,.94);
+    filter:saturate(1.08);
     will-change:opacity,transform;
+  }
+  /* Multiply-blend shape overlay — warms and deepens the artwork palette so
+     the colours read richer. Soft radial "blobs" (no hard edges) so it never
+     looks like a flat wash; sits above artwork, below the content/scrim. */
+  .hero-tint{
+    position:absolute;inset:0;z-index:5;pointer-events:none;
+    mix-blend-mode:multiply;opacity:.9;
+    background-image:
+      radial-gradient(58% 52% at 16% 20%, rgba(222,115,24,.26), rgba(222,115,24,0) 70%),
+      radial-gradient(52% 48% at 84% 26%, rgba(178,64,140,.20), rgba(178,64,140,0) 72%),
+      radial-gradient(74% 62% at 52% 92%, rgba(32,84,178,.18), rgba(32,84,178,0) 76%),
+      radial-gradient(46% 44% at 50% 46%, rgba(250,208,120,.16), rgba(250,208,120,0) 70%);
   }
   .hero-img.active{opacity:1}
   .hero-scrim{position:absolute;inset:0;z-index:10;pointer-events:none}
@@ -2024,27 +2037,49 @@ function renderRoadmap(app){
   // is a link in the window header (topbar).
 }
 
-// Crossfade/blend the hero images every 5 seconds (subtle fade, full-detail)
-// plus a slow 30% "breathe" zoom that drifts toward a random direction per artwork.
-const HERO_ZOOM_MAX = 0.30;          // +30% zoom at the end of the cycle
-const HERO_ZOOM_DRIFT = 0.12;        // extra lateral drift while zooming
+// Hero loop: hold each artwork for 7s while it drifts in a random direction,
+// then blend to the next. Zoom is kept subtle (15%) so the drift reads as a
+// slow camera pan rather than a punch-in.
+const HERO_ZOOM_MAX = 0.15;          // +15% zoom at the end of the cycle
+const HERO_EXPOSURE_MS = 7000;       // each artwork is held 7s, then blends on
+const HERO_PAN_PCT = 3.2;            // travel distance of the pan, in % of frame
+/* Travel patterns — alternated at random so the loop never repeats a move
+   twice in a row. A pan is expressed as the vector the artwork moves TOWARD,
+   so [1,0] slides the art right (left→right reveal) and [0,-1] slides it up. */
+const HERO_PATTERNS = [
+  { name:"left-to-right", x: 1, y: 0 },
+  { name:"right-to-left", x:-1, y: 0 },
+  { name:"diagonal-down-right", x: 1, y: 1 },
+  { name:"diagonal-up-left", x:-1, y:-1 }
+];
+let heroPatternIdx = -1;             // last pattern used, to avoid immediate repeats
 let heroIdx=0;
-/** Pick a random heading + a random anchor inside the frame for one layer. */
-function heroRandomZoom(im){
-  const heading = Math.random()*Math.PI*2;                 // any direction
-  const mx = Math.cos(heading)*HERO_ZOOM_DRIFT*100;
-  const my = Math.sin(heading)*HERO_ZOOM_DRIFT*100;
-  im.style.transform = "scale(1) translate(0,0)";
-  im.dataset.heroZoomTo = "scale(" + (1+HERO_ZOOM_MAX) + ") translate(" + mx.toFixed(2) + "%," + my.toFixed(2) + "%)";
-  im.dataset.heroOriginX = (50 + Math.cos(heading)*18).toFixed(1);
-  im.dataset.heroOriginY = (50 + Math.sin(heading)*18).toFixed(1);
+/** Pick a random travel pattern, never the same one twice in a row. */
+function heroPickPattern(){
+  let i;
+  do { i = Math.floor(Math.random()*HERO_PATTERNS.length); } while (i === heroPatternIdx && HERO_PATTERNS.length > 1);
+  heroPatternIdx = i;
+  return HERO_PATTERNS[i];
 }
-/** Kick off the slow zoom on a freshly activated layer. */
+/** Assign one artwork its 15% zoom + random travel direction. */
+function heroRandomZoom(im){
+  const p = heroPickPattern();
+  // Pan from the opposite side toward the pattern's heading.
+  const fx = (-p.x * HERO_PAN_PCT).toFixed(2);
+  const fy = (-p.y * HERO_PAN_PCT).toFixed(2);
+  im.dataset.heroPattern = p.name;
+  im.style.transform = "translate3d(" + fx + "%," + fy + "%,0) scale(1)";
+  im.dataset.heroZoomTo = "translate3d(" + p.x*HERO_PAN_PCT + "%," + p.y*HERO_PAN_PCT + "%,0) scale(" + (1+HERO_ZOOM_MAX) + ")";
+  // Anchor the zoom on the side the art is travelling toward.
+  im.dataset.heroOriginX = (50 - p.x*14).toFixed(1);
+  im.dataset.heroOriginY = (50 - p.y*14).toFixed(1);
+}
+/** Kick off the 7s drift on a freshly activated layer. */
 function heroStartZoom(im){
   im.style.transformOrigin = im.dataset.heroOriginX + "% " + im.dataset.heroOriginY + "%";
-  // Force a reflow so the transition runs from scale(1) every cycle.
+  // Force a reflow so the transition runs from the start pose every cycle.
   void im.offsetWidth;
-  im.style.transform = im.dataset.heroZoomTo || ("scale(" + (1+HERO_ZOOM_MAX) + ")");
+  im.style.transform = im.dataset.heroZoomTo || ("translate3d(0,0,0) scale(" + (1+HERO_ZOOM_MAX) + ")");
 }
 function startHeroRotation(){
   setInterval(()=>{
@@ -2063,7 +2098,7 @@ function startHeroRotation(){
     imgs.appendChild(preload);
     heroStartZoom(next);
     window.setTimeout(()=>current.remove(),1500);
-  }, 5000);
+  }, HERO_EXPOSURE_MS);
 }
 // Build the full-bleed hero background once (fixed, behind all content).
 function buildHero(){
@@ -2072,6 +2107,8 @@ function buildHero(){
   const imgs=el("div"); imgs.className="hero-imgs";
   _HERO_ORDER.slice(0,2).forEach((o,i)=>{ const src=HERO_IMAGES[o]; const im=el("div"); im.className="hero-img"+(i===0?" active":""); im.style.backgroundImage=`url("${src}")`; heroRandomZoom(im); imgs.appendChild(im); });
   hero.appendChild(imgs);
+  const tint=el("div"); tint.className="hero-tint"; tint.setAttribute("aria-hidden","true");
+  hero.appendChild(tint);
   const scrim=el("div"); scrim.className="hero-scrim"; scrim.setAttribute("aria-hidden","true");
   hero.appendChild(scrim);
   document.body.insertBefore(hero, document.body.firstChild);
