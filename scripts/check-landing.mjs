@@ -200,6 +200,11 @@ ok("hero scrim combines subtle linear and center radial gradients", /\.hero::bef
 ok("r8: hero scrim flips to vertical 180deg on small/portrait screens", /@media\(max-width:720px\){[\s\S]*?\.hero::before\{[^}]*linear-gradient\(180deg/.test(HTML));
 */
 ok("hero scrim exists with no background overlay", /\.hero-scrim\{position:absolute;inset:0;z-index:10;pointer-events:none\}/.test(HTML) && /hero\.appendChild\(imgs\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
+const portraitMediaStart = HTML.indexOf("@media(max-width:1024px) and (orientation:portrait){");
+const portraitMediaEnd = HTML.indexOf("/* Course-workflow + module-selection modals */", portraitMediaStart);
+const portraitHeroCSS = HTML.slice(portraitMediaStart, portraitMediaEnd);
+ok("portrait phones and tablets restore the vertical hero scrim and centered content", portraitMediaStart >= 0 && portraitMediaEnd > portraitMediaStart && /hero-text\{flex-direction:column/.test(portraitHeroCSS) && /hero-panel\{background:transparent/.test(portraitHeroCSS) && /hero-scrim\{display:block\}/.test(portraitHeroCSS));
+ok("landscape tablet and desktop retain the split hero and hide the vertical scrim", /@media\(min-width:768px\)\{[\s\S]*?body\.screen-home \.hero-scrim\{display:none\}/.test(HTML));
 ok("r8: hero text uses high-contrast dark ink over the scrim", /\.hero-text\{[^}]*color:#1E1C1A/.test(HTML));
 ok("hero-specific title styling is removed", !/\.hero-text h1\{/.test(HTML));
 ok("r8: hero description is centered, fluid, balanced, and fills the logo measure", /.hero-panel .hero-description{[^}]*font-size:clamp\(/.test(HTML) && /.hero-panel .hero-description{[^}]*max-width:100%/.test(HTML) && /.hero-panel .hero-description{[^}]*text-wrap:balance/.test(HTML));

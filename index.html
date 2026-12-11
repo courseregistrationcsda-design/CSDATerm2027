@@ -331,6 +331,22 @@ window.addEventListener("appinstalled",function(){
     body.screen-home .hero-panel .hero-footer{text-align:left;margin-top:auto}
     body.screen-home .hero-scrim{display:none}
   }
+  /* Portrait phones and tablets use the vertical white scrim instead of the
+     landscape split panel, keeping the artwork visible above the content. */
+  @media(max-width:1024px) and (orientation:portrait){
+    body.screen-home .hero-text{flex-direction:column;align-items:center;justify-content:flex-end;width:100%;max-width:460px;height:auto;margin:0 auto;padding:0}
+    body.screen-home .hero-panel{background:transparent;width:100%;max-width:460px;height:auto;margin:0 auto;padding:0;justify-content:flex-end}
+    body.screen-home .hero-panel .hero-logo{margin:0 0 12px}
+    body.screen-home .hero-panel .hero-description{margin:0 0 16px;text-align:center}
+    body.screen-home .hero-panel .cta-box{justify-content:center}
+    body.screen-home .hero-panel .cd-label,
+    body.screen-home .hero-panel .cd-big,
+    body.screen-home .hero-panel .cd-big .u,
+    body.screen-home .hero-panel .eb-text,
+    body.screen-home .hero-panel .hero-footer{text-align:center}
+    body.screen-home .hero-panel .hero-footer{margin-top:0}
+    body.screen-home .hero-scrim{display:block}
+  }
   /* Course-workflow + module-selection modals */
   .wf-pop,.mod-pop{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:56px 16px 40px;background:rgba(15,12,30,.55);backdrop-filter:blur(2px);overflow-y:auto;animation:popin .16s ease}
   .wf-pop{z-index:90}
