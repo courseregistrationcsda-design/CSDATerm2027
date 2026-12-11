@@ -61,7 +61,7 @@ export function HomeScreen({ onNavigate }: { onNavigate: (screen: Screen) => voi
       ];
 
   return (
-    <section className="relative h-[100dvh] w-full overflow-hidden bg-white">
+    <section className="home-screen relative h-[100dvh] w-full overflow-hidden bg-white">
       <Image
         key={heroSlide.src.src}
         src={heroSlide.src}
@@ -70,19 +70,15 @@ export function HomeScreen({ onNavigate }: { onNavigate: (screen: Screen) => voi
         fill
         preload
         sizes="100vw"
-        className="absolute inset-0 z-0 h-full w-full object-cover object-top"
+        className="home-artwork absolute inset-0 z-0 h-full w-full object-cover object-top"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 15%, rgba(255,255,255,0.92) 43%, #FFFFFF 45%, #FFFFFF 100%)",
-        }}
+        className="home-overlay pointer-events-none absolute inset-0 z-10"
       />
 
-      <div className="relative z-20 flex h-full w-full flex-col items-center justify-end px-5 pb-4 sm:pb-6">
-        <div className="mx-auto flex w-full max-w-[460px] flex-col items-center text-center">
+      <div className="home-layout relative z-20 flex h-full w-full flex-col items-center justify-end px-5 pb-4 sm:pb-6">
+        <div className="home-copy mx-auto flex w-full max-w-[460px] flex-col items-center text-center">
           {logoLoadFailed ? (
             <div
               role="img"
@@ -165,7 +161,7 @@ export function HomeScreen({ onNavigate }: { onNavigate: (screen: Screen) => voi
             </p>
           ) : null}
 
-          <footer className="w-full text-[0.65rem] font-medium text-[#6E665C]">
+          <footer className="home-footer w-full text-[0.65rem] font-medium text-[#6E665C]">
             Cordillera School of Digital Arts, Inc. 2027 All Rights Reserved
           </footer>
         </div>
