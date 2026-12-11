@@ -166,17 +166,17 @@ window.addEventListener("appinstalled",function(){
      (safe center) when it fits the header→footer safe zone, and top-aligned
      + scrollable when it doesn't. The bottom padding keeps every element
      above the footer + safe-buffer boundary in fullscreen OR regular modes. */
-  body.screen-home #app{display:flex;flex-direction:column;justify-content:safe center;align-items:center;gap:var(--content-gap);padding:clamp(20px,4vh,40px) clamp(16px,4vw,48px) calc(var(--footer-height,72px) + var(--safe-buffer) + env(safe-area-inset-bottom))}
+  body.screen-home #app{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:0;padding:0 20px 16px}
   body.screen-home .wrap{max-width:none;margin:0;padding:0}
-  body.screen-home .hero-text{width:fit-content;max-width:92vw;margin:0 auto}
+  body.screen-home .hero-text{width:100%;max-width:460px;margin:0 auto}
   @media(max-width:720px){
-    body.screen-home .hero-text{max-width:92vw}
+    body.screen-home .hero-text{max-width:460px}
   }
   /* Very small phones (≤480px): center the logo, CTA, countdown column
      so it reads cleanly on a narrow screen instead of hugging the left. */
   @media(max-width:480px){
     body.screen-home #app{align-items:center}
-    body.screen-home .hero-text{max-width:92vw;text-align:center}
+    body.screen-home .hero-text{max-width:460px;text-align:center}
     .hero-text .hero-logo,.hero-text .cta-box,.hero-text .cd-label,.hero-text .cd-big,.hero-text .eb-text{margin-left:auto;margin-right:auto}
   }
   /* Hero images stick on the landing page only — hidden on terms/enroll/FAQ */
@@ -213,7 +213,7 @@ window.addEventListener("appinstalled",function(){
   }
   /* Very large desktop screens — scale up further. */
   @media(min-width:1600px){
-    body.screen-home .hero-text{max-width:min(72ch,92vw)}
+    body.screen-home .hero-text{max-width:460px}
     .hero-text p{font-size:clamp(17px,1.2vw,22px)}
     .hero-text .cta-box{font-size:clamp(17px,1vw,22px);padding:clamp(16px,1.2vw,24px) clamp(40px,3vw,64px);max-width:460px}
     .cd-big .u b{font-size:clamp(20px,2.6vw,30px);min-width:clamp(36px,4vw,50px)}
@@ -279,44 +279,42 @@ window.addEventListener("appinstalled",function(){
   .tiny{font-size:var(--fs-sm)}
   .xtiny{font-size:var(--fs-xs)}
 
-  /* Hero — full-bleed app background. Images cover the whole viewport and
-     crossfade every 5s. No clipping box; content sits above (z-index). */
+  /* Hero — full-bleed artwork, white scrim, and centered foreground stack. */
   .hero{
-    position:fixed;inset:0;z-index:0;overflow:hidden;color:var(--on-dark);
-    background-color:var(--charcoal-2);
+    position:fixed;inset:0;z-index:0;overflow:hidden;color:#1E1C1A;
+    background-color:#FFFFFF;
   }
   .hero-imgs{position:absolute;inset:0;z-index:0}
   .hero-img{
-    position:absolute;inset:0;
-    background-size:cover;background-position:center;background-repeat:no-repeat;
-    background-color:var(--charcoal-2);
+    position:absolute;inset:0;z-index:0;
+    background-size:cover;background-position:top;background-repeat:no-repeat;
+    background-color:#FFFFFF;
     opacity:0;transition:opacity 1.4s ease;
   }
   .hero-img.active{opacity:1}
-  /* Soft center scrim keeps foreground text legible while leaving artwork
-     bright at the edges. */
-  .hero::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,rgba(20,18,16,.30) 0%,rgba(20,18,16,.12) 65%,transparent 100%),linear-gradient(180deg,rgba(0,0,0,.28) 0%,rgba(0,0,0,.22) 50%,rgba(0,0,0,.40) 100%)}
-  /* Hero foreground is one centered stack measured by the logo. */
-  .hero-text{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;width:fit-content;max-width:92vw;margin:0 auto;padding:clamp(6px,1.5vw,18px) clamp(2px,1vw,12px) 0;color:#FFFDF9;hyphens:none}
-  .hero-text .hero-logo{display:block;width:100%;max-width:360px;height:auto;margin:0 auto .75rem;padding:0;border-radius:0;background:transparent;filter:drop-shadow(0 2px 12px rgba(0,0,0,.45))}
-  .hero-text .hero-logo-fallback{display:flex;align-items:center;justify-content:center;aspect-ratio:1471/459;width:100%;max-width:360px;margin:0 auto .75rem;padding:0 4px;color:#FFFDF9;font-size:clamp(1.35rem,5vw,2rem);font-weight:900;letter-spacing:.04em;line-height:1.05;text-align:center;text-wrap:balance;text-shadow:0 2px 12px rgba(0,0,0,.55)}
-  @media(min-width:640px){.hero-text .hero-logo,.hero-text .hero-logo-fallback{max-width:420px}}
-  .hero-text p{width:100%;max-width:100%;margin:clamp(8px,1.2vw,14px) 0 0;font-size:clamp(13px,2.4vw,19px);line-height:1.55;overflow-wrap:break-word;text-align:center;text-wrap:balance;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+  .hero-scrim{position:absolute;inset:0;z-index:10;pointer-events:none}
+  /* Foreground controls and copyright share one responsive measure. */
+  .hero-text{position:relative;z-index:20;display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:460px;margin:0 auto;padding:0;color:#1E1C1A;hyphens:none}
+  .hero-text .hero-logo{display:block;width:100%;max-width:none;height:auto;margin:0 0 12px;padding:0;border-radius:0;background:transparent;filter:none}
+  .hero-text .hero-logo-fallback{display:flex;align-items:center;justify-content:center;aspect-ratio:1471/459;width:100%;max-width:none;margin:0 0 12px;padding:0 4px;color:#1E1C1A;font-size:clamp(1.35rem,5vw,2rem);font-weight:900;letter-spacing:.04em;line-height:1.05;text-align:center;text-wrap:balance}
+  .hero-text .hero-description{width:100%;max-width:100%;margin:0 0 16px;font-size:clamp(12px,.9vw,14px);line-height:1.5;font-weight:500;overflow-wrap:break-word;text-align:center;text-wrap:balance;color:#2C2824;text-shadow:none}
   .hero-text .cta-box{
-    margin:clamp(14px,2vw,22px) 0 0;display:flex;width:100%;max-width:100%;align-items:center;justify-content:center;
-    background:var(--accent);color:#fff;border-radius:12px;padding:12px 24px;
-    font-size:clamp(14px,2.2vw,19px);font-weight:800;box-shadow:0 6px 22px rgba(217,119,6,.5);
+    margin:0;display:flex;width:100%;max-width:none;min-width:0;align-items:center;justify-content:center;
+    background:#DE7318;color:#fff;border-radius:12px;padding:12px 16px;
+    font-size:clamp(12px,.9vw,14px);font-weight:700;box-shadow:none;
     transition:transform .15s ease,background .15s,box-shadow .15s;
   }
+  .hero-text .cta-box:hover{background:#C9630E;box-shadow:none}
   .hero-text .cta-box:active{transform:scale(.97)}
-  .hero-text .cta-row{width:100%;max-width:100%}
-  .hero-text .cd-label{margin:clamp(12px,1.6vw,18px) 0 0;width:100%;max-width:100%;font-size:clamp(.6875rem,.64rem + .3vw,.875rem);font-weight:700;letter-spacing:.02em;overflow-wrap:break-word;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.6)}
-  .hero-text .cd-big{margin:clamp(6px,1vw,12px) 0 0;width:100%;max-width:100%}
+  .hero-text .cta-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;max-width:100%;margin:0 0 16px}
+  .hero-text .cd-label{margin:0 0 6px;width:100%;max-width:100%;font-size:clamp(.6875rem,.64rem + .3vw,.875rem);font-weight:700;letter-spacing:.02em;overflow-wrap:break-word;text-align:center;color:#2C2824;text-shadow:none}
+  .hero-text .cd-big{display:block;margin:0 0 12px;width:100%;max-width:100%}
   .hero-text .cd-big .cd-units{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%}
-  .hero-text .cd-big .u{width:100%;min-width:0}
-  .hero-text .cd-big .u b{display:block;width:100%;min-width:0}
-  .hero-text .cd-big .u span{color:#FFFDF9;opacity:.85}
-  .hero-text .eb-text{margin:clamp(10px,1.4vw,16px) 0 0;width:100%;max-width:100%;font-size:clamp(.625rem,.58rem + .3vw,.85rem);font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.95;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.6);white-space:normal;overflow-wrap:break-word;hyphens:none}
+  .hero-text .cd-big .u{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-width:0;padding:10px 6px;background:#fff;border:1px solid #E2DDD3;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.08);color:#1E1C1A}
+  .hero-text .cd-big .u b{display:block;width:100%;min-width:0;padding:0;background:transparent;border-radius:0;color:#1E1C1A;box-shadow:none;font-size:clamp(16px,2.4vw,24px)}
+  .hero-text .cd-big .u span{margin-top:2px;color:#6E665C;opacity:1}
+  .hero-text .eb-text{margin:0 0 12px;width:100%;max-width:100%;font-size:clamp(.625rem,.58rem + .3vw,.85rem);font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:1;text-align:center;color:#1E1C1A;text-shadow:none;white-space:normal;overflow-wrap:break-word;hyphens:none}
+  .hero-text .hero-footer{margin:0;width:100%;font-size:.65rem;font-weight:500;line-height:1.3;color:#6E665C;text-shadow:none}
   /* Course-workflow + module-selection modals */
   .wf-pop,.mod-pop{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:56px 16px 40px;background:rgba(15,12,30,.55);backdrop-filter:blur(2px);overflow-y:auto;animation:popin .16s ease}
   .wf-pop{z-index:90}
@@ -818,7 +816,7 @@ window.addEventListener("appinstalled",function(){
   /* Hero dual-action row: equal-width buttons follow the logo measure. */
   .cta-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;margin-top:clamp(14px,2vw,22px)}
   .cta-row .cta-box{box-shadow:0 4px 14px rgba(217,119,6,.35)}
-  .hero-text .cta-row .cta-box{width:100%;max-width:none;min-width:0;margin:0;padding:14px clamp(8px,1.25vw,20px);font-size:clamp(12px,.9vw,17px);line-height:1.25;text-wrap:balance}
+  .hero-text .cta-row .cta-box{width:100%;max-width:none;min-width:0;margin:0;padding:12px 16px;font-size:clamp(12px,.9vw,14px);font-weight:700;line-height:1.25;text-wrap:balance;background:#DE7318;color:#fff;border-radius:12px;box-shadow:none}
   .btn:hover,.tab:hover{box-shadow:0 6px 16px var(--shadow)}
 
   /* Accordion */
@@ -966,7 +964,7 @@ window.addEventListener("appinstalled",function(){
   .mod-foot{margin-top:6px}
   /* Footer — no box; text sits directly on the hero background, color adapts */
   .footer{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:10.5px;color:var(--ink5);background:none;border:none}
-  body.screen-home .footer{color:#FFFDF9;text-shadow:0 1px 5px rgba(0,0,0,.6)}
+  body.screen-home .footer{display:none}
   .footer p{margin:2px 0}
   .hidden{display:none!important}
   /* ===== Gallery: bento grid with filter pills ===== */
@@ -1623,7 +1621,7 @@ function renderHome(app){
   // "right third" rule), on the hero background
   const ht=el("div"); ht.className="hero-text";
   ht.innerHTML=`<img class="hero-logo mx-auto block bg-transparent mb-3" src="/art/termlogo2027.png" alt="Cordillera School of Digital Arts 2027 Term Classes" width="1471" height="459" decoding="async" fetchpriority="high">
-    <p>Three 14-week terms of creative digital arts — ${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio. One seat at a time.</p>`;
+    <p class="hero-description">Three 14-week terms of creative digital arts — ${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio. One seat at a time.</p>`;
   const heroLogo=ht.querySelector(".hero-logo");
   heroLogo.addEventListener("error",()=>{
     const fallback=el("div");
@@ -1661,6 +1659,9 @@ function renderHome(app){
   const ebActive=Boolean(activeEbTerm);
   const eb=el("div"); eb.className="eb-text"; eb.textContent=ebActive?`EARLY BIRD . 15%OFF. LIVE NOW · SAVE ${php(FEES.bundles.earlyBird.save.f2f)} · ENDS ${fmtDate(earlyBirdUntilOf(ebTerm))}`:`EARLY BIRD . 15%OFF. STARTS ${fmtDate(enrollmentOpenOf(ebTerm))} · ENDS ${fmtDate(earlyBirdUntilOf(ebTerm))}`;
   ht.appendChild(eb);
+  const heroFooter=el("p"); heroFooter.className="hero-footer";
+  heroFooter.textContent="Cordillera School of Digital Arts, Inc. 2027 All Rights Reserved";
+  ht.appendChild(heroFooter);
   app.appendChild(ht);
   // The original "Explore the masterclass roadmap" fab icon (a circle-plus
   // that opened the info popup) has been removed entirely. The hero's
@@ -1999,6 +2000,9 @@ function buildHero(){
   const imgs=el("div"); imgs.className="hero-imgs";
   _HERO_ORDER.forEach((o,i)=>{ const src=HERO_IMAGES[o]; const im=el("div"); im.className="hero-img"+(i===0?" active":""); im.style.backgroundImage=`url("${src}")`; imgs.appendChild(im); });
   hero.appendChild(imgs);
+  const scrim=el("div"); scrim.className="hero-scrim"; scrim.setAttribute("aria-hidden","true");
+  scrim.style.background="linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 26%, rgba(255,255,255,0.92) 43%, #FFFFFF 55%, #FFFFFF 100%)";
+  hero.appendChild(scrim);
   document.body.insertBefore(hero, document.body.firstChild);
 }
 
