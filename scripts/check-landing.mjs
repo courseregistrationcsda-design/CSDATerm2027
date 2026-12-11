@@ -49,7 +49,7 @@ const text = () => doc.querySelector("#app").textContent;
 ok("hero present (.hero)", !!doc.querySelector(".hero"));
 ok("hero is FULL-BLEED (fixed, covers viewport, no clipping box)", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML) && !/\.hero\{[^}]*border-radius/.test(HTML));
 ok("hero has stacked image layers (.hero-imgs)", !!doc.querySelector(".hero .hero-imgs"));
-ok("hero image layers use cover and anchor artwork at the top", /background-size:cover;background-position:top/.test(HTML));
+ok("hero image layers show the whole artwork uncropped (contain, centered)", /background-size:contain;background-position:center/.test(HTML));
 const UPLOADED_ART = [
   "10.webp",
   "11.webp",
@@ -104,6 +104,9 @@ ok("hero loop still includes the December banner", HTML.includes('"/art/december
 ok("hero crossfade transition defined (opacity 1.4s)", /transition:opacity 1\.4s ease/.test(HTML));
 ok("hero rotation interval is 5000ms (5s)", HTML.includes("}, 5000)"));
 ok("hero rotation crossfades by swapping active and next layers", /next\.classList\.add\("active"\);[\s\S]*?current\.classList\.remove\("active"\)/.test(HTML));
+ok("hero artwork zooms in 30% over the cycle", /HERO_ZOOM_MAX\s*=\s*0\.30/.test(HTML) && /scale\(" \+ \(1\+HERO_ZOOM_MAX\)/.test(HTML));
+ok("hero zoom direction is randomised per artwork (any direction)", /heading = Math\.random\(\)\*Math\.PI\*2/.test(HTML) && /heroRandomZoom/.test(HTML));
+ok("hero zoom uses a slow transform transition and a random transform-origin", /transition:opacity 1\.4s ease,transform 5s/.test(HTML) && /style\.transformOrigin = im\.dataset\.heroOriginX/.test(HTML));
 
 ok("hero has no duplicate school-name eyebrow", !doc.querySelector(".hero-text .kicker"));
 ok("the duplicate hero title is removed", !doc.querySelector(".hero-text h1"));
