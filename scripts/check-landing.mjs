@@ -99,8 +99,8 @@ ok("hero wordmark layer carries the accessible school name",
   doc.querySelector(".hero .hero-stage .layer-logo")?.getAttribute("alt") === "Cordillera School of Digital Arts 2027 Term Classes");
 ok("hero background plate drifts on a slow depth loop",
   /\.layer-bg\{[^}]*animation:heroBgDepth 14s/.test(HTML) && /@keyframes heroBgDepth/.test(HTML));
-ok("hero creature plate drifts on an 8.5s parallax loop",
-  /\.layer-front\{[^}]*animation:heroCreatureDrift 8\.5s/.test(HTML) &&
+ok("hero creature plate drifts on a slowed 21.25s parallax loop",
+  /\.layer-front\{[^}]*animation:heroCreatureDrift 21\.25s/.test(HTML) &&
   /@keyframes heroCreatureDrift\{[\s\S]*?50%\{transform:translate3d\(3\.2%,-\.4%,0\)\}/.test(HTML));
 ok("hero artboard plates are decorative except the wordmark",
   doc.querySelector(".hero .layer-bg")?.getAttribute("aria-hidden") === "true" &&
@@ -111,8 +111,8 @@ ok("hero overlay sits above the artboard and is viewport-bleed",
 ok("hero dark artboard keeps a screen-reader heading for the landing",
   doc.querySelector(".hero-text .sr-only")?.tagName === "H1");
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
-ok("CTA is 'Enroll now'", doc.querySelector(".hero-text .cta-box")?.textContent === "Enroll now");
-ok("CTA pair uses stacked full-width pill buttons", /\.hero-panel .cta-row\{display:flex;flex-direction:column/.test(HTML) && /\.hero-panel .cta-row .cta-box\{[^}]*border-radius:999px/.test(HTML) && /\.hero-panel .cta-row .cta-box\{[^}]*letter-spacing:\.18em/.test(HTML));
+ok("CTA is 'Enroll now'", /^Enroll now/.test((doc.querySelector(".hero-text .cta-box")?.textContent || "").trim()) && !!doc.querySelector(".hero-text .cta-box .btn-label"));
+ok("CTA pair uses stacked full-width brand-pink pill buttons", /\.hero-panel .cta-row\{display:flex;flex-direction:column/.test(HTML) && /\.hero-panel .cta-row .cta-box\{[^}]*background:var\(--brand-pink\)[^}]*border-radius:999px/.test(HTML) && /--brand-pink:#FC2B83/.test(HTML) && /\.hero-panel \.cta-box:hover \.btn-arrow/.test(HTML));
 
 // Ordered block under the CTA: label -> countdown -> early bird
 ok("countdown label text 'Term N starts in' under CTA (next upcoming term)", /Term \d+ starts in/.test(doc.querySelector(".hero-text .cd-label")?.textContent || ""));
@@ -186,9 +186,9 @@ ok("landing: hero has no Try Week 1 text", !/Try Week 1/.test(doc.querySelector(
 ok("hero scrim combines subtle linear and center radial gradients", /\.hero::before\{[^}]*pointer-events:none;background:radial-gradient\(ellipse at center,rgba\(20,18,16,\.30\) 0%,rgba\(20,18,16,\.12\) 65%,transparent 100%\),linear-gradient\(180deg,rgba\(0,0,0,\.28\) 0%,rgba\(0,0,0,\.22\) 50%,rgba\(0,0,0,\.40\) 100%\)/.test(HTML));
 ok("r8: hero scrim flips to vertical 180deg on small/portrait screens", /@media\(max-width:720px\){[\s\S]*?\.hero::before\{[^}]*linear-gradient\(180deg/.test(HTML));
 */
-ok("hero legibility scrim darkens the overlay corner above the artboard", /\.hero-scrim\{[\s\S]*?z-index:10[\s\S]*?radial-gradient\(118% 88% at 0% 100%/.test(HTML) && /hero\.appendChild\(stage\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
+ok("hero legibility scrim darkens the overlay corner above the artboard", /\.hero-scrim\{[\s\S]*?z-index:10[\s\S]*?radial-gradient\(95% 78% at 0% 100%/.test(HTML) && /hero\.appendChild\(stage\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
 ok("mobile keeps a single centred overlay column (no split panel)", /body\.screen-home \.hero-text\{width:100%;max-width:460px;margin:0 auto\}/.test(HTML) && !/hero-panel\{background:transparent/.test(HTML));
-ok("desktop anchors the overlay to the lower-left of the artboard", /@media\(min-width:768px\)\{[\s\S]*?body\.screen-home \.hero-text\{[\s\S]*?align-items:flex-start;justify-content:flex-end;text-align:left/.test(HTML));
+ok("desktop anchors the overlay to the lower-left of the artboard", /@media\(min-width:768px\)\{[\s\S]*?body\.screen-home \.hero-text\{[\s\S]*?align-items:flex-start;justify-content:flex-start;text-align:left[\s\S]*?padding:58\.5dvh 0[^;]*17\.2vw/.test(HTML));
 ok("r8: hero overlay text is high-contrast light ink over the dark artboard", /\.hero-text\{[^}]*color:#FAF7F2/.test(HTML));
 ok("hero-specific title styling is removed", !/\.hero-text h1\{/.test(HTML));
 ok("r8: hero description is centered, fluid, balanced, and fills the logo measure", /.hero-panel .hero-description{[^}]*font-size:clamp\(/.test(HTML) && /.hero-panel .hero-description{[^}]*max-width:100%/.test(HTML) && /.hero-panel .hero-description{[^}]*text-wrap:balance/.test(HTML));
@@ -226,7 +226,7 @@ ok("countdown: no midnight-of-today reference (would freeze h/m/s at 00)", !/mid
 ok("dates: fmtDate readable-format helper present", /function fmtDate\(iso\)/.test(HTML));
 ok("dates: helper produces 'Month D, YYYY' (en-US long month)", /month:"long",day:"numeric",year:"numeric"/.test(HTML));
 ok("fullscreen: auto-fullscreen function defined", /function tryAutoFullscreen/.test(HTML));
-ok("fullscreen: auto-fullscreen called on launch", /render\(\);\s*\ntryAutoFullscreen\(\);/.test(HTML));
+ok("fullscreen: auto-fullscreen called on launch", /render\(\);[\s\S]{0,80}?tryAutoFullscreen\(\);/.test(HTML));
 ok("responsive: body fills viewport with viewport-locked flex column", /body\{[^}]*height:100dvh;display:flex;flex-direction:column;overflow:hidden/.test(HTML));
 ok("responsive: footer pinned to bottom on every screen", /^\s*\.footer\{border-top:1px solid var\(--line\);background:var\(--footer-bg\);margin-top:0/.test(HTML) || /\.footer\{margin-top:0;flex:0 0 auto\}/.test(HTML));
 ok("scrollbars are hidden without disabling scrolling", /html,body,\*\{scrollbar-width:none;-ms-overflow-style:none\}/.test(HTML) && /::-webkit-scrollbar\{display:none;width:0;height:0\}/.test(HTML));
@@ -264,7 +264,7 @@ ok("responsive: centered 460px landing hero, background only on home", /body\.sc
 // button beside "Enroll now" — to stop users confusing navigation with enrollment.
 ok("r13: explore popup removed entirely (cross icon + popup element gone)", !/className="explore-pop"/.test(HTML) && !/className="explore-fab"/.test(HTML));
 ok("r13: hero has a 'Navigate Masterclass Roadmap' button beside 'Enroll now'", /Navigate Masterclass Roadmap/.test(HTML) && /cta-row[\s\S]{0,300}?navCta[\s\S]{0,120}?Navigate Masterclass Roadmap/.test(HTML));
-ok("r13: 'Navigate Masterclass Roadmap' button is styled identically to 'Enroll now' (both .cta-box)", /cta\.className="cta-box"/.test(HTML) && /navCta\.className="cta-box"/.test(HTML) && !/cta-nav/.test(HTML));
+ok("r13: 'Navigate Masterclass Roadmap' button is styled identically to 'Enroll now' (both .cta-box)", /cta\.className="cta-box[^"]*"/.test(HTML) && /navCta\.className="cta-box[^"]*"/.test(HTML) && !/cta-nav/.test(HTML));
 ok("r13: 'Navigate Masterclass Roadmap' button routes to the roadmap", /navCta\.onclick=\(\)=>\{[^}]*screen="roadmap"/.test(HTML));
 ok("r13: no duplicate school-name eyebrow in the overlay", !doc.querySelector(".hero-text .kicker"));
 ok("r13: early-bird announcement (.eb-text) wraps + no ellipsis cut-off + hyphens prevented", /.hero-panel .eb-text{[^}]*white-space:normal/.test(HTML) && !/.hero-panel .eb-text{[^}]*text-overflow:ellipsis/.test(HTML) && /.hero-panel .eb-text{[^}]*hyphens:none/.test(HTML));

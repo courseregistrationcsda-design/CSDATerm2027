@@ -607,7 +607,7 @@ ok(
 );
 ok(
   "the landing CTA is still 'Enroll now'",
-  doc.querySelector(".hero-text .cta-box")?.textContent === "Enroll now",
+  /^Enroll now/.test((doc.querySelector(".hero-text .cta-box")?.textContent || "").trim()),
 );
 
 // Fire the browser's install prompt.

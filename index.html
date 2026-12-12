@@ -45,6 +45,7 @@ window.addEventListener("appinstalled",function(){
 });
 </script>
 <style>  :root{
+    --brand-pink:#FC2B83; --brand-pink-deep:#E01370; --brand-pink-soft:#FF5CA3;
     --bg:#F5EFE6; --paper:#FFFDF9; --paper-2:#FFFDF9; --surface:#FFFDF9;
     --ink:#231F20; --ink-strong:#231F20; --ink6:#736B62; --ink5:#9A9189;
     --line:#E7DCCE; --line2:#D9CCB9;
@@ -135,8 +136,8 @@ window.addEventListener("appinstalled",function(){
   /* Phones: reframe the artboard so the creature and wordmark both read —
      the logo scales up and recentres, the creature sits lower in frame. */
   @media(max-width:768px){
-    .layer-logo{object-position:center 22%;transform:scale(1.55);transform-origin:28% 30%}
-    .layer-front{object-position:68% 65%}
+    .layer-logo{inset:0;width:100%;height:100%;object-position:center 22%;transform:scale(1.55);transform-origin:28% 30%}
+    .layer-front{inset:0;width:100%;height:100%;object-position:68% 65%}
     body.screen-home .hero-text{padding:0 18px calc(20px + env(safe-area-inset-bottom))}
   }
   /* Landscape / short viewports: keep chrome & hero readable, no overlap */
@@ -311,25 +312,34 @@ window.addEventListener("appinstalled",function(){
   }
   .layer-bg{
     z-index:1;object-fit:cover;
-    transform:scale(1.02);
+    transform:scale(1.06);
     animation:heroBgDepth 14s ease-in-out infinite alternate;
   }
+  /* Wordmark: upper-left block, ~38% of the artboard wide, placed to match the
+     reference artboard (left 10%, top 29%). It sits in its own box rather than
+     spanning the full plate, so the creature can take the right half. */
   .layer-logo{
-    z-index:2;object-fit:contain;
+    z-index:2;object-fit:contain;object-position:center;
+    inset:29% auto auto 10%;width:38%;height:auto;
     filter:drop-shadow(0 8px 24px rgba(10,12,20,.28));
   }
+  /* The creature plate is 130% wide with its right edge overflowing the stage,
+     which pushes the subject into the right half and keeps the wordmark clear. */
   .layer-front{
-    z-index:3;object-fit:cover;
-    animation:heroCreatureDrift 8.5s cubic-bezier(.45,.05,.55,.95) infinite;
+    z-index:3;object-fit:cover;object-position:left center;
+    inset:0 auto 0 0;width:130%;height:100%;
+    animation:heroCreatureDrift 21.25s cubic-bezier(.45,.05,.55,.95) infinite;
     filter:drop-shadow(-14px 10px 28px rgba(5,8,18,.38));
   }
+  /* Creature drift — slowed ~60% from the original 8.5s (8.5 / 0.4 = 21.25s),
+     so it breathes between the overlapping and clear poses very gently. */
   @keyframes heroCreatureDrift{
     0%,100%{transform:translate3d(0,0,0)}
     50%{transform:translate3d(3.2%,-.4%,0)}
   }
   @keyframes heroBgDepth{
-    0%{transform:scale(1.02) translate3d(0,0,0)}
-    100%{transform:scale(1.045) translate3d(-.5%,-.3%,0)}
+    0%{transform:scale(1.06) translate3d(0,0,0)}
+    100%{transform:scale(1.08) translate3d(-.5%,-.3%,0)}
   }
   /* Legibility scrim — darkens only the lower-left corner where the overlay
      lives, so the live CTAs and countdown stay readable over the bright "20"
@@ -337,8 +347,8 @@ window.addEventListener("appinstalled",function(){
   .hero-scrim{
     position:absolute;inset:0;z-index:10;pointer-events:none;
     background:
-      radial-gradient(118% 88% at 0% 100%, rgba(8,10,18,.88) 0%, rgba(8,10,18,.62) 34%, rgba(8,10,18,.22) 56%, rgba(8,10,18,0) 74%),
-      linear-gradient(to top, rgba(8,10,18,.55) 0%, rgba(8,10,18,0) 42%);
+      radial-gradient(95% 78% at 0% 100%, rgba(8,10,18,.72) 0%, rgba(8,10,18,.42) 36%, rgba(8,10,18,.14) 58%, rgba(8,10,18,0) 76%),
+      linear-gradient(to top, rgba(8,10,18,.42) 0%, rgba(8,10,18,0) 40%);
   }
   /* Phones: the overlay is a centred column, so weigh the scrim to the bottom. */
   @media(max-width:767px){
@@ -352,16 +362,38 @@ window.addEventListener("appinstalled",function(){
   .hero-panel .hero-logo{display:block;width:100%;max-width:none;height:auto;margin:0 0 12px;padding:0;border-radius:0;background:transparent;filter:none}
   .hero-panel .hero-logo-fallback{display:flex;align-items:center;justify-content:center;aspect-ratio:1471/459;width:100%;max-width:none;margin:0 0 12px;padding:0 4px;color:#1E1C1A;font-size:clamp(1.35rem,5vw,2rem);font-weight:900;letter-spacing:.04em;line-height:1.05;text-align:center;text-wrap:balance}
   .hero-panel .hero-description{width:100%;max-width:100%;margin:0 0 16px;font-size:clamp(12px,.9vw,14px);line-height:1.5;font-weight:500;overflow-wrap:break-word;text-align:center;text-wrap:balance;color:rgba(250,247,242,.92);text-shadow:0 1px 12px rgba(0,0,0,.55)}
+  /* CTA pills — brand pink (#FC2B83) from the wordmark. Glass sheen, sliding
+     arrow, magnetic hover, press spring and a click ripple (all progressive
+     enhancements layered on top of a plain, accessible <button>). */
   .hero-panel .cta-row .cta-box{
+    position:relative;overflow:hidden;
     margin:0;display:flex;width:100%;max-width:none;min-width:0;align-items:center;justify-content:center;
-    background:rgba(255,255,255,.96);color:#363842;border:0;border-radius:999px;
-    padding:clamp(11px,.9vw,15px) 24px;
-    font-size:clamp(.62rem,.74vw,.82rem);font-weight:600;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-    box-shadow:0 8px 24px rgba(0,0,0,.25);
-    transition:transform .28s cubic-bezier(.22,1,.36,1),background-color .22s ease,color .22s ease,box-shadow .28s ease;
+    background:var(--brand-pink);color:#fff;border:1.5px solid var(--brand-pink-soft);border-radius:999px;
+    padding:clamp(11px,.9vw,16px) 28px;
+    font-size:clamp(.66rem,.8vw,.9rem);font-weight:700;letter-spacing:.2em;text-transform:uppercase;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    box-shadow:0 8px 24px rgba(224,19,112,.32),inset 0 1px 0 rgba(255,255,255,.32);
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+    will-change:transform,box-shadow,background-color;
+    transition:transform .32s cubic-bezier(.22,1,.36,1),background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .32s cubic-bezier(.22,1,.36,1);
   }
-  .hero-panel .cta-box:hover{background:#fff;color:#0E1017;transform:translateY(-2px) scale(1.015);box-shadow:0 12px 30px rgba(0,226,255,.22),0 6px 18px rgba(0,0,0,.32)}
-  .hero-panel .cta-box:active{transform:translateY(0) scale(.99)}
+  /* Sheen sweep */
+  .hero-panel .cta-box::before{
+    content:"";position:absolute;top:0;left:-120%;width:75%;height:100%;pointer-events:none;
+    background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.55) 50%,transparent 100%);
+    transform:skewX(-20deg);
+    transition:left .65s cubic-bezier(.22,1,.36,1);
+  }
+  .hero-panel .cta-box:hover::before{left:145%}
+  .hero-panel .cta-box .btn-label{position:relative;z-index:2;display:inline-flex;align-items:center;gap:0;transition:gap .3s cubic-bezier(.22,1,.36,1);min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .hero-panel .cta-box .btn-arrow{display:inline-block;width:0;opacity:0;overflow:hidden;transform:translateX(-6px);font-weight:700;letter-spacing:0;transition:width .3s cubic-bezier(.22,1,.36,1),opacity .25s ease,transform .3s cubic-bezier(.22,1,.36,1)}
+  .hero-panel .cta-box:hover .btn-label{gap:10px}
+  .hero-panel .cta-box:hover .btn-arrow{width:16px;opacity:1;transform:translateX(0)}
+  .hero-panel .cta-box:hover{background:var(--brand-pink-deep);border-color:var(--brand-pink);color:#fff;box-shadow:0 14px 34px rgba(252,43,131,.45),0 0 0 4px rgba(252,43,131,.16),0 8px 20px rgba(0,0,0,.32)}
+  .hero-panel .cta-box:active,.hero-panel .cta-box.is-pressed{transform:translateY(1px) scale(.965);background:#C10D5E;box-shadow:0 4px 14px rgba(224,19,112,.5),0 0 0 2px rgba(252,43,131,.45);transition-duration:.09s}
+  .hero-panel .cta-box:focus-visible{outline:none;box-shadow:0 0 0 3px #0E1017,0 0 0 6px var(--brand-pink)}
+  .hero-panel .btn-ripple{position:absolute;border-radius:50%;transform:scale(0);pointer-events:none;z-index:1;background:radial-gradient(circle,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 70%);animation:ctaRipple .65s cubic-bezier(.22,1,.36,1) forwards}
+  @keyframes ctaRipple{to{transform:scale(2.8);opacity:0}}
   .hero-panel .cta-row{display:flex;flex-direction:column;gap:clamp(10px,1.1vh,16px);width:100%;max-width:100%;margin:0 0 clamp(12px,1.6vh,20px)}
   .hero-panel .cd-label{margin:clamp(10px,1.4vh,18px) 0 6px;width:100%;max-width:100%;font-size:clamp(.6875rem,.64rem + .3vw,.875rem);font-weight:700;letter-spacing:.14em;text-transform:uppercase;overflow-wrap:break-word;text-align:center;color:rgba(250,247,242,.85);text-shadow:0 1px 12px rgba(0,0,0,.55)}
   .hero-panel .cd-big{display:block;margin:0 0 12px;width:100%;max-width:100%}
@@ -371,18 +403,23 @@ window.addEventListener("appinstalled",function(){
   .hero-panel .cd-big .u span{margin-top:2px;color:rgba(250,247,242,.72);opacity:1}
   .hero-panel .eb-text{margin:0 0 12px;width:100%;max-width:100%;font-size:clamp(.625rem,.58rem + .3vw,.85rem);font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:1;text-align:center;color:#FFD9A8;text-shadow:0 1px 12px rgba(0,0,0,.6);white-space:normal;overflow-wrap:break-word;hyphens:none}
   .hero-panel .hero-footer{margin:0;width:100%;font-size:.65rem;font-weight:500;line-height:1.3;color:rgba(250,247,242,.62);text-shadow:0 1px 10px rgba(0,0,0,.6)}
-  /* Tablet & Desktop (768px+): the content overlay occupies the lower-left
-     of the artboard, beneath the wordmark — matching the layered artwork. */
+  /* Tablet & Desktop (768px+): matches the artboard reference — the wordmark
+     sits in the upper-left, and the CTA pair starts just beneath it at 16.8%
+     from the left, 55.2% down. The countdown/promo follow the CTA column. */
   @media(min-width:768px){
+    body.screen-home #app{align-items:flex-start}
+    .layer-front{object-position:center}
     body.screen-home .hero-text{
-      align-items:flex-start;justify-content:flex-end;text-align:left;
-      width:min(30vw,430px);max-width:430px;margin:0;
-      padding:0 0 clamp(40px,6vh,90px) clamp(40px,6.5vw,140px);
+      align-items:flex-start;justify-content:flex-start;text-align:left;
+      width:26.1vw;max-width:520px;margin:0;
+      padding:58.5dvh 0 clamp(24px,4vh,56px) 17.2vw;
       height:100dvh;box-sizing:border-box;
     }
     body.screen-home .hero-panel{width:100%;max-width:100%;margin:0;text-align:left}
-    body.screen-home .hero-panel .hero-description{text-align:left;margin:0 0 clamp(18px,2.4vh,30px)}
-    body.screen-home .hero-panel .cta-row{margin:0 0 clamp(16px,2.2vh,28px)}
+    /* The artboard plate carries the wordmark on desktop, so the text
+       description is the only intro copy here. */
+    body.screen-home .hero-panel .hero-description{text-align:left;margin:0 0 14px;font-size:clamp(11px,.78vw,13px)}
+    body.screen-home .hero-panel .cta-row{margin:0 0 clamp(14px,2vh,24px);gap:clamp(12px,1.35vw,22px)}
     body.screen-home .hero-panel .cd-label{text-align:left}
     body.screen-home .hero-panel .eb-text{text-align:left}
   }
@@ -1668,7 +1705,7 @@ function render(){
   document.body.classList.toggle("screen-home", screen==="home");
   document.body.classList.toggle("screen-roadmap", screen==="roadmap"||(screen==="terms"&&!openTermId));
   if(screen!=="terms" || !openTermId) closeCourseWorkflow();
-  if(screen==="home") renderHome(app);
+  if(screen==="home"){ renderHome(app); startHeroParallax(); }
   else if(screen==="roadmap") renderRoadmap(app);
   else if(screen==="terms"){ // Terms list folded into the roadmap (the hub).
     if(openTermId) renderTermDetail(app, TERMS.find(t=>t.id===openTermId));
@@ -1709,15 +1746,17 @@ function renderHome(app){
   const srTitle=el("h1"); srTitle.className="sr-only"; srTitle.textContent="CSDA 2027 Term Classes — Cordillera School of Digital Arts";
   panel.insertBefore(srTitle, panel.firstChild);
   const ctaRow=el("div"); ctaRow.className="cta-row";
-  const cta=el("button"); cta.className="cta-box";
-  cta.textContent="Enroll now";
+  const cta=el("button"); cta.className="cta-box cta-box--primary";
+  cta.innerHTML='<span class="btn-label">Enroll now<span class="btn-arrow" aria-hidden="true">→</span></span>';
   cta.onclick=()=>{ openTermId=ebTerm.id; screen="terms"; render(); scrollTop(); };
-  const navCta=el("button"); navCta.className="cta-box"; navCta.type="button";
-  navCta.textContent="Navigate Masterclass Roadmap";
+  const navCta=el("button"); navCta.className="cta-box cta-box--secondary"; navCta.type="button";
+  navCta.innerHTML='<span class="btn-label">Navigate Masterclass Roadmap<span class="btn-arrow" aria-hidden="true">→</span></span>';
   navCta.onclick=()=>{ screen="roadmap"; render(); scrollTop(); };
   ctaRow.appendChild(cta);
   ctaRow.appendChild(navCta);
   panel.appendChild(ctaRow);
+  // Tactile CTA wiring (magnetic pull, ripple, press spring).
+  initHeroCtas(ctaRow);
   const nxt=nextTermStart(now)||ebTerm;
   const cdLabel=el("div"); cdLabel.className="cd-label"; cdLabel.textContent=`Term ${nxt.index} starts in`;
   panel.appendChild(cdLabel);
@@ -2052,6 +2091,95 @@ const HERO_PLATES = [
   { cls:"layer-logo",  src:"/art/hero-wordmark.webp", alt:"Cordillera School of Digital Arts 2027 Term Classes", w:1056, h:330 },
   { cls:"layer-front", src:"/art/hero-creature.webp", alt:"", aria:true,  w:2000, h:1125 }
 ];
+/* ---- Tactile CTAs ---------------------------------------------------
+   Magnetic pull toward the cursor, a click ripple, and a press spring.
+   Every effect is a progressive enhancement: the buttons remain ordinary
+   focusable <button>s with their original click handlers, and all motion is
+   suppressed for prefers-reduced-motion users. */
+const HERO_REDUCED_MOTION = window.matchMedia
+  ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  : false;
+function initHeroCtas(scope){
+  const buttons = scope.querySelectorAll(".cta-box");
+  buttons.forEach(function(btn){
+    if(HERO_REDUCED_MOTION || btn.dataset.heroCta) return;
+    btn.dataset.heroCta="1";
+    // Magnetic pull toward the cursor.
+    btn.addEventListener("mousemove", function(e){
+      const r=btn.getBoundingClientRect();
+      const relX=(e.clientX-r.left)/r.width-0.5;
+      const relY=(e.clientY-r.top)/r.height-0.5;
+      const pullX=relX*8, pullY=relY*5-2;
+      btn.style.transform="translate3d("+pullX.toFixed(1)+"px,"+pullY.toFixed(1)+"px,0) scale(1.02)";
+    });
+    btn.addEventListener("mouseleave", function(){
+      btn.style.transform="";
+      btn.classList.remove("is-pressed");
+    });
+    // Ripple + press spring on pointer down.
+    btn.addEventListener("pointerdown", function(e){
+      btn.classList.add("is-pressed");
+      const r=btn.getBoundingClientRect();
+      const size=Math.max(r.width,r.height);
+      const ripple=el("span"); ripple.className="btn-ripple";
+      ripple.style.width=size+"px"; ripple.style.height=size+"px";
+      ripple.style.left=(e.clientX-r.left-size/2)+"px";
+      ripple.style.top=(e.clientY-r.top-size/2)+"px";
+      btn.appendChild(ripple);
+      ripple.addEventListener("animationend", function(){ ripple.remove(); });
+    });
+    btn.addEventListener("pointerup", function(){
+      window.setTimeout(function(){ btn.classList.remove("is-pressed"); },120);
+    });
+    btn.addEventListener("pointercancel", function(){
+      btn.classList.remove("is-pressed");
+    });
+  });
+}
+/* ---- Hero parallax --------------------------------------------------
+   Pointer (or swipe) drives a small counter-movement across the three
+   plates: the forest drifts against the cursor, the wordmark eases with it,
+   and the creature leads slightly. Rendered dead-still for reduced motion. */
+const heroParallax = { tx:0, ty:0, cx:0, cy:0, touching:false, startX:0, startY:0, running:false };
+function startHeroParallax(){
+  if(HERO_REDUCED_MOTION || heroParallax.running) return;
+  const stage=document.querySelector(".hero .hero-stage");
+  if(!stage) return;
+  heroParallax.running=true;
+  const p=heroParallax;
+  window.addEventListener("mousemove", function(e){
+    if(p.touching) return;
+    p.tx=(e.clientX/window.innerWidth)*2-1;
+    p.ty=(e.clientY/window.innerHeight)*2-1;
+  }, {passive:true});
+  document.addEventListener("mouseleave", function(){ p.tx=0; p.ty=0; });
+  window.addEventListener("touchstart", function(e){
+    if(!e.touches.length) return;
+    p.touching=true; p.startX=e.touches[0].clientX; p.startY=e.touches[0].clientY;
+  }, {passive:true});
+  window.addEventListener("touchmove", function(e){
+    if(!p.touching||!e.touches.length) return;
+    p.tx=Math.max(-1,Math.min(1,(e.touches[0].clientX-p.startX)/(window.innerWidth*0.35)));
+    p.ty=Math.max(-1,Math.min(1,(e.touches[0].clientY-p.startY)/(window.innerHeight*0.35)));
+  }, {passive:true});
+  const endTouch=function(){ p.touching=false; p.tx=0; p.ty=0; };
+  window.addEventListener("touchend", endTouch, {passive:true});
+  window.addEventListener("touchcancel", endTouch, {passive:true});
+  (function step(){
+    if(!document.body.classList.contains("screen-home")){ p.running=false; return; }
+    const ease=p.touching?0.12:0.065;
+    p.cx+=(p.tx-p.cx)*ease;
+    p.cy+=(p.ty-p.cy)*ease;
+    const bg=stage.querySelector(".layer-bg");
+    const logo=stage.querySelector(".layer-logo");
+    const front=stage.querySelector(".layer-front");
+    if(bg) bg.style.translate=(-p.cx*16).toFixed(2)+"px "+(-p.cy*10).toFixed(2)+"px";
+    if(logo) logo.style.translate=(p.cx*7).toFixed(2)+"px "+(p.cy*5).toFixed(2)+"px";
+    if(front) front.style.translate=(p.cx*20).toFixed(2)+"px "+(p.cy*12).toFixed(2)+"px";
+    requestAnimationFrame(step);
+  })();
+}
+
 // Build the fixed full-bleed hero artboard once (behind all content).
 function buildHero(){
   if(document.querySelector(".hero")) return;
@@ -3612,6 +3740,7 @@ buildHero();
 buildChrome();
 initPWA();
 render();
+startHeroParallax();
 tryAutoFullscreen();
 window.addEventListener("resize",measureSafeZone);
 measureSafeZone();
