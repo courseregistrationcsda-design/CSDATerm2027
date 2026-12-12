@@ -1888,6 +1888,43 @@ window.addEventListener("appinstalled",function(){
   .faq-block .faq-body p:last-child{margin-bottom:0}
   .faq-block .faq-bul{color:var(--ink5);margin-right:6px}
   .faq-block .faq-contact{margin-top:4px}
+  /* Direct Registrar & Enrollment Desk — high-contrast card at the top of the
+     drawer, restyled to match at the bottom. Glacial Mist on Midnight ink. */
+  .faq-block .faq-desk{
+    background:#DCE6EC;border:1.5px solid #0F1C26;border-radius:14px;
+    padding:14px 16px;margin:0 0 18px;
+  }
+  .faq-block .faq-desk--bottom{border-style:solid;border-color:#0F1C26}
+  .faq-block .faq-desk-eyebrow{
+    margin:0 0 10px;font-size:10px;font-weight:800;text-transform:uppercase;
+    letter-spacing:.09em;color:#E01A59;
+  }
+  .faq-block .faq-desk-row{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:7px 0;border-top:1px solid rgba(15,28,38,.14);
+  }
+  .faq-block .faq-desk-row:first-of-type{border-top:none;padding-top:0}
+  .faq-block .faq-desk-id{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .faq-block .faq-desk-id b{font-size:12px;font-weight:800;color:#0F1C26;line-height:1.35}
+  .faq-block .faq-desk-val{
+    font-size:13px;font-weight:600;color:#0F1C26;text-decoration:none;
+    word-break:break-word;overflow-wrap:anywhere;
+  }
+  .faq-block .faq-desk-val.mono{white-space:nowrap}
+  .faq-block a.faq-desk-val:hover{text-decoration:underline}
+  .faq-block .faq-desk-pill{
+    flex:0 0 auto;display:inline-block;
+    padding:8px 14px;border-radius:999px;
+    background:#E01A59;color:#FFFFFF;text-decoration:none;
+    font-size:12px;font-weight:800;letter-spacing:.02em;white-space:nowrap;
+  }
+  .faq-block .faq-desk-pill:hover{background:#C8144E}
+  @media(max-width:768px){
+    .faq-block .faq-desk{padding:13px 14px}
+    /* Stack cleanly at 375px: label above, pill full-width and tappable. */
+    .faq-block .faq-desk-row{flex-direction:column;align-items:stretch;gap:8px}
+    .faq-block .faq-desk-pill{text-align:center;padding:10px 14px}
+  }
   .faq-block .contact-line{font-size:13px;line-height:1.55;padding:7px 2px;border-bottom:1px solid var(--line)}
   .faq-block .contact-line:last-child{border-bottom:none}
   .faq-block .contact-line b{font-weight:700;color:var(--ink)}
@@ -2168,6 +2205,7 @@ const FAQS=[
   {category:"General & Program Track",q:"Where are classes held?",a:"Face-to-face classes take place at the Cordillera School of Digital Arts (CSDA) Studio Lab, 3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio City."},
   {category:"Schedules & Hybrid Delivery",q:"How does the Weekday Masterclass schedule work?",a:"Each of the three 14-week terms (42 sessions each) runs Monday, Wednesday, and Friday (MWF) using a hybrid-to-studio funnel:\n• Module 1 (7 Sessions — Online): Runs 5:00 PM – 7:00 PM MWF so you can ease in from home—whether you're in Baguio, La Trinidad, Itogon, or Tuba—while finalizing your semester or work schedule.\n• Modules 2–4 (35 Sessions — Face-to-Face): Shifts to our Upper Bonifacio Studio Lab with Morning (9:00 AM – 12:00 NN) and Afternoon (1:00 PM – 4:00 PM) blocks.\n• Need evening or fully online hours? An After-Office / Online MWF track is available for Modules 2–4 with a +10% schedule markup."},
   {category:"Schedules & Hybrid Delivery",q:"When do the 2027 terms start?",a:"• Term 1 (Character): Starts Monday, January 11, 2027 — January 11 to April 21, 2027 (42 MWF sessions, holidays skipped)\n• Term 2 (Worldbuilding): Starts Monday, May 10, 2027 — May 10 to August 13, 2027 (42 MWF sessions)\n• Term 3 (Animation): Opens Monday, August 30, 2027; first class meets Friday, September 3, 2027 — September 3 to December 17, 2027 (42 MWF sessions, holidays skipped)"},
+  {category:"Schedules & Hybrid Delivery",q:"What happens to hybrid classes on official holidays?",a:"Official Philippine national holidays and Baguio City local holidays (Good Friday, Araw ng Kagitingan, National Heroes Day, Baguio Charter Day, All Saints' Day, and Feast of the Immaculate Conception) are automatically skipped across both Module 1 (7 Online sessions) and Modules 2–4 (35 Face-to-Face or After-Office sessions). Whenever a holiday falls on a Monday, Wednesday, or Friday, the schedule shifts forward by one MWF session day—meaning your transition from Online to Studio Lab and your final graduation date automatically adjust so you always receive all 42 complete sessions."},
   {category:"Schedules & Hybrid Delivery",q:"What happens if I miss a class?",a:"Every session is recorded and uploaded online so missing a day never means falling behind. Enrolled students can access the session replay and catch-up instructions anytime through the class portal."},
   {category:"Equipment & Studio Perks",q:"Do I need to buy an expensive laptop or drawing tablet before enrolling?",a:"No—especially if you attend Face-to-Face. Our Upper Bonifacio Studio Lab is equipped with studio workstations and pen displays. Active enrollees also get FREE Off-Peak Studio Lab Access (valued at ₱80/hr) outside class hours so you can complete your 2D and 3D assignments on campus without buying gear upfront. (For online sessions, a basic PC/laptop and entry-level pen tablet are recommended.)"},
   {category:"Equipment & Studio Perks",q:"What will I actually finish by the end of each term?",a:"Every module ends with concrete, studio-ready portfolio deliverables:\n• Term 1 (Character): 12+ pieces including anatomy studies, turnarounds, splash art, walk/run cycles, and a rigged 3D character.\n• Term 2 (Worldbuilding): Prop sheets, visual development color keys, 2D backgrounds, and a lit, textured 3D environment.\n• Term 3 (Animation): 2D cutout sequences, Japanese animation (genga/douga + VFX), 3D character acting, and an Original Animated Short capstone."},
@@ -2816,6 +2854,12 @@ const rmState={ termId:TERMS[0].id, planId:"early_bird", delivery:"f2f", testDri
 function rmShortDate(iso){ if(!iso) return ""; const d=parseDate(iso); return d.toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
 // Milestone deliverable for a term — prefers an explicit culminating output,
 // otherwise joins the term's portfolio benefits.
+/* Roadmap card sub-label. Terms whose window skips a class-day holiday say so;
+   a term with no MWF holiday states its plain MWF schedule. */
+function rmSessionLabel(t){
+  const skipped=t.holidays&&t.holidays.length>0;
+  return `${t.sessions} MWF sessions • ${skipped?"Holidays skipped":"MWF schedule"}`;
+}
 function rmMilestone(t){ return t.culminatingOutput || t.benefits.join(" + "); }
 function rmTermMeta(m){ return `${m.sessions} sessions · ${m.mode} ${m.slot}`; }
 
@@ -2855,7 +2899,7 @@ function renderRoadmap(app){
     b.innerHTML=`<span class="rm-badge ${badgeOpen?"open":"soon"}">${badgeText}</span>
       <h3>${esc(t.name)}</h3>
       <p class="rm-dates">${fmtDate(t.startDate)} – ${fmtDate(t.endDate)}</p>
-      <p class="rm-sessions">${t.weeks} weeks · ${t.sessions} sessions</p>
+      <p class="rm-sessions">${rmSessionLabel(t)}</p>
       <div class="rm-milestone">
         <p class="lbl">Portfolio Deliverable</p>
         <p class="val">${esc(rmMilestone(t))}</p>
@@ -3676,20 +3720,47 @@ function renderTermTimeline(app,t){
 /* Right rails: a full-height vertical filmstrip of real work. One-to-one
    pointer/touch drag with momentum inertia; a click under the 5px threshold
    opens the lightbox. Trainer and student work are tagged in the caption. */
-/* Term gallery strip — the EXACT original local files, used verbatim as the
-   card `src`. No query strings, no extension swaps, no generated variants. */
-const TD_STRIP=[
-  {src:"/art/ibaga-character-sheet-csda-png.webp", cap:"Ibaga character sheet", kind:"Trainer Work"},
-  {src:"/art/art-23.jpg", cap:"Composition No. 23", kind:"Student Work"},
-  {src:"/art/3d-showcase-csda-jpg.webp", cap:"Rigged 3D showcase", kind:"Trainer Work"},
-  {src:"/art/art-splash.jpg", cap:"Splash study — colour & form", kind:"Student Work"},
-  {src:"/art/pinnading-character-process-csda-png.webp", cap:"Pinading process", kind:"Trainer Work"},
-  {src:"/art/art-25.jpg", cap:"Composition No. 25", kind:"Student Work"},
-  {src:"/art/inv-lou09-csda-png.webp", cap:"Environment archway", kind:"Student Work"},
-  {src:"/art/sea-slugs-character-sheet-csda-png.webp", cap:"Sea Slugs sheet", kind:"Trainer Work"}
-];
+/* Term gallery strips — one array per term, bound to whichever term's
+   syllabus is open. Term 1 = character art, Term 2 = prop/environment art,
+   Term 3 = animation art. Every entry is an existing local file, used verbatim
+   as the card `src`: no query strings, no extension swaps, no invented names. */
+const TD_STRIPS={
+  "term-1":[
+    {src:"/art/ibaga-character-sheet-csda-png.webp", cap:"Ibaga character sheet", kind:"Trainer Work"},
+    {src:"/art/art-23.jpg", cap:"Composition No. 23", kind:"Student Work"},
+    {src:"/art/3d-showcase-csda-jpg.webp", cap:"Rigged 3D showcase", kind:"Trainer Work"},
+    {src:"/art/art-splash.jpg", cap:"Splash study — colour & form", kind:"Student Work"},
+    {src:"/art/pinnading-character-process-csda-png.webp", cap:"Pinading process", kind:"Trainer Work"},
+    {src:"/art/art-25.jpg", cap:"Composition No. 25", kind:"Student Work"},
+    {src:"/art/inv-lou09-csda-png.webp", cap:"Environment archway", kind:"Student Work"},
+    {src:"/art/sea-slugs-character-sheet-csda-png.webp", cap:"Sea Slugs sheet", kind:"Trainer Work"}
+  ],
+  "term-2":[
+    {src:"/art/axetransparent-3d-asset-csda-png.webp", cap:"Axe — 3D prop asset", kind:"Trainer Work"},
+    {src:"/art/art-cover.jpg", cap:"Original comic & story world", kind:"Trainer Work"},
+    {src:"/art/inv-lou09-csda-png.webp", cap:"Environment archway", kind:"Student Work"},
+    {src:"/art/art-pg01.jpg", cap:"Process page — sketch → finish", kind:"Student Work"},
+    {src:"/art/art-splash.jpg", cap:"Splash study — colour & form", kind:"Student Work"},
+    {src:"/art/inv-1-lou06-csda-png.webp", cap:"Archway study — 3D build", kind:"Student Work"},
+    {src:"/art/december-banner.jpg", cap:"Worldbuilding key art", kind:"Trainer Work"},
+    {src:"/art/art-23.jpg", cap:"Composition No. 23", kind:"Student Work"}
+  ],
+  "term-3":[
+    {src:"/art/pose3-csda-png.webp", cap:"3D character pose study", kind:"Trainer Work"},
+    {src:"/art/art-25.jpg", cap:"2D animation artwork", kind:"Student Work"},
+    {src:"/art/sea-slugs-character-sheet-csda-png.webp", cap:"Character sheet for animation", kind:"Trainer Work"},
+    {src:"/art/3d-showcase-csda-jpg.webp", cap:"Rigged 3D character showcase", kind:"Trainer Work"},
+    {src:"/art/axetransparent-3d-asset-csda-png.webp", cap:"Animated prop asset", kind:"Trainer Work"},
+    {src:"/art/ibaga-character-sheet-2-csda-png.webp", cap:"Ibaga sheet — animation build", kind:"Trainer Work"},
+    {src:"/art/art-pg01.jpg", cap:"Process page — sketch → finish", kind:"Student Work"},
+    {src:"/art/ibaga-character-sheet-csda-png.webp", cap:"Ibaga character sheet", kind:"Trainer Work"}
+  ]
+};
+/* Fallback keeps a caller safe if a term id ever arrives without its own set. */
+const TD_STRIP=TD_STRIPS["term-1"];
+function termStripFor(term){ return (term&&TD_STRIPS[term.id])||TD_STRIP; }
 
-function renderTermFilmstrip(host){
+function renderTermFilmstrip(host,activeStripTerm){
   const strip=el("div"); strip.className="td-strip";
   strip.setAttribute("role","group"); strip.setAttribute("aria-label","Term gallery — drag to browse");
   const track=el("div"); track.className="td-strip-track";
@@ -3697,8 +3768,9 @@ function renderTermFilmstrip(host){
   // Every card points straight at its original local file — no query strings,
   // no extension swaps, no generated variants. Only the native loading hints
   // differ: the first 3 visible cards are eager/high, the rest lazy/low.
-  TD_STRIP.concat(TD_STRIP).forEach((item,i)=>{
-    const idx=i%TD_STRIP.length;
+  const stripItems=termStripFor(activeStripTerm);
+  stripItems.concat(stripItems).forEach((item,i)=>{
+    const idx=i%stripItems.length;
     const card=el("figure"); card.className="td-card";
     card.dataset.stripIndex=idx;
     card.dataset.fullSrc=item.src;
@@ -3784,7 +3856,7 @@ function renderTermFilmstrip(host){
     if(moved>=5) { moved=0; return; }
     const card=e.target.closest&&e.target.closest(".td-card");
     if(!card) return;
-    const item=TD_STRIP[Number(card.dataset.stripIndex)]||TD_STRIP[0];
+    const item=stripItems[Number(card.dataset.stripIndex)]||stripItems[0];
     selectedGalleryItem={src:item.src,cap:item.cap,badge:item.kind,kind:item.kind};
     openGalleryLightbox();
   });
@@ -3812,7 +3884,7 @@ function renderTermDetail(app,t){
   layout.appendChild(main);
   const rail=el("aside"); rail.className="term-rail";
   rail.setAttribute("aria-label","Term class gallery");
-  renderTermFilmstrip(rail);
+  renderTermFilmstrip(rail, t);
   layout.appendChild(rail);
   app.appendChild(layout);
 }
@@ -4845,9 +4917,38 @@ function renderConfirmation(r){
   $("check-email-btn").onclick=()=>{ openCheckEmailPop(r); };
 }
 
+/* The Direct Registrar & Enrollment Desk card. Rendered at the TOP of the
+   drawer (so phone numbers are visible without scrolling past ten questions)
+   and again at the bottom, restyled to match. Every line is tappable. */
+function contactDeskCard(variant){
+  const box=el("div"); box.className="faq-desk"+(variant==="bottom"?" faq-desk--bottom":"");
+  const jofel=SCHOOL.contacts.find(c=>/Jofel/i.test(c.name))||SCHOOL.contacts[SCHOOL.contacts.length-1];
+  const noelle=SCHOOL.contacts.find(c=>/Noelle/i.test(c.name))||SCHOOL.contacts[0];
+  // The school line and Jofel are the same number — show it once, grouped.
+  const groupedName=jofel?"Jofel Valencia · Registrar &amp; School Line":"School Line";
+  const groupedTel=jofel?jofel.telHref:SCHOOL.phoneHref;
+  const groupedDisplay=jofel?jofel.tel:SCHOOL.phoneDisplay;
+  box.innerHTML=`<p class="faq-desk-eyebrow">DIRECT REGISTRAR &amp; ENROLLMENT DESK</p>
+    <div class="faq-desk-row">
+      <div class="faq-desk-id"><b>Enrollment Inbox</b><a class="faq-desk-val" href="mailto:${SCHOOL.enrollmentInbox}">${SCHOOL.enrollmentInbox}</a></div>
+      <a class="faq-desk-pill" href="mailto:${SCHOOL.enrollmentInbox}">Email</a>
+    </div>
+    ${noelle?`<div class="faq-desk-row">
+      <div class="faq-desk-id"><b>${noelle.name} · ${noelle.role}</b><span class="faq-desk-val mono">${noelle.tel}</span></div>
+      <a class="faq-desk-pill" href="tel:${noelle.telHref}">Call / SMS</a>
+    </div>`:""}
+    <div class="faq-desk-row">
+      <div class="faq-desk-id"><b>${groupedName}</b><span class="faq-desk-val mono">${groupedDisplay}</span></div>
+      <a class="faq-desk-pill" href="tel:${groupedTel}">Call / SMS</a>
+    </div>`;
+  return box;
+}
+
 function renderFaqBlock(container, opts){
   const sec=el("section"); sec.className="section faq-block";
   sec.innerHTML=(!opts||opts.title!==false)?`<h2 class="faq-title">Contact and FAQ</h2>`:"";
+  // Above the questions: scannable within the first screenful.
+  sec.appendChild(contactDeskCard());
 
   // FAQ — minimal dividers, no boxes
   const faq=el("div");
@@ -4872,14 +4973,14 @@ function renderFaqBlock(container, opts){
   });
   sec.appendChild(faq);
 
-  // Contact — minimal list, no boxes
+  // Contact — the same desk card again, restyled for the foot of the drawer
   const ct=el("div"); ct.className="faq-contact";
-  ct.innerHTML=`<div class="faq-grp-title">Contact</div>
-    <div class="contact-line"><b>Enrollment inbox</b><br><a class="contact-link" href="mailto:${SCHOOL.enrollmentInbox}">${SCHOOL.enrollmentInbox}</a></div>
-    ${SCHOOL.contacts.map(c=>`<div class="contact-line"><b>${c.name}</b> <span class="muted" style="font-weight:400">· ${c.role}</span><br><a class="contact-link mono" href="tel:${c.telHref}">${c.tel}</a></div>`).join("")}
-    <div class="contact-line"><b>School line</b> <a class="contact-link mono" href="tel:${SCHOOL.phoneHref}">${SCHOOL.phoneDisplay}</a></div>
-    <div class="contact-line"><span class="muted">Legal &amp; Trust: <a class="contact-link" href="#" id="legal-open-link">Terms · Privacy · Acceptable Use · Disclaimer</a></span></div>
+  ct.innerHTML=`<div class="faq-grp-title">Contact</div>`;
+  ct.appendChild(contactDeskCard("bottom"));
+  const foot=el("div");
+  foot.innerHTML=`<div class="contact-line"><span class="muted">Legal &amp; Trust: <a class="contact-link" href="#" id="legal-open-link">Terms · Privacy · Acceptable Use · Disclaimer</a></span></div>
     <div class="contact-line"><span class="muted">Facebook · Messenger · <a class="contact-link" href="${DISCORD_URL}" target="_blank" rel="noopener">Class Discord</a></span></div>`;
+  ct.appendChild(foot);
   sec.appendChild(ct);
   const legalLink=sec.querySelector("#legal-open-link");
   if(legalLink){ legalLink.addEventListener("click",(e)=>{ e.preventDefault(); openLegalPop(); }); }
