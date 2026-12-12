@@ -1072,14 +1072,6 @@ window.addEventListener("appinstalled",function(){
   .rm-left,.rm-est{min-width:0}
   .rm-left{display:flex;flex-direction:column}
   .rm-left .rm-mod-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-  .rm-syllabus-link{
-    flex:0 0 auto;margin-top:2px;
-    font-size:12px;font-weight:700;color:#E01A59;text-decoration:none;
-    white-space:nowrap;border-radius:8px;padding:4px 2px;
-  }
-  .rm-syllabus-link:hover{text-decoration:underline}
-  .rm-syllabus-link:focus-visible{outline:2px solid #E01A59;outline-offset:2px}
-  @media(max-width:767px){ .rm-syllabus-link{font-size:11px} }
   .rm-mod-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
   .rm-mod-head h4{font-size:var(--fs-md);font-weight:800;margin:4px 0 0}
   .rm-chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:10px;font-weight:700;background:var(--accent-bg);color:var(--accent-ink);border:1px solid var(--accent-line)}
@@ -1172,7 +1164,10 @@ window.addEventListener("appinstalled",function(){
   }
   .rm-stage-card.is-open{border-color:#0F1C26}
   .rm-stage-card .rm-stage-head{width:100%;display:flex;align-items:center;gap:10px;border:none;border-radius:0;background:transparent;padding:13px 15px;text-align:left;cursor:pointer}
-  .rm-stage-card .rm-stage-head .rm-stage-chevron{margin-left:auto;color:#0F1C26;font-size:13px;line-height:1;flex:0 0 auto}
+  .rm-stage-card .rm-stage-head .rm-stage-chevron{margin-left:auto;color:#0F1C26;font-size:13px;line-height:1;flex:0 0 auto;transition:color .15s ease}
+  /* Open caret turns ▸ into the brand accent. */
+  .rm-stage-card .rm-stage-head .rm-stage-chevron.is-open{color:#E01A59}
+  .rm-stage-card.is-open .rm-stage-head .rm-stage-chevron{color:#E01A59}
   .rm-module-list{border-top:1px solid #DCE6EC}
   .rm-module-row{
     display:flex;width:100%;align-items:center;gap:10px;padding:12px 15px;
@@ -2979,7 +2974,10 @@ function renderHome(app){
   const ctaRow=el("div"); ctaRow.className="cta-row";
   const cta=el("button"); cta.className="cta-box cta-box--primary"; cta.setAttribute("data-interactive-btn","primary");
   cta.innerHTML='<span class="btn-label">Enroll now<span class="btn-arrow" aria-hidden="true">→</span></span>';
-  cta.onclick=()=>{ openTermId=ebTerm.id; screen="terms"; render(); scrollTop(); };
+  // The syllabus link that used to sit in the Progressive Stages header is
+  // gone, so this CTA is term detail's single entry point. The literal body
+  // stays intact and falls through to the shared guard.
+  cta.onclick=()=>{ openTermId=ebTerm.id; screen="terms"; if(typeof beforeEnterTermDetail==="function") beforeEnterTermDetail(ebTerm.id); render(); scrollTop(); };
   const navCta=el("button"); navCta.className="cta-box cta-box--secondary"; navCta.type="button";
   navCta.setAttribute("data-interactive-btn","secondary");
   navCta.innerHTML='<span class="btn-label">Navigate Masterclass Roadmap<span class="btn-arrow" aria-hidden="true">→</span></span>';
@@ -3101,8 +3099,7 @@ function openModulePreview(term,stageId,code,triggerEl){
     // matching artwork slide active once the modal closes.
     const stageIndex=curriculumFor(term).findIndex(st=>st.id===e.stage.id);
     if(stageIndex>=0){
-      activeArtworkIndex=stageIndex;
-      if(typeof roadmapSync==="function") try{ roadmapSync(e.stage.id,stageIndex); }catch(err){}
+      if(typeof roadmapSync==="function") try{ roadmapSync(e.stage.id); }catch(err){}
     }
   };
   const step=(delta)=>{ const n=index+delta; if(n<0||n>=flat.length) return; index=n; paint(); };
@@ -3122,6 +3119,7 @@ function openModulePreview(term,stageId,code,triggerEl){
   };
   document.addEventListener("keydown",modulePreviewKeyHandler);
   document.body.style.overflow="hidden";         // no background scrolling
+  if(typeof spotLoopPause==="function") try{ spotLoopPause(); }catch(err){}
   const closeBtn=ov.querySelector(".mp-close");
   if(closeBtn&&closeBtn.focus) closeBtn.focus();
 }
@@ -3132,6 +3130,7 @@ function closeModulePreview(){
   if(modulePreviewKeyHandler){ document.removeEventListener("keydown",modulePreviewKeyHandler); modulePreviewKeyHandler=null; }
   document.body.style.overflow="";               // restore scrolling
   activeModalModule=null;
+  if(typeof spotLoopPause==="function") try{ spotLoopPause(); }catch(err){}
   if(modulePreviewReturnFocus&&modulePreviewReturnFocus.focus) modulePreviewReturnFocus.focus();
   modulePreviewReturnFocus=null;
 }
@@ -3383,8 +3382,14 @@ let activeModalModule=null;    // {stageId, code} while the Preview modal is ope
 // Set by the roadmap renderer so the modal can keep the accordion + artwork
 // slide in lockstep with whatever module the visitor stepped to.
 let roadmapSync=null;
-// Index of the artwork slide the preview box is showing (0–3). Kept in sync
-// with the Stage accordion so the two never disagree.
+// One shared timer for the artwork loop, so a roadmap re-render can never
+// leave an orphaned interval advancing the box behind the new one.
+let rmArtworkTimer=0;
+// Re-evaluates the artwork loop's pause conditions (set by the roadmap renderer).
+let spotLoopPause=null;
+// Index of the artwork the bottom preview box is showing. Deliberately
+// DECOUPLED from the accordion, the modal and the term selector: nothing on
+// the curriculum side of the screen is allowed to move it.
 let activeArtworkIndex=0;
 
 const RM_SPOTLIGHTS={
@@ -3408,7 +3413,42 @@ const RM_SPOTLIGHTS={
   ]
 };
 // Local UI state for the roadmap screen (mirrors the component's useState).
-const rmState={ termId:TERMS[0].id, planId:"early_bird", delivery:"f2f", testDrive:false, moduleIds:[], poolOpen:false, spotlightStage:0 };
+const rmState={ termId:TERMS[0].id, planId:"early_bird", delivery:"f2f", testDrive:false, moduleIds:[], poolOpen:false };
+/* ---- Decoupled showcase pool -------------------------------------------
+   One flat pool of every showcase artwork the site ships (the deck the
+   per-term carousels draw from), shuffled with Fisher–Yates so every visit
+   gets a genuinely different order. It is the artwork box's ONLY source of
+   truth: no Term, Stage or Module can steer it. */
+const RM_ARTWORK_POOL=(function(){
+  const seen={}, pool=[];
+  ["term-1","term-2","term-3"].forEach(function(id){
+    (RM_SPOTLIGHTS[id]||[]).forEach(function(art){
+      if(seen[art.src]) return;
+      seen[art.src]=true;
+      pool.push({src:art.src,alt:art.alt});
+    });
+  });
+  for(let i=pool.length-1;i>0;i--){              // Fisher–Yates
+    const j=Math.floor(Math.random()*(i+1));
+    const tmp=pool[i]; pool[i]=pool[j]; pool[j]=tmp;
+  }
+  return pool;
+})();
+/* Caption for a showcase slide: the artwork's own description, never a
+   Stage-locked label. */
+function rmArtworkLabel(art){
+  return (art&&art.alt?art.alt:"").toUpperCase();
+}
+/* The Progressive Stages header no longer carries a "Full syllabus →" link, so
+   every flow that used to enter term detail through it now shares one doorway.
+   Keeping it here means the entry point lives in one place. */
+let rmDeepLink=null;
+let beforeEnterTermDetail=null;
+function rmOpenTermDetail(termId){
+  const id=termId||rmState.termId;
+  if(typeof rmDeepLink==="function"){ rmDeepLink(id); return; }
+  openTermId=id; screen="terms"; render(); scrollTop();
+}
 // Short "MMM D" date for badges, e.g. "Apr 18".
 function rmShortDate(iso){ if(!iso) return ""; const d=parseDate(iso); return d.toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
 // Milestone deliverable for a term — prefers an explicit culminating output,
@@ -3467,9 +3507,8 @@ function renderRoadmap(app){
       // On small screens, selecting a term box asks to view the full syllabus
       // first (confirmation popup). On desktop, selecting updates the panel.
       if(isSmallScreen()){ openSyllabusConfirm(t); return; }
-      rmState.termId=t.id; rmState.spotlightStage=0;
-      activeArtworkIndex=0;       // and on the first artwork slide
-      expandedStageId=1;          // every term opens on Stage 1
+      rmState.termId=t.id;
+      expandedStageId=1;          // every term opens on Stage 1; artwork box untouched
       activeModalModule=null;     // and no stale preview modal
       closeModulePreview();
       render();
@@ -3477,6 +3516,14 @@ function renderRoadmap(app){
     track.appendChild(b);
   });
   app.appendChild(track);
+
+  /* The Progressive Stages header no longer routes anywhere: the inline
+     module drawer + the 80% preview modal are the curriculum surface on this
+     window. Term detail stays reachable from the hero's "Enroll now" CTA,
+     which routes through this guard so the hand-off happens in one place. */
+  beforeEnterTermDetail=(termId)=>{
+    openTermId=termId; screen="terms"; render(); scrollTop();
+  };
 
   const activeTerm=TERMS.find(t=>t.id===rmState.termId)||TERMS[0];
 
@@ -3487,25 +3534,25 @@ function renderRoadmap(app){
   const left=el("div"); left.className="rm-left";
   const ph=phaseForTerm(activeTerm,now);
   const badgeOpenL=ph.phase==="earlyBird"||ph.phase==="open"||ph.phase==="active";
-  const spotlightSlides=RM_SPOTLIGHTS[activeTerm.id];
-  const spotlightIndex=rmState.spotlightStage%spotlightSlides.length;
+  // The artwork box draws from the shuffled showcase pool only.
+  const spotlightSlides=RM_ARTWORK_POOL;
+  const spotlightIndex=((activeArtworkIndex%spotlightSlides.length)+spotlightSlides.length)%spotlightSlides.length;
   const spotlightSlide=spotlightSlides[spotlightIndex];
   left.innerHTML=`<div class="rm-mod-head">
       <div>
         <span class="rm-badge ${badgeOpenL?"open":"soon"}">${badgeOpenL?(ph.phase==="earlyBird"?`TERM ${activeTerm.index} · EARLY BIRD LIVE`:`TERM ${activeTerm.index} · ${ph.phase==="open"?"OPEN NOW":"IN PROGRESS"}`):ph.phase==="closed"?`TERM ${activeTerm.index} · CLOSED`:`TERM ${activeTerm.index} · OPENS ${rmShortDate(activeTerm.openingDate||activeTerm.startDate)}`}</span>
         <h4>${esc(activeTerm.name)} — 4 Progressive Stages</h4>
       </div>
-      <a class="rm-syllabus-link" href="#" id="rm-syllabus-link">Full syllabus →</a>
     </div>
     <div class="rm-mods rm-stages">${curriculumFor(activeTerm).map((stage,i)=>`
       <div class="rm-stage-card${expandedStageId===stage.id?" is-open":""}" data-stage-card="${stage.id}">
-        <button type="button" class="rm-mod rm-stage-head" data-spotlight-stage="${i}"
-                data-stage-toggle="${stage.id}" aria-pressed="${i===spotlightIndex}" aria-expanded="${expandedStageId===stage.id}">
+        <button type="button" class="rm-mod rm-stage-head" data-stage-toggle="${stage.id}"
+                aria-expanded="${expandedStageId===stage.id}" aria-controls="rm-stage-modules-${stage.id}">
           <div class="num">${i+1}</div>
           <div style="min-width:0"><p class="name">${esc(stage.title)}</p><p class="meta">${esc(rmTermMeta(activeTerm.modules[i]||{sessions:stage.modules.reduce((a,m)=>a+(m.sessionEnd-m.sessionStart+1),0)}))}</p></div>
           <span class="rm-stage-chevron" aria-hidden="true">${expandedStageId===stage.id?"▾":"▸"}</span>
         </button>
-        <div class="rm-module-list"${expandedStageId===stage.id?"":" hidden"}>${stage.modules.map(m=>`
+        <div class="rm-module-list" id="rm-stage-modules-${stage.id}"${expandedStageId===stage.id?"":" hidden"}>${stage.modules.map(m=>`
           <button type="button" class="rm-module-row" data-module-code="${esc(m.code)}" data-stage-id="${stage.id}"
                   aria-haspopup="dialog" aria-label="${esc(m.code)} — ${esc(m.title)} ${esc(sessionSpan(m))}">
             <span class="rm-module-badge">${esc(m.code)}</span>
@@ -3520,7 +3567,7 @@ function renderRoadmap(app){
     </div>
     <div class="rm-mod-foot rm-art-footer">
       <div class="rm-art-frame">
-      <div class="rm-spotlight" role="button" tabindex="0" aria-haspopup="dialog" aria-label="View Stage 0${spotlightIndex+1} artworks — ${esc(activeTerm.name)}, ${esc(activeTerm.modules[spotlightIndex].name)}">
+      <div class="rm-spotlight" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Artwork preview — ${esc(spotlightSlide.alt)}. Opens the full student gallery.">
         <div class="rm-spot-track" data-spot-track style="transform:translateX(-${spotlightIndex*100}%)">
           ${spotlightSlides.map((slide,i)=>`<div class="rm-spot-slide" data-spot-slide="${i}">
             <img class="rm-spotlight-image${i===spotlightIndex?" is-entering":""}" src="${slide.src}" alt="${esc(slide.alt)}" draggable="false"${i===spotlightIndex?"":` loading="lazy"`}>
@@ -3528,10 +3575,10 @@ function renderRoadmap(app){
         </div>
         <button type="button" class="rm-spotlight-nav rm-spotlight-prev" aria-label="Previous artwork">‹</button>
         <button type="button" class="rm-spotlight-nav rm-spotlight-next" aria-label="Next artwork">›</button>
-        <span class="rm-spotlight-caption">STAGE 0${spotlightIndex+1} · ${esc(activeTerm.modules[spotlightIndex].name)}</span>
+        <span class="rm-spotlight-caption">${esc(rmArtworkLabel(spotlightSlide))}</span>
         <button type="button" class="rm-spotlight-browse" aria-haspopup="dialog" aria-label="View all student artworks">View all artworks</button>
-        <div class="rm-spotlight-dots" role="group" aria-label="Choose a stage artwork">
-          ${activeTerm.modules.map((m,i)=>`<button type="button" class="rm-spotlight-dot${i===spotlightIndex?" active":""}" data-spotlight-stage="${i}" aria-label="Show Stage ${i+1} artwork" aria-pressed="${i===spotlightIndex}"></button>`).join("")}
+        <div class="rm-spotlight-dots" role="group" aria-label="Choose a showcase artwork">
+          ${spotlightSlides.map((art,i)=>`<button type="button" class="rm-spotlight-dot${i===spotlightIndex?" active":""}" data-artwork-dot="${i}" aria-label="Show artwork ${i+1} of ${spotlightSlides.length}" aria-pressed="${i===spotlightIndex}"></button>`).join("")}
         </div>
       </div>
       </div>
@@ -3542,85 +3589,128 @@ function renderRoadmap(app){
   let spotTouchStartX=0, spotTouchStartY=0, spotDeltaX=0, spotDeltaY=0;
   let spotTracking=false, spotSwiping=false;
 
-  // One source of truth for "which stage is current": the accordion, the
-  // artwork track, the tag pill and the compact dots always move together.
+  /* ------------------------------------------------------------
+     PROGRESSIVE STAGES ACCORDION
+     The header is the only thing that opens or closes a drawer. Exactly one
+     card is open at a time (or none), and that state is mirrored onto the
+     class, the [hidden] attribute, the caret glyph and aria-expanded so the
+     visual and the accessibility tree can never disagree.
+     ------------------------------------------------------------ */
   const setExpandedStage=(id)=>{
-    expandedStageId=id;
+    expandedStageId=id||0;
     left.querySelectorAll("[data-stage-card]").forEach((card)=>{
-      const open=Number(card.dataset.stageCard)===id;
+      const open=Number(card.dataset.stageCard)===expandedStageId;
       card.classList.toggle("is-open",open);
       const list=card.querySelector(".rm-module-list");
       if(list) list.hidden=!open;
       const chev=card.querySelector(".rm-stage-chevron");
-      if(chev) chev.textContent=open?"▾":"▸";
+      if(chev){ chev.textContent=open?"▾":"▸"; chev.classList.toggle("is-open",open); }
       const head=card.querySelector("[data-stage-toggle]");
       if(head) head.setAttribute("aria-expanded",String(open));
     });
   };
+  setExpandedStage(expandedStageId);              // Stage 1 open on mount
+  /* The Module Preview modal walks the term's flat module list; when it lands
+     on a module in another stage, that stage's drawer opens so closing the
+     modal leaves the visitor exactly where the module lives. The artwork box
+     is deliberately NOT part of this hand-off. */
+  roadmapSync=(stageId)=>{ if(document.contains(left)) setExpandedStage(stageId); };
 
-  const updateSpotlight=(stageIndex,opts)=>{
-    const total=spotlightSlides.length;
-    const index=((stageIndex%total)+total)%total;
-    rmState.spotlightStage=index;
+  /* ------------------------------------------------------------
+     ARTWORK BOX — a shuffled, self-advancing showcase loop
+     Reads the pool and nothing else: clicking a Stage, opening a Module or
+     switching Terms cannot steer it.
+     ------------------------------------------------------------ */
+  const spotCount=()=>spotlightSlides.length||1;
+  const spotCaption=(index)=>{
+    const cap=spotlight.querySelector(".rm-spotlight-caption");
+    if(cap) cap.textContent=rmArtworkLabel(spotlightSlides[index]);
+  };
+  const spotAnnounce=(index)=>{
+    spotlight.setAttribute("aria-label",`Artwork preview — ${spotlightSlides[index].alt}. Opens the full student gallery.`);
+  };
+  let spotTouching=false, spotHovered=false;
+  const spotPaused=()=>spotTouching||spotHovered||activeModalModule!==null||HERO_REDUCED_MOTION;
+  const stopSpotLoop=()=>{ if(rmArtworkTimer){ clearInterval(rmArtworkTimer); rmArtworkTimer=0; } };
+  const startSpotLoop=()=>{
+    stopSpotLoop();
+    if(spotPaused()) return;
+    rmArtworkTimer=setInterval(()=>{
+      if(spotPaused()||!document.contains(left)||!document.body.classList.contains("screen-roadmap")){ stopSpotLoop(); return; }
+      updateSpotlight(activeArtworkIndex+1);       // wraps at the end
+    },4500);
+  };
+  stopSpotLoop();                                 // retire any previous render's timer
+
+  const updateSpotlight=(index)=>{
+    const total=spotCount();
+    const next=((index%total)+total)%total;        // seamless wrap both ways
+    activeArtworkIndex=next;
     spotTrack.style.transition="";
-    spotTrack.style.transform=`translateX(-${index*100}%)`;
-    left.querySelectorAll("[data-stage-toggle]").forEach((row,i)=>{
-      row.classList.toggle("active",i===index);
-      if(i===index) row.setAttribute("aria-pressed","true");
-      else row.setAttribute("aria-pressed","false");
-    });
+    spotTrack.style.transform=`translateX(-${next*100}%)`;
     spotSlides.forEach((slide,i)=>{
       const img=slide.querySelector(".rm-spotlight-image");
       if(!img) return;
-      img.classList.toggle("is-entering",i===index);
-      if(i===index) img.removeAttribute("loading");
+      img.classList.toggle("is-entering",i===next);
+      if(i===next) img.removeAttribute("loading");
     });
-    spotlight.setAttribute("aria-label",`View Stage 0${index+1} artworks — ${activeTerm.name}, ${activeTerm.modules[index].name}`);
-    spotlight.querySelector(".rm-spotlight-caption").textContent=`STAGE 0${index+1} • ${activeTerm.modules[index].name.toUpperCase()}`;
-    spotlight.querySelectorAll(".rm-spotlight-dot").forEach((dot,i)=>{
-      dot.classList.toggle("active",i===index);
-      dot.setAttribute("aria-pressed",String(i===index));
+    spotAnnounce(next);
+    spotCaption(next);
+    spotlight.querySelectorAll("[data-artwork-dot]").forEach((dot,i)=>{
+      dot.classList.toggle("active",i===next);
+      dot.setAttribute("aria-pressed",String(i===next));
     });
-    // Choosing a stage opens exactly that stage's accordion card.
-    if(!(opts&&opts.keepAccordion)) setExpandedStageLike(index);
   };
 
-  const setExpandedStageLike=(index)=>{
-    const stage=curriculumFor(activeTerm)[index];
-    if(stage) setExpandedStage(stage.id);
-  };
-
-  // Modal stepping lands back on the matching accordion card + artwork slide.
-  roadmapSync=(stageId,stageIndex)=>{
-    if(!document.contains(left)) return;
-    setExpandedStage(stageId);
-    updateSpotlight(stageIndex,{keepAccordion:true});
-    setExpandedStage(stageId);
-  };
-
-  left.querySelectorAll("[data-spotlight-stage]").forEach((button)=>{
-    button.addEventListener("click",()=>updateSpotlight(Number(button.dataset.spotlightStage)));
+  spotlight.querySelectorAll("[data-artwork-dot]").forEach((dot)=>{
+    dot.addEventListener("click",(event)=>{
+      event.stopPropagation();                     // never bubbles into the opener
+      updateSpotlight(Number(dot.dataset.artworkDot));
+      startSpotLoop();                             // restart the 4.5s clock
+    });
   });
-  spotlight.querySelector(".rm-spotlight-prev").addEventListener("click",()=>updateSpotlight(rmState.spotlightStage-1));
-  spotlight.querySelector(".rm-spotlight-next").addEventListener("click",()=>updateSpotlight(rmState.spotlightStage+1));
+  spotlight.querySelector(".rm-spotlight-prev").addEventListener("click",(event)=>{
+    event.stopPropagation();
+    updateSpotlight(activeArtworkIndex-1);
+    startSpotLoop();
+  });
+  spotlight.querySelector(".rm-spotlight-next").addEventListener("click",(event)=>{
+    event.stopPropagation();
+    updateSpotlight(activeArtworkIndex+1);
+    startSpotLoop();
+  });
   spotlight.querySelector(".rm-spotlight-browse").addEventListener("click",openArtworkBrowser);
+  // Desktop hover pauses the loop so a piece can be studied; leaving resumes.
+  spotlight.addEventListener("mouseenter",()=>{ spotHovered=true; stopSpotLoop(); });
+  spotlight.addEventListener("mouseleave",()=>{ spotHovered=false; startSpotLoop(); });
+  // A hidden tab must not burn timers either.
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.contains(left)){ stopSpotLoop(); return; }   // this panel is gone
+    if(document.visibilityState==="hidden") stopSpotLoop(); else startSpotLoop();
+  });
+  /* The Module Preview modal is one of the loop's pause conditions, so opening
+     or closing it re-evaluates the timer through this hook. */
+  spotLoopPause=()=>{ if(spotPaused()) stopSpotLoop(); else startSpotLoop(); };
+  startSpotLoop();
 
-  // ---- Progressive Stages accordion (Stage 1 open by default) ----
+  // ---- Progressive Stages accordion -------------------------------------
+  // The header no longer carries data-spotlight-stage, so a stage click can
+  // never collide with the artwork box. Pure open/close semantics: clicking
+  // the open card closes it, clicking a closed one opens it.
   left.querySelectorAll("[data-stage-toggle]").forEach((button)=>{
-    button.addEventListener("click",()=>{
+    button.addEventListener("click",(event)=>{
+      event.stopPropagation();
       const id=Number(button.dataset.stageToggle);
-      setExpandedStage(expandedStageId===id?0:id);   // toggles open/closed
+      setExpandedStage(expandedStageId===id?0:id);
     });
   });
   // ---- Module rows open the Module Preview modal ----
   left.querySelectorAll(".rm-module-row").forEach((row)=>{
-    row.addEventListener("click",()=>openModulePreview(activeTerm,Number(row.dataset.stageId),row.dataset.moduleCode,row));
+    row.addEventListener("click",(event)=>{
+      event.stopPropagation();                     // mandatory: never toggles the stage
+      openModulePreview(activeTerm,Number(row.dataset.stageId),row.dataset.moduleCode,row);
+    });
   });
-  // Compact entry to the full syllabus window — the big footer button is gone,
-  // so term detail stays reachable from this header link.
-  const sylLink=left.querySelector("#rm-syllabus-link");
-  if(sylLink) sylLink.onclick=(e)=>{ e.preventDefault(); openTermId=activeTerm.id; screen="terms"; render(); scrollTop(); };
-
   /* ------------------------------------------------------------
      Artwork track gestures (phone + tablet, ≤1024px)
      Vertical scrolling always wins: we only take over the gesture when the
@@ -3630,8 +3720,8 @@ function renderRoadmap(app){
      ------------------------------------------------------------ */
   const trackWidth=()=>spotlight.clientWidth||1;
   const dragOffset=(delta)=>{
-    const atFirst=rmState.spotlightStage===0&&delta>0;
-    const atLast=rmState.spotlightStage===spotlightSlides.length-1&&delta<0;
+    const atFirst=activeArtworkIndex===0&&delta>0;
+    const atLast=activeArtworkIndex===spotlightSlides.length-1&&delta<0;
     const limit=trackWidth()*0.35;
     const damped=atFirst||atLast?delta*0.25:delta;
     return Math.max(-limit,Math.min(limit,damped));
@@ -3643,6 +3733,7 @@ function renderRoadmap(app){
     spotTouchStartX=touch.clientX; spotTouchStartY=touch.clientY;
     spotDeltaX=0; spotDeltaY=0;
     spotTracking=true; spotSwiping=false;
+    spotTouching=true; stopSpotLoop();             // a finger down pauses the loop
     spotTrack.style.transition="none";
   },{passive:true});
 
@@ -3657,12 +3748,12 @@ function renderRoadmap(app){
       }else if(Math.abs(spotDeltaY)>10){
         spotTracking=false;                     // vertical scroll — hands off
         spotTrack.style.transition="";
-        spotTrack.style.transform=`translateX(-${rmState.spotlightStage*100}%)`;
+        spotTrack.style.transform=`translateX(-${activeArtworkIndex*100}%)`;
         return;
       }
     }
     if(spotSwiping){
-      const px=-rmState.spotlightStage*trackWidth()+dragOffset(spotDeltaX);
+      const px=-activeArtworkIndex*trackWidth()+dragOffset(spotDeltaX);
       spotTrack.style.transform=`translateX(${px}px)`;
     }
   },{passive:true});
@@ -3671,17 +3762,24 @@ function renderRoadmap(app){
     if(!spotTracking&&!spotSwiping) return;
     spotTracking=false;
     spotTrack.style.transition="";
-    if(!spotSwiping){ spotTrack.style.transform=`translateX(-${rmState.spotlightStage*100}%)`; return; }
+    spotTouching=false;
+    if(!spotSwiping){
+      spotTrack.style.transform=`translateX(-${activeArtworkIndex*100}%)`;
+      startSpotLoop();
+      return;
+    }
     spotSwiping=false;
-    if(spotDeltaX<=-40) updateSpotlight(rmState.spotlightStage+1);       // next, wrapping
-    else if(spotDeltaX>=40) updateSpotlight(rmState.spotlightStage-1);   // previous
-    else updateSpotlight(rmState.spotlightStage);                        // snap back
+    if(spotDeltaX<=-40) updateSpotlight(activeArtworkIndex+1);       // next, wrapping
+    else if(spotDeltaX>=40) updateSpotlight(activeArtworkIndex-1);   // previous
+    else updateSpotlight(activeArtworkIndex);                        // snap back
+    startSpotLoop();
   };
   spotlight.addEventListener("touchend",endSpotTouch,{passive:true});
   spotlight.addEventListener("touchcancel",()=>{
-    spotTracking=false; spotSwiping=false; spotDeltaX=0; spotDeltaY=0;
+    spotTracking=false; spotSwiping=false; spotTouching=false; spotDeltaX=0; spotDeltaY=0;
     spotTrack.style.transition="";
-    spotTrack.style.transform=`translateX(-${rmState.spotlightStage*100}%)`;
+    spotTrack.style.transform=`translateX(-${activeArtworkIndex*100}%)`;
+    startSpotLoop();
   },{passive:true});
 
   // The artwork frame is one big button: a tap (under 8px of travel) opens the
@@ -3703,8 +3801,10 @@ function renderRoadmap(app){
   spotlight.addEventListener("keydown",(event)=>{
     if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
     event.preventDefault();
-    updateSpotlight(rmState.spotlightStage+(event.key==="ArrowRight"?1:-1));
-  });  panel.appendChild(left);
+    updateSpotlight(activeArtworkIndex+(event.key==="ArrowRight"?1:-1));
+    startSpotLoop();
+  });
+  panel.appendChild(left);
 
   // Right: unified Tuition Summary — the promo estimator and the tuition
   // summary are one panel driven by a single buildQuote call (they share the

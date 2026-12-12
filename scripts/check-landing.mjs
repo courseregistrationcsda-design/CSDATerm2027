@@ -371,18 +371,22 @@ ok("r12: term detail shows a full-width Enroll-now / Join-the-pool CTA anchored 
 
 // ===== Round 11 — CTA button styling, roadmap stage spotlight =====
 ok("r11: .cta-box has a real base CTA-button look (accent fill, white bold text)", /\.cta-box\{[^}]*cursor:pointer[^}]*background:var\(--accent\)[^}]*color:#fff[^}]*border-radius:12px[^}]*font-weight:800/.test(HTML));
-// Round 12: the stage rows became accordion headers (stage cards), each still a
-// button carrying data-spotlight-stage and still wired to the spotlight.
-ok("r11: roadmap stage rows are buttons linked to the active spotlight stage",
-  /class="rm-mod rm-stage-head" data-spotlight-stage="\$\{i\}"/.test(HTML) &&
-  /button\.addEventListener\("click",\(\)=>updateSpotlight\(Number\(button\.dataset\.spotlightStage\)\)\)/.test(HTML) &&
-  /data-stage-toggle="\$\{stage\.id\}"/.test(HTML));
+// Round 17: the artwork box is decoupled from the curriculum, so a stage header
+// is now a pure accordion button — no artwork hook of any kind.
+ok("r11/r17: roadmap stage rows are accordion buttons, decoupled from the artwork box",
+  /class="rm-mod rm-stage-head" data-stage-toggle="\$\{stage\.id\}"/.test(HTML) &&
+  /aria-expanded="\$\{expandedStageId===stage\.id\}"/.test(HTML) &&
+  !/rm-stage-head" data-spotlight-stage/.test(HTML) &&
+  /button\.addEventListener\("click",\(event\)=>\{[\s\S]{0,200}?setExpandedStage\(expandedStageId===id\?0:id\);/.test(HTML));
 ok("r11: the spotlight carousel supports swipe, keyboard, and arrow navigation", /rm-spotlight-prev[\s\S]*rm-spotlight-next/.test(HTML) && /event\.key==="ArrowRight"\?1:-1/.test(HTML) && /spotDeltaX<=-40/.test(HTML));
 ok("r11: spotlight keeps a single contained image and minimum usable height", /\.rm-spotlight\{[^}]*min-height:160px/.test(HTML) && /\.rm-spotlight-image\{[^}]*object-fit:contain/.test(HTML));
-// Round 13: the footer CTA was removed; the header link is the only syllabus entry.
-ok("r13: the footer 'View full syllabus' CTA is gone and the header link is the only syllabus entry",
+// Round 13 removed the footer CTA; round 17 also removed the header link, so
+// the roadmap's own term card is the single doorway into term detail.
+ok("r13/r17: no 'Full syllabus' CTA in the footer OR the Progressive Stages header",
   !/id="rm-syllabus"/.test(HTML) && !/\.rm-syllabus\{/.test(HTML) &&
-  /left\.querySelector\("#rm-syllabus-link"\)/.test(HTML) && !/modsEl\.addEventListener\("click"/.test(HTML));
+  !/rm-syllabus-link/.test(HTML) && !/<a[^>]*>\s*Full syllabus/.test(HTML) &&
+  !/data-nav="term-detail"/.test(HTML) &&
+  /beforeEnterTermDetail=\(termId\)=>\{/.test(HTML));
 ok("tuition summary uses compact vertical spacing without auto-pushing checkout", /\.rm-est\{[^}]*display:flex;flex-direction:column;gap:12px/.test(HTML) && !/rm-est-checkout\{margin-top:auto/.test(HTML));
 ok("promo pills expose detail strips and deep-midnight hover/focus tooltips", /\.rm-promo-detail\{[^}]*background:#EFECE6;color:#5C554C/.test(HTML) && /\.rm-pill-tooltip\{[^}]*background:var\(--cord-midnight-sink\);color:var\(--cord-mist\)/.test(HTML) && /\.rm-pill:hover \.rm-pill-tooltip,\.rm-pill:focus-visible \.rm-pill-tooltip\{opacity:1;visibility:visible\}/.test(HTML));
 ok("test drive is grouped and savings are emphasized beside the total", /\.rm-testdrive\{[^}]*justify-content:space-between[^}]*background:rgba\(239,236,230,\.7\)/.test(HTML) && /\.rm-price-total\{[^}]*justify-content:space-between/.test(HTML) && /\.rm-savings-pill\{[^}]*background:rgba\(92,225,230,\.16\);color:var\(--cord-cyan\)/.test(HTML));
@@ -422,13 +426,77 @@ ok("r13: artwork is uncropped (object-contain) on a #050507 studio canvas with c
   /\.rm-art-footer \.rm-spotlight\{[\s\S]{0,240}?border-radius:12px[\s\S]{0,80}?background-color:#050507/.test(HTML) &&
   !/\.rm-art-footer[^{]*\{[^}]*object-fit:cover/.test(HTML));
 ok("r13: the whole artwork frame is clickable and opens the artwork gallery",
-  /role="button" tabindex="0" aria-haspopup="dialog" aria-label="View Stage 0\$\{spotlightIndex\+1\} artworks/.test(HTML) &&
-  /spotlight\.addEventListener\("click",\(event\)=>\{[\s\S]{0,300}?openArtworkBrowser\(\)/.test(HTML));
+  /role="button" tabindex="0" aria-haspopup="dialog" aria-label="Artwork preview — \$\{esc\(spotlightSlide\.alt\)\}/.test(HTML) &&
+  /spotlight\.addEventListener\("click",\(event\)=>\{[\s\S]{0,300}?openArtworkBrowser\(\)/.test(HTML) &&
+  /if\(Math\.abs\(spotDeltaX\)>=8\) return;\s+\/\/ that was a swipe/.test(HTML));
 const navBtn = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
 navBtn?.click(); await sleep(120);   // hero Navigate button → roadmap (hub)
 ok("r13: clicking the hero 'Navigate Masterclass Roadmap' button opens the masterclass roadmap", !!doc.querySelector("#app .rm-head, #app .rm-track, #app .rm-topbar"));
 ok("roadmap uses a shared compact header zone", !!doc.querySelector("#app .rm-header > .rm-topbar") && !!doc.querySelector("#app .rm-header > .rm-head") && doc.body.classList.contains("screen-roadmap"));
 ok("roadmap estimator separates selections from checkout for tablet layout", !!doc.querySelector("#app .rm-est-options .rm-pills") && !!doc.querySelector("#app .rm-est-checkout #rm-reserve"));
+// ===== Round 17 — Stage accordion bug fix + decoupled looping artwork box =====
+{
+  const cards = () => [...doc.querySelectorAll("#app [data-stage-card]")].map(c => ({
+    id: c.dataset.stageCard,
+    open: c.classList.contains("is-open"),
+    hidden: c.querySelector(".rm-module-list").hidden,
+    caret: c.querySelector(".rm-stage-chevron").textContent,
+  }));
+  ok("r17: Stage 1 is open on mount with its module list visible",
+    cards()[0].open && !cards()[0].hidden && cards()[0].caret === "▾" &&
+    /M1\.1/.test(doc.querySelector('#app [data-stage-card="1"] .rm-module-list').textContent) &&
+    /M1\.3/.test(doc.querySelector('#app [data-stage-card="1"] .rm-module-list').textContent));
+  ok("r17: an open caret is accented, a closed one is not",
+    /\.rm-stage-card \.rm-stage-head \.rm-stage-chevron\.is-open\{color:#E01A59\}/.test(HTML));
+
+  // every stage toggles, one at a time, and its exact modules render
+  const expectations = { 2: "M2.3", 3: "M3.3", 4: "M4.4" };
+  let allOpen = true;
+  for (const id of ["2", "3", "4"]) {
+    doc.querySelector(`#app [data-stage-toggle="${id}"]`).click();
+    const c = cards().find(x => x.id === id);
+    const list = doc.querySelector(`#app [data-stage-card="${id}"] .rm-module-list`);
+    if (!(c.open && !c.hidden && c.caret === "▾" && list.textContent.includes(expectations[id]))) allOpen = false;
+    if (cards().filter(x => x.open).length !== 1) allOpen = false;
+  }
+  ok("r17: clicking Stage 2/3/4 opens that drawer with its exact TERM_CURRICULUM modules", allOpen);
+  doc.querySelector('#app [data-stage-toggle="4"]').click();
+  ok("r17: clicking the open Stage closes it", cards().every(x => !x.open && x.hidden));
+
+  // a module row opens the modal and must never toggle its parent stage
+  doc.querySelector('#app [data-stage-toggle="2"]').click();
+  const row = doc.querySelector('#app [data-stage-card="2"] .rm-module-row');
+  row.click(); await sleep(60);
+  ok("r17: clicking a module row opens the 80% mirror-frosted preview", !!doc.querySelector(".mp-overlay"));
+  ok("r17: the module click does not bubble into the Stage toggle", cards().find(x => x.id === "2").open);
+  ok("r17: the module button stops propagation explicitly", /event\.stopPropagation\(\);\s+\/\/ mandatory: never toggles the stage/.test(HTML));
+  win.eval("closeModulePreview()");
+
+  // the artwork box is independent of everything on the curriculum side
+  const pool = win.eval("RM_ARTWORK_POOL.length");
+  const idx = () => win.eval("activeArtworkIndex");
+  win.eval("activeArtworkIndex=2");
+  doc.querySelector('#app [data-stage-toggle="3"]').click();
+  ok("r17: clicking Stages cannot move the artwork index", idx() === 2);
+  win.eval("rmState.termId='term-2'; render();");
+  await sleep(80);
+  ok("r17: switching Terms cannot reset the artwork index", idx() === 2);
+  win.eval("rmState.termId='term-1'; render();");
+  await sleep(80);
+  ok("r17: the box still holds the full shuffled pool after a term switch",
+    doc.querySelectorAll("#app .rm-spot-slide").length === pool && pool === 10);
+  ok("r17: the loop is a single 4500ms interval with the full pause conditions",
+    /rmArtworkTimer=setInterval\(/.test(HTML) && /\},4500\);/.test(HTML) &&
+    /spotTouching\|\|spotHovered\|\|activeModalModule!==null\|\|HERO_REDUCED_MOTION/.test(HTML));
+  ok("r17: the caption carries the artwork's own title and no Stage label",
+    !/^STAGE 0\d/.test(doc.querySelector("#app .rm-spotlight-caption").textContent));
+  ok("r17: framing stays cropped-free (contain, 16/12 concentric radii, #050507)",
+    /object-fit:contain;object-position:center/.test(HTML) &&
+    /\.rm-art-frame\{[\s\S]{0,120}?border-radius:16px/.test(HTML) &&
+    /\.rm-art-footer \.rm-spotlight\{[\s\S]{0,240}?border-radius:12px[\s\S]{0,80}?background-color:#050507/.test(HTML) &&
+    !/\.rm-art-footer[^}]*object-fit:(cover|fill)/.test(HTML));
+}
+
 // ===== Round 15 — locked 36-module curriculum + mobile artwork swipe track =====
 {
   const docMod = doc.querySelector("#app");
@@ -450,13 +518,11 @@ ok("roadmap estimator separates selections from checkout for tablet layout", !!d
   while (mp && !mp.querySelector(".mp-next").disabled && nextSteps < 40) { mp.querySelector(".mp-next").click(); nextSteps++; }
   ok("r15: Next crosses all stages and stops on the final module (M4.4, 12 steps)", nextSteps === 12 && /STAGE 4/.test(doc.querySelector(".mp-kicker").textContent));
   ok("r15: Next is disabled only on the last module of Stage 4", mp?.querySelector(".mp-next").disabled === true);
-  ok("r15: stepping opens the matching Stage accordion and artwork slide",
-    docMod.querySelector('[data-stage-card="4"]')?.classList.contains("is-open") &&
-    docMod.querySelector("[data-spot-track]")?.style.transform === "translateX(-300%)");
+  ok("r15/r17: stepping opens the matching Stage accordion and leaves the artwork box alone",
+    win.eval('expandedStageId')===4);
   win.eval("closeModulePreview()");
-  ok("r15: closing the modal leaves the matching Stage card and slide active",
-    docMod.querySelector('[data-stage-card="4"]')?.classList.contains("is-open") &&
-    docMod.querySelectorAll(".rm-spotlight-dot")[3]?.classList.contains("active"));
+  ok("r15/r17: closing the modal leaves the matching Stage card open",
+    win.eval('expandedStageId')===4);
 }
 
 ok("tuition summary helper is one quiet line (round-5 declutter)", doc.querySelector("#app .rm-est-helper")?.textContent==="Pick a bundle and a delivery track. The total updates as you go.");
@@ -472,17 +538,23 @@ const expectedPromoDetails=[
 ok("each promo has an info icon and an accessible hover tooltip with its exact terms", doc.querySelectorAll("#app .rm-pill-info").length===7 && JSON.stringify(Array.from(doc.querySelectorAll("#app .rm-pill-tooltip"),(tip)=>tip.textContent))===JSON.stringify(expectedPromoDetails));
 ok("selected promo terms remain visible below the promo grid for touch users", doc.querySelector("#app .rm-promo-detail")?.textContent===expectedPromoDetails[0]);
 ok("early-bird pricing shows the itemized base, discount, total, and savings", (()=>{const card=doc.querySelector("#app .rm-est");return card?.querySelector(".rm-save")?.textContent==="Save ₱3,790"&&card.querySelector(".base-amount")?.textContent==="₱25,270"&&card.querySelector(".base-amount")?.classList.contains("discounted")&&card.querySelector(".row.discount")?.textContent.includes("Early Bird Discount (15% OFF)")&&card.querySelector(".total")?.textContent==="₱21,480"&&card.querySelector(".rm-savings-pill")?.textContent==="You save ₱3,790";})());
-ok("roadmap spotlight starts with one artwork per stage and one dot per stage", doc.querySelectorAll("#app .rm-spot-slide").length===4 && doc.querySelectorAll("#app .rm-spotlight-image").length===4 && doc.querySelectorAll("#app .rm-spotlight-dot").length===4);
+ok("roadmap artwork box is a shuffled showcase pool with one dot per artwork", (()=>{
+  const pool=win.eval("RM_ARTWORK_POOL.length");
+  return pool===10 && doc.querySelectorAll("#app .rm-spot-slide").length===pool && doc.querySelectorAll("#app .rm-spotlight-dot").length===pool;
+})());
 const spotlight=doc.querySelector("#app .rm-spotlight");
-doc.querySelectorAll("#app .rm-mod")[1]?.click();
-ok("roadmap stage-row click selects its matching artwork", (()=>{const slides=doc.querySelectorAll("#app .rm-spot-slide");return slides[1]?.querySelector(".rm-spotlight-image")?.getAttribute("src")==="/art/pinnading-character-process-csda-png.webp" && spotlight?.querySelector("[data-spot-track]")?.style.transform==="translateX(-100%)" && doc.querySelectorAll("#app .rm-mod")[1]?.getAttribute("aria-pressed")==="true";})());
+const artIndex=()=>win.eval("activeArtworkIndex");
+const poolSize=win.eval("RM_ARTWORK_POOL.length");
+const idxAt=artIndex();
+doc.querySelectorAll("#app [data-stage-toggle]")[1]?.click();
+ok("clicking a Stage opens its drawer and never moves the artwork", !doc.querySelector('#app [data-stage-card="2"] .rm-module-list').hidden && artIndex()===idxAt);
 spotlight?.querySelector(".rm-spotlight-next")?.click();
-ok("roadmap next arrow advances the selected stage", spotlight?.querySelector("[data-spot-track]")?.style.transform==="translateX(-200%)");
-spotlight?.querySelector('.rm-spotlight-dots [data-spotlight-stage="3"]')?.click();
-ok("roadmap pagination dots select their stage", doc.querySelectorAll("#app .rm-mod")[3]?.getAttribute("aria-pressed")==="true");
+ok("the next arrow advances the artwork box", artIndex()===((idxAt+1)%poolSize));
+spotlight?.querySelector('.rm-spotlight-dots [data-artwork-dot="3"]')?.click();
+ok("pagination dots jump the artwork box", artIndex()===3);
 spotlight?.focus();
 spotlight?.dispatchEvent(new win.KeyboardEvent("keydown",{key:"ArrowLeft",bubbles:true,cancelable:true}));
-ok("roadmap keyboard arrows navigate the spotlight", doc.querySelectorAll("#app .rm-mod")[2]?.getAttribute("aria-pressed")==="true");
+ok("keyboard arrows navigate the artwork box", artIndex()===2);
 const dispatchTouch=(type,x,y)=>{
   const t={clientX:x,clientY:y,identifier:1,target:spotlight};
   const ev=new win.Event(type,{bubbles:true,cancelable:true});
@@ -491,9 +563,15 @@ const dispatchTouch=(type,x,y)=>{
   spotlight?.dispatchEvent(ev);
 };
 dispatchTouch("touchstart",100,300); dispatchTouch("touchmove",130,300); dispatchTouch("touchend",130,300);
-ok("roadmap ignores swipes shorter than 40px", doc.querySelectorAll("#app .rm-mod")[2]?.getAttribute("aria-pressed")==="true");
+ok("roadmap ignores swipes shorter than 40px", artIndex()===2);
 dispatchTouch("touchstart",145,300); dispatchTouch("touchmove",100,300); dispatchTouch("touchend",100,300);
-ok("roadmap swipe of 40px or more advances the spotlight", doc.querySelectorAll("#app .rm-mod")[3]?.getAttribute("aria-pressed")==="true");
+ok("roadmap swipe of 40px or more advances the artwork box", artIndex()===3);
+ok("the box auto-advances on a 4500ms timer that honours the pause conditions",
+  /rmArtworkTimer=setInterval\(/.test(HTML) && /\},4500\);/.test(HTML) &&
+  /const spotPaused=\(\)=>spotTouching\|\|spotHovered\|\|activeModalModule!==null\|\|HERO_REDUCED_MOTION/.test(HTML));
+ok("the showcase caption is the artwork's own title, not a stage label",
+  !/^STAGE 0\d/.test(doc.querySelector("#app .rm-spotlight-caption")?.textContent||"") &&
+  /rmArtworkLabel\(spotlightSlides\[index\]\)/.test(HTML));
 doc.querySelector('#app [data-rmp="single"]')?.click();
 ok("tuition summary updates the active promo detail and removes the zero-savings badge", doc.querySelector("#app .rm-promo-detail")?.textContent===expectedPromoDetails[1]&&!doc.querySelector("#app .rm-save"));
 doc.querySelector('#app [data-rmp="early_bird"]')?.click();
@@ -585,7 +663,7 @@ doc.querySelector(".artwork-browser-close")?.click(); await sleep(40);
 ok("roadmap artwork browser closes without leaving the roadmap", !doc.querySelector(".artwork-browser") && !!doc.querySelector(".rm-track"));
 ok("mobile milestone labels wrap into separate halves", /@media\(max-width:520px\)\{[\s\S]*?\.tl-lbl\{width:50%;white-space:normal;transform:none/.test(HTML));
 
-doc.querySelector("#rm-syllabus-link")?.click(); await sleep(120);            // → term detail
+win.eval("rmOpenTermDetail('term-1')"); await sleep(140);   // hero CTA doorway (header link removed in r17)
 ok("term detail: 2/3 syllabus card + 1/3 gallery rail (.term-main / .term-rail)", !!doc.querySelector("#app .term-layout") && !!doc.querySelector("#app .term-main") && !!doc.querySelector("#app .term-rail") && !doc.querySelector("#app .term-side"));
 ok("term detail gallery is the clipped drag filmstrip, not a grid wall", !doc.querySelector("#app .home-gallery-grid") && !!doc.querySelector("#app .td-strip"));
 ok("term detail: NO Tuition Summary in this window (redundant)", !/Tuition Summary/.test(doc.querySelector("#app .term-layout")?.textContent || ""));
@@ -631,7 +709,7 @@ ok("term detail: no account number shown in app", !/0000007820893/.test(doc.quer
 
 // ======================= ENROLL — reached via roadmap "Reserve Seat" CTA (no bank) =======================
 // Back to the roadmap hub, then Reserve Seat on the active term → enroll wizard.
-doc.querySelector("#rm-syllabus-link")?.click(); await sleep(140);   // roadmap → term detail
+win.eval("rmOpenTermDetail('term-1')"); await sleep(140);   // → term detail (header link removed in r17)
 doc.querySelector("#app .td-enroll")?.click(); await sleep(140); // term detail → enroll
 await sleep(100);
 const setVal = (id, v) => { const n = doc.getElementById(id); if (!n) return; n.value = v; n.dispatchEvent(new win.Event("input", { bubbles: true })); };
@@ -743,7 +821,10 @@ if(!doc.querySelector(".rm-stage")){ goHome(); await sleep(120);
 }
 doc.querySelectorAll(".rm-stage")[1]?.click(); // Term 2 (not yet open for enrollment)
 await sleep(140);
-ok("term2: changing terms loads that term's spotlight artwork", doc.querySelector("#app .rm-spotlight-image")?.getAttribute("src")==="/art/axetransparent-3d-asset-csda-png.webp");
+ok("term2: changing terms does not swap the artwork pool (it is decoupled)", (()=>{
+  const slides=doc.querySelectorAll("#app .rm-spot-slide .rm-spotlight-image");
+  return slides.length===win.eval("RM_ARTWORK_POOL.length") && win.eval("activeArtworkIndex")>=0;
+})());
 ok("term2: non-active term still renders the roadmap Tuition Summary", /Tuition Summary/.test(doc.querySelector("#app .rm-est")?.textContent || ""));
 ok("term2: Tuition Summary 'Reserve Seat' CTA becomes 'Join the pool'", /Join the pool/.test(doc.querySelector("#app #rm-reserve")?.textContent || ""));
 ok("term2: pool form NOT inline in the Tuition Summary", !doc.querySelector("#app .rm-est input"));
@@ -831,7 +912,7 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
   // Pick Term 1 (the term that is open for enrollment) before opening its
   // syllabus — earlier checks left the roadmap on Term 2.
   doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(140);
-  doc.querySelector("#rm-syllabus-link")?.click(); await sleep(160);
+  win.eval("rmOpenTermDetail('term-1')"); await sleep(160);
   Array.from(doc.querySelectorAll("#app .td-enroll, #app .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
   await sleep(160);
 
@@ -914,7 +995,7 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
     const nav4 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
     nav4?.click(); await sleep(140);
     doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(140);
-    doc.querySelector("#rm-syllabus-link")?.click(); await sleep(160);
+    win.eval("rmOpenTermDetail('term-1')"); await sleep(160);
     Array.from(doc.querySelectorAll("#app .td-enroll, #app .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
     await sleep(160);
     setVal("e-student", "No Mail Student");

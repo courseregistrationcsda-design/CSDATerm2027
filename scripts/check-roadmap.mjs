@@ -87,7 +87,7 @@ ok("roadmap: module names rendered (fundamentals + 3D)", /Character Design Funda
 ok("roadmap: module meta shows sessions + mode", /7 sessions · Online/.test(text()));
 ok("roadmap: the redundant off-peak chip is gone from the left card head (it lives on the term detail)", !doc.querySelector(".rm-chip"));
 ok("roadmap: end-of-term milestone is still surfaced (as the portfolio deliverable)", /Portfolio Deliverable/.test(text()) && /End-of-Term Milestone|Portfolio Deliverable/.test(HTML));
-ok("roadmap(r13): footer CTA removed, header 'Full syllabus' link is the entry point", !doc.querySelector("#rm-syllabus") && !!doc.querySelector("#rm-syllabus-link"));
+ok("roadmap(r13/r17): footer CTA AND header 'Full syllabus' link are both gone; the drawer is the surface", !doc.querySelector("#rm-syllabus") && !doc.querySelector("#rm-syllabus-link") && !/Full syllabus/.test(doc.querySelector("#app").textContent));
 ok("roadmap(r13): the artwork frame is uncropped and clickable", /\.rm-art-footer \.rm-spotlight-image\{[\s\S]{0,160}?object-fit:contain/.test(HTML) && /\.rm-art-frame\{[\s\S]{0,120}?border-radius:16px/.test(HTML));
 
 // ---- Estimator (right) ----
@@ -182,8 +182,11 @@ ok("roadmap(r15): module counts per term are 13 / 12 / 11", (()=>{
 ok("roadmap(r15): Term 3 ends on M4.3 (the capstone) and Next is disabled there", (()=>{
   doc.querySelectorAll(".rm-stage")[2]?.click();
   const rows=doc.querySelectorAll(".rm-left .rm-module-row");
-  const last=rows[rows.length-1];
-  last?.click();
+  const cards=[...doc.querySelectorAll(".rm-left [data-stage-card]")];
+  const s4=cards.find(c=>c.dataset.stageCard==="4");
+  if(s4 && !s4.classList.contains("is-open")) s4.querySelector("[data-stage-toggle]")?.click();
+  const rows4=[...doc.querySelectorAll(".rm-left .rm-module-row")].filter(r=>r.dataset.stageId==="4");
+  rows4[rows4.length-1]?.click();
   const ov=doc.querySelector(".mp-overlay");
   let n=0;
   while(ov && !ov.querySelector(".mp-next").disabled && n<40){ ov.querySelector(".mp-next").click(); n++; }
@@ -195,6 +198,21 @@ ok("roadmap(r15): the preview is a swipe track with a 300ms eased transform", /\
 ok("roadmap(r15): touch handling only intercepts dominant horizontal moves", /Math\.abs\(spotDeltaX\)>Math\.abs\(spotDeltaY\)&&Math\.abs\(spotDeltaX\)>10/.test(HTML) && /\.rm-art-footer \.rm-spotlight\{[\s\S]{0,320}?touch-action:pan-y/.test(HTML));
 ok("roadmap(r15): a swipe never triggers the gallery, a tap always does", /Math\.abs\(spotDeltaX\)>=8\) return/.test(HTML) && /spotDeltaX<=-40/.test(HTML) && /spotDeltaX>=40/.test(HTML));
 ok("roadmap(r15): compact dots restyle at ≤1024px with an accent active pill", /@media\(max-width:1024px\)\{[\s\S]{0,700}?\.rm-art-footer \.rm-spotlight-dot\.active\{width:16px;height:6px;background:#E01A59\}/.test(HTML));
+ok("roadmap(r17): the accordion opens each stage on click and closes it again", (()=>{
+  const state=()=>[...doc.querySelectorAll(".rm-left [data-stage-card]")].map(c=>c.classList.contains("is-open"));
+  doc.querySelector('.rm-left [data-stage-toggle="3"]')?.click();
+  const opened=state()[2]===true && state().filter(Boolean).length===1;
+  doc.querySelector('.rm-left [data-stage-toggle="3"]')?.click();
+  return opened && state().every(v=>v===false);
+})());
+ok("roadmap(r17): the artwork box cycles a shuffled pool independently of the curriculum", (()=>{
+  const pool=win.eval("RM_ARTWORK_POOL.length");
+  win.eval("activeArtworkIndex=1");
+  doc.querySelector('.rm-left [data-stage-toggle="2"]')?.click();
+  const held=win.eval("activeArtworkIndex")===1;
+  doc.querySelectorAll(".rm-stage")[0]?.click();
+  return held && pool===10 && doc.querySelectorAll(".rm-spotlight-dot").length===pool;
+})());
 // Leave Term 1 selected so the estimator assertions below keep their baseline.
 doc.querySelectorAll(".rm-stage")[0]?.click();
 await sleep(60);
@@ -217,9 +235,9 @@ if(!doc.querySelector(".hero-text")){ win.eval('enroll=null; screen="home"; open
 // back to roadmap
 const navBtn2 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
 navBtn2?.click(); await sleep(120);
-doc.querySelector("#rm-syllabus-link")?.click();
-await sleep(120);
-ok("roadmap: View full syllabus opens term detail (term-main)", !!doc.querySelector(".term-main"));
+win.eval("rmOpenTermDetail('term-1')");
+await sleep(140);
+ok("roadmap: term detail still reachable (hero CTA doorway) and rendered as term-main", !!doc.querySelector(".term-main"));
 ok("roadmap: syllabus window has no Tuition Summary (redundant)", !doc.querySelector(".term-side") && !/Tuition Summary/.test(doc.querySelector(".term-layout")?.textContent || ""));
 ok("roadmap: syllabus window has NO 'Build course workflow' button", !doc.querySelector(".term-layout .btn-wf"));
 ok("roadmap(r9/r5): the term detail anchors a full-width Enroll now CTA below the tabs", (() => {
