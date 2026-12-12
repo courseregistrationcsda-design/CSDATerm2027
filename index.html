@@ -11,12 +11,13 @@
 <title>CSDA 2027 Term Class — Creative Digital Arts in Baguio</title>
 <meta name="description" content="Three 14-week terms of creative digital arts in Baguio. MWF schedule, transparent fees, live Early Bird promo, and an easy enrollment wizard." />
 <!-- Installable app (PWA): manifest, icons, theme colour, iOS home-screen metadata. -->
-<!-- Hero plates: preload the two landing-page artwork layers at high priority
-     so the artboard paints immediately and never waits behind Term-page
-     assets. bg.png / front.png ship in this build as the optimized plates
-     /art/hero-forest.webp (background) and /art/hero-creature.webp
-     (foreground). The wordmark plate was removed from the hero entirely. -->
+<!-- Hero plates: preload the three landing-page layers at high priority so the
+     artboard paints immediately and never waits behind Term-page assets.
+     bg.png / logo.png / front.png ship in this build as the optimized plates
+     /art/hero-forest.webp (background), /art/hero-wordmark.webp (wordmark) and
+     /art/hero-creature.webp (foreground). -->
 <link rel="preload" as="image" href="/art/hero-forest.webp" fetchpriority="high" />
+<link rel="preload" as="image" href="/art/hero-wordmark.webp" fetchpriority="high" />
 <link rel="preload" as="image" href="/art/hero-creature.webp" fetchpriority="high" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -220,9 +221,10 @@ window.addEventListener("appinstalled",function(){
     html{scroll-behavior:auto}
     *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
   }
-  /* Phones: reframe the artboard so the creature reads cleanly above the copy
-     stack instead of crowding the bottom edge of the viewport. */
+  /* Phones: reframe the artboard so the creature and wordmark both read —
+     the logo scales up and recentres, the creature sits lower in frame. */
   @media(max-width:768px){
+    .layer-logo{grid-area:1 / 1 / -1 / -1;width:100%;height:100%;object-position:center 22%;transform:scale(1.55);transform-origin:28% 30%}
     /* The creature is scaled DOWN on phones so it reads cleanly above the copy
        stack instead of crowding the bottom edge of the viewport. */
     .layer-front{inset:auto 0 0 0;width:100%;height:58%;object-fit:contain;object-position:center bottom;
@@ -405,11 +407,12 @@ window.addEventListener("appinstalled",function(){
     overflow:clip;
   }
   /* ------------------------------------------------------------------
-     HERO ARTBOARD — a single 16:9 stage carrying two aligned layers:
+     HERO ARTBOARD — a single 16:9 stage carrying three aligned layers:
        1. .layer-bg      forest painting (covered, slowly breathes)
-       2. .layer-front   the creature, drifting on a parallax loop
+       2. .layer-logo    "CSDA 2027 TERM CLASSES" wordmark
+       3. .layer-front   the creature, drifting on a parallax loop
      The stage is sized with max() so it always covers the viewport while
-     keeping exact 16:9 proportion, which keeps the two plates registered
+     keeping exact 16:9 proportion, which keeps the three plates registered
      to each other exactly as they were exported from the artboard.
      ------------------------------------------------------------------ */
   .hero-stage{
@@ -420,8 +423,9 @@ window.addEventListener("appinstalled",function(){
        instead of a flat 2D skew. Plates still composite on the GPU. */
     perspective:1400px;perspective-origin:50% 55%;
     z-index:0;pointer-events:none;
-    /* The stage is only the artwork now: the UI stack lives in the in-flow
-       .hero-text column (see below). */
+    /* The stage is only the artwork now. The wordmark and the UI stack live in
+       the in-flow .hero-text column (see below), which is what guarantees the
+       logo can never be overlapped. */
     display:block;
   }
   .hero-plate{
@@ -440,6 +444,19 @@ window.addEventListener("appinstalled",function(){
     z-index:1;object-fit:cover;
     transform:scale(1.06);
     animation:heroBgDepth 14s ease-in-out infinite alternate;
+  }
+  /* Wordmark: part of the in-flow hero column, not an artboard layer. Because
+     it is a normal block sibling of the content stack, the stack always begins
+     below its bottom edge — there is no positioning mode in which they can
+     overlap. */
+  /* No fixed height and no aspect-ratio lock: the wordmark always keeps the
+     PNG's own proportions at whatever width the column gives it. */
+  .hero-logo{
+    display:block;position:relative;z-index:2;
+    width:100%;max-width:var(--hero-logo-w,38vw);
+    height:auto;max-height:none;object-fit:contain;object-position:left center;
+    margin:0 0 18px;flex:0 0 auto;
+    filter:drop-shadow(0 8px 24px rgba(10,12,20,.28));
   }
   /* Foreground creature. The plate is pushed well to the right and its own
      right edge is allowed to bleed off the viewport (antler + shoulder crop
@@ -506,7 +523,7 @@ window.addEventListener("appinstalled",function(){
   }
   @media(max-width:767px){
     /* Phones keep the SAME dark, bottom-anchored legibility wash as desktop —
-       never a light/white overlay over bg.png or front.png. */
+       never a light/white overlay over bg.png, logo.png or front.png. */
     .hero-scrim{
       background:
         radial-gradient(92% 62% at 50% 100%, rgba(15,28,38,.86) 0%, rgba(15,28,38,.58) 40%, rgba(15,28,38,.16) 72%, rgba(15,28,38,0) 90%);
@@ -517,34 +534,33 @@ window.addEventListener("appinstalled",function(){
     }
   }
   /* ==========================================================================
-     HERO COLUMN — NORMAL DOCUMENT FLOW, CENTRED.
-     subtext → CTA pair → countdown → early-bird. The wordmark that used to sit
-     above this stack is gone, so the column is centred in the viewport instead
-     of being pushed to the old logo measure: the indent and the logo-width cap
-     are both dropped, and the 18px rhythm between the four blocks is kept.
+     HERO COLUMN — NORMAL DOCUMENT FLOW.
+     logo → subtext → CTA pair → countdown → early-bird. One left-aligned flex
+     column with an 18px gap, so the content is always physically below the
+     wordmark and can never be positioned on top of it.
      ========================================================================== */
   .hero-text{
     position:relative;z-index:20;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
     gap:18px;
-    width:min(92vw,560px);
-    max-width:100%;margin:0 auto;height:auto;
-    padding:clamp(12px,2.2vh,28px) clamp(16px,4vw,28px);
+    width:min(92vw,var(--hero-logo-w,38vw));
+    max-width:none;margin:0;height:auto;
+    padding:clamp(12px,2.2vh,28px) 0 clamp(12px,2.2vh,28px) var(--hero-logo-left,9%);
     box-sizing:border-box;color:var(--ink);hyphens:none;
   }
   .hero-panel{
-    display:flex;flex-direction:column;align-items:center;gap:18px;
-    width:100%;max-width:100%;margin:0;padding:0;text-align:center;
-    /* Hero foreground UI stack — the one layer the depth engine writes
-       translate3d( x, y, 0 ) to every frame, so the description card, the
-       CTAs, the countdown and the promo strip move together as one body.
-       Its own layer keeps that motion on the GPU. */
+    display:flex;flex-direction:column;align-items:flex-start;gap:18px;
+    width:100%;max-width:100%;margin:0;padding:0;text-align:left;
+    /* Hero foreground UI stack — locked to the wordmark's focal plane. The
+       engine writes translate3d( logoX, logoY, 0 ) here every frame, so the
+       description card, the CTAs, the countdown and the promo strip move in
+       1:1 lockstep with the logo. Its own layer keeps that motion on the GPU. */
     will-change:transform;
     backface-visibility:hidden;
   }
   .hero-panel .hero-footer{margin:0;width:100%;font-size:.65rem;font-weight:500;line-height:1.3;color:var(--ink6)}
 
-  /* ---- 1. Program subtext — the first block in the stack ----------------- */
+  /* ---- 1. Program subtext — the first element below the logo ------------- */
   .hero-panel .hero-description{
     width:100%;max-width:100%;margin:0;box-sizing:border-box;
     padding:clamp(11px,1.3vh,15px) clamp(13px,1.05vw,18px);
@@ -703,12 +719,14 @@ window.addEventListener("appinstalled",function(){
     body.screen-home #app{justify-content:flex-end}
     .hero-text{width:100%;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
     .hero-panel{gap:14px}
+    .hero-logo{max-width:min(100%,420px);margin-bottom:14px}
     .hero-panel .cta-row{gap:9px}
     .hero-panel .cta-row .cta-box{padding:11px 10px;font-size:.5625rem;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:normal;text-align:center}
   }
   /* Short landscape viewports (laptops, phones on their side). */
   @media(min-width:768px) and (max-height:820px){
     .hero-panel{gap:12px}
+    .hero-logo{margin-bottom:12px}
     .hero-panel .hero-description{font-size:clamp(.85rem,.9vw,.95rem);line-height:1.45;padding:8px 12px}
     .hero-panel .cta-row .cta-box{padding:10px 20px}
     .hero-panel .cd-big .u{padding:7px 6px}
@@ -2696,10 +2714,16 @@ function renderHome(app){
   const ht=el("div"); ht.className="hero-text";
   const panel=el("div"); panel.className="hero-panel";
   // A visually hidden but readable title keeps the hero's accessible name.
-  const srTitle=el("h1"); srTitle.className="sr-only"; srTitle.textContent="Cordillera School of Digital Arts — 2027 Term Classes";
+  const srTitle=el("h1"); srTitle.className="sr-only"; srTitle.textContent="CSDA 2027 Term Classes — Cordillera School of Digital Arts";
   panel.appendChild(srTitle);
-  // The wordmark image is no longer part of the hero. The <h1> above carries
-  // the accessible name, so nothing in this column depends on it.
+  const wordmark=el("img");
+  wordmark.className="hero-logo";
+  wordmark.src="/art/hero-wordmark.webp";
+  wordmark.alt="Cordillera School of Digital Arts — 2027 Term Classes";
+  wordmark.width=1056; wordmark.height=329;
+  wordmark.decoding="sync";
+  wordmark.setAttribute("fetchpriority","high");
+  panel.appendChild(wordmark);
   // The countdown always ticks toward the next term's OPENING session; the
   // promo line reflects whichever term's early bird is live (or next up).
   const nxtTerm=countdownTerm(now);
@@ -3774,10 +3798,11 @@ function renderRoadmap(app){
   // is a link in the window header (topbar).
 }
 
-// Hero artboard — two registered 16:9 plates (forest / creature). The creature
-// breathes on a CSS parallax loop; no JS animation loop is needed.
+// Hero artboard — three registered 16:9 plates (forest / wordmark / creature).
+// The creature breathes on a CSS parallax loop; no JS animation loop is needed.
 const HERO_PLATES = [
   { cls:"layer-bg",    src:"/art/hero-forest.webp",   alt:"", aria:true,  w:2000, h:1125 },
+  { cls:"layer-logo",  src:"/art/hero-wordmark.webp", alt:"Cordillera School of Digital Arts 2027 Term Classes", w:1056, h:329 },
   { cls:"layer-front", src:"/art/hero-creature.webp", alt:"", aria:true,  w:2000, h:1125 }
 ];
 /* ---- Tactile CTAs ---------------------------------------------------
@@ -4015,9 +4040,11 @@ function startHeroParallax(){
     if(heroRoot) heroRoot.classList.remove("hero-parallax-live");
     const bgPlate=heroRoot&&heroRoot.querySelector(".layer-bg");
     const frontPlate=heroRoot&&heroRoot.querySelector(".layer-front");
+    const logoPlate=document.querySelector(".hero-text .hero-logo");
     const uiStack=document.querySelector(".hero-text .hero-panel");
     if(bgPlate) bgPlate.style.transform="scale("+HERO_PARALLAX.bg.overscan+") translate3d(0,0,0)";
     if(frontPlate) frontPlate.style.transform="translate3d(0,0,0)";
+    if(logoPlate) logoPlate.style.translate="";
     if(uiStack){ uiStack.style.transform="translate3d(0,0,0)"; uiStack.style.translate=""; }
     return;
   }
@@ -4117,14 +4144,40 @@ function startHeroParallax(){
   }
 
   const bg=stage.querySelector(".layer-bg");
+  // The wordmark now lives in the in-flow hero column, not the artboard stage.
+  const logo=document.querySelector(".hero-text .hero-logo")||stage.querySelector(".layer-logo");
   const front=stage.querySelector(".layer-front");
   /* The foreground UI stack is the .hero-panel inside the hero column: the
      description card, the dual CTAs, the 4-box countdown and the Early Bird
-     strip. It is the only thing this engine moves besides the two plates. */
+     strip — everything BELOW the wordmark, and nothing that contains it. */
   const ui=document.querySelector(".hero-text .hero-panel");
-  /* The foreground plate used to be pushed right to stay clear of the wordmark
-     image. That image is gone, so the plate keeps its authored position: the
-     --hero-front-push variable is left unset (0px) and no measuring pass runs. */
+  /* Push the foreground plate clear of the wordmark.
+     The creature already begins BELOW the logo vertically, but the antler is
+     tall, so we also guarantee a comfortable horizontal gap: if any part of
+     the plate's opaque subject would sit under the logo box, shift the whole
+     plate right. The drift keyframe only moves it further right, and the
+     parallax value is clamped to >= 0, so the gap can never be closed. */
+  function lockForegroundClearOfLogo(){
+    if(!front || !logo) return;
+    // Reset to the unpushed state before measuring.
+    front.style.setProperty("--hero-front-push","0px");
+    if(window.innerWidth <= 768) return;    // phones use a full-width plate
+    const lb=logo.getBoundingClientRect();
+    const fb=front.getBoundingClientRect();
+    if(!lb.width || !fb.width) return;
+    // Measure from the plate's LAYOUT left edge (ignore drift/parallax) so the
+    // push is stable frame to frame.
+    const driftPx = (front.offsetWidth * 0.024) * 0.5;   // max keyframe offset
+    const subjectLeft = (fb.left + driftPx) + fb.width*0.23;
+    const gap = Math.max(18, lb.width*0.045);            // breathing room
+    const overlap = (lb.right + gap) - subjectLeft;
+    if(overlap > 0){
+      front.style.setProperty("--hero-front-push", Math.ceil(overlap)+"px");
+    }
+  }
+  lockForegroundClearOfLogo();
+  window.addEventListener("resize", lockForegroundClearOfLogo, {passive:true});
+  window.addEventListener("load", lockForegroundClearOfLogo, {once:true});
   const paintLayers=function(){
     const L=HERO_PARALLAX;
     // Low-pass damping — one smoothing stage, shared by pointer and sensor.
@@ -4137,10 +4190,12 @@ function startHeroParallax(){
       const by=heroClamp(-p.cy*L.bg.refY*L.bg.boost, -L.bg.maxY, L.bg.maxY);
       bg.style.transform="scale("+L.bg.overscan+") translate3d("+bx.toFixed(2)+"px,"+by.toFixed(2)+"px,0)";
     }
-    // The foreground UI stack keeps the 7/5px focal-plane motion it shared
-    // with the wordmark. With the wordmark gone it is the only DOM element
-    // riding this plane, but the amplitude is deliberately unchanged so the
-    // remaining four blocks move exactly as they did before.
+    // Logo: locked focal anchor — its motion values are untouched (0% change).
+    if(logo) logo.style.translate=(p.cx*7).toFixed(2)+"px "+(p.cy*5).toFixed(2)+"px";
+    // The whole foreground UI stack rides the wordmark's focal plane: the
+    // exact same 7/5px output, written in the same rAF tick, so the logo and
+    // the copy/CTAs/countdown/promo strip move as one rigid body — no phase
+    // offset, no lag, no tearing between them.
     if(ui) ui.style.transform="translate3d("+(p.cx*7).toFixed(2)+"px,"+(p.cy*5).toFixed(2)+"px,0)";
     // Foreground PNG: +20% amplitude, ±24/±18px, tilt capped at ±4.5deg.
     // STRICT LOGO PROTECTION: the creature may lead right, never back left.
@@ -4171,6 +4226,7 @@ function startHeroParallax(){
       p.running=false; p.raf=0;
       if(bg) bg.style.transform="scale("+HERO_PARALLAX.bg.overscan+") translate3d(0,0,0)";
       if(front) front.style.transform="translate3d(0,0,0)";
+      if(logo){ logo.style.translate=""; }
       if(ui){ ui.style.transform="translate3d(0,0,0)"; ui.style.translate=""; }
       return;
     }
@@ -4352,6 +4408,10 @@ function buildHero(){
   const hero=el("section"); hero.className="hero";
   const stage=el("div"); stage.className="hero-stage"; stage.setAttribute("aria-hidden","false");
   HERO_PLATES.forEach(function(plate){
+    // The wordmark is NOT an absolutely-positioned plate any more: it is a
+    // real, in-flow element inside the hero column (see renderHome), which is
+    // what makes it structurally impossible for the UI to overlap it.
+    if(plate.cls==="layer-logo") return;
     const img=el("img");
     img.className="hero-plate "+plate.cls;
     img.src=plate.src;

@@ -98,56 +98,54 @@ const EXISTING_HERO_ART = [
   "sea-slugs-character-sheet-csda-png.webp",
 ];
 // ======================= HOME — artboard hero =======================
-ok("hero artboard supplies the two decorative plates and carries no wordmark",
+ok("hero artboard supplies the two decorative plates; the wordmark is in the flow column",
   doc.querySelector(".hero .hero-stage .layer-bg")?.getAttribute("src") === "/art/hero-forest.webp" &&
   doc.querySelector(".hero .hero-stage .layer-front")?.getAttribute("src") === "/art/hero-creature.webp" &&
-  !doc.querySelector(".layer-logo") &&
-  !doc.querySelector(".hero-text .hero-logo") &&
-  !/hero-wordmark/.test(HTML));
+  !doc.querySelector(".hero .hero-stage .layer-logo") &&
+  doc.querySelector(".hero-text .hero-logo")?.getAttribute("src") === "/art/hero-wordmark.webp");
 ok("hero stage keeps exact 16:9 registration while covering the viewport",
   /\.hero-stage\{[^}]*width:max\(100vw,177\.78dvh\);height:max\(100dvh,56\.25vw\)/.test(HTML));
-ok("the hero's accessible school name survives the wordmark removal (sr-only h1)",
-  doc.querySelector(".hero-text .sr-only")?.tagName === "H1" &&
-  doc.querySelector(".hero-text .sr-only")?.textContent === "Cordillera School of Digital Arts — 2027 Term Classes");
+ok("hero wordmark carries the accessible school name",
+  doc.querySelector(".hero-text .hero-logo")?.getAttribute("alt") === "Cordillera School of Digital Arts — 2027 Term Classes");
 ok("hero background plate drifts on a slow depth loop",
   /\.layer-bg\{[^}]*animation:heroBgDepth 14s/.test(HTML) && /@keyframes heroBgDepth/.test(HTML));
 ok("hero creature plate drifts on a slowed 21.25s parallax loop",
   /\.layer-front\{[\s\S]*?animation:heroCreatureDrift 21\.25s/.test(HTML) &&
   /@keyframes heroCreatureDrift\{[\s\S]*?50%\{transform:translate3d\(2\.4%,-\.4%,0\)\}/.test(HTML));
-ok("hero artboard plates are decorative and no wordmark image is rendered",
+ok("hero artboard plates are decorative; the in-flow wordmark is not hidden",
   doc.querySelector(".hero .layer-bg")?.getAttribute("aria-hidden") === "true" &&
   doc.querySelector(".hero .layer-front")?.getAttribute("aria-hidden") === "true" &&
-  !doc.querySelector(".hero img.hero-logo"));
+  !doc.querySelector(".hero-text .hero-logo")?.hasAttribute("aria-hidden"));
 ok("hero overlay sits above the artboard and is viewport-bleed",
   /body\.screen-home #app\{[^}]*position:fixed;inset:0;z-index:3/.test(HTML));
 // ===== Round 16 — hero 2.5D depth engine: boost table, clamps, gyro unlock =====
-ok("r16: depth table boosts background 1.10 / boosts foreground 1.20 (no logo plane)",
+ok("r16: depth table boosts background 1.10 / keeps logo 1.00 / boosts foreground 1.20",
   /bg:\s*\{ boost:1\.10, refX:16, refY:10, maxX:14, maxY:10, overscan:1\.06 \}/.test(HTML) &&
+  /logo:\s*\{ boost:1\.00 \}/.test(HTML) &&
   /front: \{ boost:1\.20, refX:20, refY:12, maxX:24, maxY:18, tiltMax:4\.5 \}/.test(HTML));
 ok("r16: the layers are displace via translate3d inside their hard clamps",
   /bg\.style\.transform="scale\("\+L\.bg\.overscan\+"\) translate3d\("/.test(HTML) &&
   /heroClamp\(-p\.cx\*L\.bg\.refX\*L\.bg\.boost, -L\.bg\.maxX, L\.bg\.maxX\)/.test(HTML) &&
   /heroClamp\(p\.cx\*L\.front\.refX\*L\.front\.boost, 0, L\.front\.maxX\)/.test(HTML) &&
   /heroClamp\(p\.cy\*L\.front\.refY\*L\.front\.boost, -L\.front\.maxY, L\.front\.maxY\)/.test(HTML));
-ok("r16/r21: the UI stack keeps the 7/5px focal amplitude the logo used to carry",
-  /\(p\.cx\*7\)\.toFixed\(2\)\+"px,"\+\(p\.cy\*5\)\.toFixed\(2\)\+"px,0\)"/.test(HTML) &&
-  !/logo\.style\.translate/.test(HTML));
+ok("r16: the logo keeps its original 7/5px focal amplitude (0% change)",
+  /logo\.style\.translate=\(p\.cx\*7\)\.toFixed\(2\)\+"px "\+\(p\.cy\*5\)\.toFixed\(2\)\+"px"/.test(HTML));
 // ===== Round 20 — the Hero UI stack rides the wordmark's focal plane =====
 // The description card, dual CTAs, D/H/M/S countdown and the Early Bird strip
 // all live in .hero-panel, which receives the logo's EXACT translate3d output
 // in the same rAF tick — one rigid body, no independent UI amplitude.
-ok("r20/r21: the foreground UI stack keeps the wordmark's exact transform amplitude",
+ok("r20: the foreground UI stack is bound to the wordmark's exact transform",
   /const ui=document\.querySelector\("\.hero-text \.hero-panel"\)/.test(HTML) &&
-  /if\(ui\) ui\.style\.transform="translate3d\("\+\(p\.cx\*7\)\.toFixed\(2\)\+"px,"\+\(p\.cy\*5\)\.toFixed\(2\)\+"px,0\)"/.test(HTML) &&
-  !/logo\.style\.translate/.test(HTML));
+  /logo\.style\.translate=\(p\.cx\*7\)\.toFixed\(2\)\+"px "\+\(p\.cy\*5\)\.toFixed\(2\)\+"px"/.test(HTML) &&
+  /if\(ui\) ui\.style\.transform="translate3d\("\+\(p\.cx\*7\)\.toFixed\(2\)\+"px,"\+\(p\.cy\*5\)\.toFixed\(2\)\+"px,0\)"/.test(HTML));
 ok("r20: the old shallower UI amplitude (-3.5/-2.5) is gone, so nothing drifts out of lockstep",
   !/-3\.5/.test(HTML) && !/ui\.style\.translate=\(/.test(HTML) &&
   /if\(ui\)\{ ui\.style\.transform="translate3d\(0,0,0\)"; ui\.style\.translate=""; \}/.test(HTML));
 ok("r20: the UI plane is its own GPU layer and drops the hint under reduced motion",
   /\.hero-panel\{[\s\S]{0,600}?will-change:transform/.test(HTML) &&
   /\.hero-panel\{will-change:auto;transform:none\}/.test(HTML));
-ok("r20/r21: the wordmark is gone, so nothing can be nested inside the moved stack",
-  !/\.hero-logo/.test(HTML) && !/layer-logo/.test(HTML) &&
+ok("r20: the logo itself is still a sibling, never a child, of the moved stack",
+  /\.hero-logo\{[\s\S]{0,200}?z-index:2/.test(HTML) &&
   !/\.hero-panel[^{]*\{[^}]*\.hero-logo/.test(HTML));
 ok("r20: no hover/tap pause is wired onto either CTA",
   !/cta\.onclick=[\s\S]{0,80}?pauseHero/i.test(HTML) && !/heroParallax\.[a-z]*hovered/i.test(HTML) &&
@@ -248,7 +246,7 @@ ok("mobile: ≤768px reframes the artboard and pads the overlay", (() => {
   }
   if (end < 0) return false;
   const block = HTML.slice(i, end + 1);
-  return !/\.layer-logo/.test(block)
+  return /\.layer-logo\{[^}]*transform:scale\(1\.55\)/.test(block)
     && /\.layer-front\{[^}]*transform:scale\(\.82\)/.test(block)
     && /\.util-stack,\.utility-controls\{display:none!important\}/.test(block)
     && /\.cta-box/.test(HTML) && /\.cd-big/.test(HTML);
@@ -274,7 +272,7 @@ ok("r8: hero scrim flips to vertical 180deg on small/portrait screens", /@media\
 */
 ok("hero scrim is a LOCAL bottom-anchored Midnight wash, never a light full-screen gradient", /\.hero-scrim\{[\s\S]{0,320}?radial-gradient\(72% 78% at 0% 74%/.test(HTML) && /\.hero-scrim::after\{[\s\S]{0,320}?linear-gradient\(180deg, rgba\(15,28,38,0\) 0%, rgba\(15,28,38,\.42\) 46%, rgba\(15,28,38,\.80\) 100%\)/.test(HTML) && !/\.hero-scrim\{[\s\S]{0,400}?rgba\(220,230,236,\.[0-9]+\) 0%/.test(HTML) && /hero\.appendChild\(stage\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
 ok("mobile keeps one full-width overlay column (no split panel)", /\.hero-text\{width:100%;padding:18px 18px/.test(HTML) && !/hero-panel\{background:transparent/.test(HTML));
-ok("r21: the hero column centres the remaining stack in normal flow", /\.hero-text\{[\s\S]{0,300}?display:flex;flex-direction:column;align-items:center;justify-content:center/.test(HTML) && /\.hero-panel\{[\s\S]{0,200}?display:flex;flex-direction:column;align-items:center;gap:18px/.test(HTML));
+ok("the hero column stacks the wordmark above the copy in normal flow", /\.hero-text\{[\s\S]{0,300}?display:flex;flex-direction:column;align-items:flex-start/.test(HTML) && /\.hero-panel\{[\s\S]{0,200}?display:flex;flex-direction:column;align-items:flex-start;gap:18px/.test(HTML));
 ok("r8: hero overlay copy uses the theme ink over the artboard", /\.hero-text\{[\s\S]{0,400}?color:var\(--ink\)/.test(HTML));
 ok("hero-specific title styling is removed", !/\.hero-text h1\{/.test(HTML));
 ok("r8: hero description is a glass card with a 3px cyan left rule and fluid type", /\.hero-panel .hero-description\{[\s\S]{0,500}?border-left:3px solid var\(--cord-cyan\)/.test(HTML) && /\.hero-panel .hero-description\{[\s\S]{0,500}?background:rgba\(220,230,236,\.88\)/.test(HTML) && /\.hero-panel .hero-description\{[\s\S]{0,500}?backdrop-filter:blur\(12px\)/.test(HTML) && /\.hero-panel .hero-description\{[\s\S]{0,500}?font-size:clamp\(\.9rem,1\.05vw,1\.05rem\)/.test(HTML));
@@ -282,10 +280,10 @@ ok("r8: the countdown has no text label above it", !/hero-panel \.cd-label\{/.te
 ok("r8: hero early-bird text fluid clamp()", /#earlyBirdPromo{[\s\S]{0,400}?font-size:clamp\(/.test(HTML));
 ok("r8: hero CTA fluid clamp()", /\.hero-text \.cta-box\{[^}]*clamp\(/.test(HTML));
 ok("r8: hero countdown numbers fluid clamp()", /\.cd-big \.u b\{[^}]*clamp\(/.test(HTML) && /\.cd-big \.u\{[^}]*min-width:clamp\(/.test(HTML));
-ok("r8/r21: the hero text block carries its own centred measure, with no logo cap", /\.hero-text\{[\s\S]{0,400}?width:min\(92vw,560px\)/.test(HTML) && !/\.hero-logo\{/.test(HTML));
+ok("r8: hero text block matches the wordmark measure in a flow column", /\.hero-text\{[\s\S]{0,400}?width:min\(92vw,var\(--hero-logo-w,38vw\)\)/.test(HTML) && /\.hero-logo\{[\s\S]{0,300}?max-width:var\(--hero-logo-w,38vw\)/.test(HTML));
 ok("r8: hero landing container is a full-bleed flow column that fits 100vh", /body\.screen-home #app\{[^}]*position:fixed;inset:0[^}]*display:flex;flex-direction:column[^}]*height:100dvh/.test(HTML));
-ok("r21: no logo image, no logo CSS, no logo preload anywhere", !/\.hero-logo/.test(HTML) && !/hero-wordmark/.test(HTML) && !/logo\.png/.test(HTML));
-ok("r8: desktop hero column is capped by the viewport, not a 900px box", /\.hero-text\{[\s\S]{0,400}?width:min\(92vw,560px\)/.test(HTML) && !/max-width:900px/.test(HTML));
+ok("hero wordmark is an in-flow block image, contained and drop-shadowed", /\.hero-logo\{[^}]*display:block[^}]*width:100%;max-width:var\(--hero-logo-w,38vw\)/.test(HTML) && /\.hero-logo\{[^}]*drop-shadow/.test(HTML));
+ok("r8: desktop hero column is capped by the viewport, not a 900px box", /\.hero-text\{[\s\S]{0,400}?width:min\(92vw,var\(--hero-logo-w,38vw\)\)/.test(HTML) && !/max-width:900px/.test(HTML));
 // Landing "Enroll now" leads to the full syllabus page of the current active
 // term (early-bird term), not straight into enroll. The syllabus page carries
 // its own "Enroll now" CTA that starts the enrollment flow for that term.
@@ -331,7 +329,7 @@ ok("tablet roadmap scrolls naturally and uses a 2×2 module grid", /@media\(min-
 ok("mobile roadmap restores normal document scrolling", /@media\(max-width:767px\)\{[\s\S]*?body\.screen-roadmap\{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto\}/.test(HTML));
 ok("responsive: hero is fixed full-bleed background", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML));
 // Landing: logo/countdown column centered vertically and horizontally.
-ok("landing: the remaining UI stack is one centred flow column", /\.hero-panel\{[\s\S]{0,220}?align-items:center;gap:18px/.test(HTML) && !doc.querySelector(".hero-text .hero-logo") && doc.querySelector(".hero-text .hero-description"));
+ok("landing: logo and UI are siblings in one left-aligned flow column", /\.hero-panel\{[\s\S]{0,220}?align-items:flex-start;gap:18px/.test(HTML) && doc.querySelector(".hero-text .hero-logo") && doc.querySelector(".hero-text .hero-description"));
 ok("landing: hero column is centred and fills the viewport", /body\.screen-home #app\{[^}]*justify-content:center[^}]*height:100dvh/.test(HTML));
 
 // ======================= ROUND-12 — TABLET SAFE-ZONE LAYOUT =======================
@@ -346,7 +344,7 @@ ok("r12: body is a 100dvh flex-column shell (viewport-locked)", /body\{[^}]*heig
 ok("r12/r14: .wrap is the scroll region and keeps 32px clearance above the in-flow footer", /\.wrap\{[^}]*flex:1 0 auto;min-height:0;overflow-y:auto/.test(HTML) && /\.wrap\{[^}]*padding:18px 16px 32px/.test(HTML));
 ok("r12: home content uses a full-bleed fixed layer", /body\.screen-home #app\{[^}]*position:fixed;inset:0[^}]*height:100dvh/.test(HTML));
 // Rule 3: proportional logo scaling on tablet.
-ok("r12/r21: phone framing scales the creature down and has no wordmark layer left", !/\.layer-logo/.test(HTML) && /\.layer-front\{[^}]*transform:scale\(\.82\)/.test(HTML));
+ok("r12: phone framing scales the wordmark and scales the creature down", /@media\(max-width:768px\)\{[^}]*\.layer-logo\{[^}]*transform:scale\(1\.55\)/.test(HTML) && /\.layer-front\{[^}]*transform:scale\(\.82\)/.test(HTML));
 // Rule 4: global box-sizing + contained scroll.
 ok("r12: box-sizing border-box applied globally", /\*\{box-sizing:border-box\}/.test(HTML));
 ok("r12: measureSafeZone publishes --footer-height from bottom chrome", /function measureSafeZone\(\)\{[^}]*setProperty\("--footer-height"/.test(HTML));
@@ -363,7 +361,7 @@ ok("r13: 'Navigate Masterclass Roadmap' button is styled identically to 'Enroll 
 ok("r13: 'Navigate Masterclass Roadmap' button routes to the roadmap", /navCta\.onclick=\(\)=>\{[^}]*screen="roadmap"/.test(HTML));
 ok("r13: no duplicate school-name eyebrow in the overlay", !doc.querySelector(".hero-text .kicker"));
 ok("r13/r21: early-bird announcement is a centred no-wrap strip that stacks to two rows", /#earlyBirdPromo\{[\s\S]{0,500}?hyphens:none/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?white-space:nowrap/.test(HTML) && /flex-wrap:wrap;justify-content:center/.test(HTML) && /\.eb-line-ends\{flex:0 0 100%;margin-top:4px\}/.test(HTML));
-ok("r13: tablet hero uses the shared fluid column", /width:min\(92vw,560px\)/.test(HTML));
+ok("r13: tablet hero uses the shared fluid column", /width:min\(92vw,var\(--hero-logo-w,38vw\)\)/.test(HTML));
 ok("r13: content-gap defined 16-24px (mobile/tablet clamp)", /--content-gap:clamp\(18px,1rem \+ 1vw,24px\)/.test(HTML));
 ok("r13: desktop content-gap 24-40px", /@media\(min-width:1024px\)\{[^}]*--content-gap:clamp\(28px,1\.4rem \+ 1\.4vw,40px\)/.test(HTML));
 ok("r13: .section spacing uses the fixed content-gap", /\.section\{margin-top:var\(--content-gap\)\}/.test(HTML));
@@ -928,7 +926,7 @@ ok("hover: global subtle hover transition defined for interactive elements", /\.
 // ======================= LANDING — logo-width alignment =======================
 ok("landing: CTA row and countdown span the shared column measure", (() => {
   const cta = [...doc.querySelectorAll("style")].map((s) => s.textContent).join("");
-  return /\.hero-text\{[^}]*width:min\(92vw,560px\)/.test(cta) && /.hero-panel .cta-row{[^}]*width:100%;max-width:100%/.test(cta) && /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(cta);
+  return /\.hero-text\{[^}]*width:min\(92vw,var\(--hero-logo-w,38vw\)\)/.test(cta) && /.hero-panel .cta-row{[^}]*width:100%;max-width:100%/.test(cta) && /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(cta);
 })());
 
 // ======================= PAGE ENGINE vs SERVER ENGINE =======================
