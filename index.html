@@ -1789,6 +1789,70 @@ window.addEventListener("appinstalled",function(){
   /* Enrollment modal shell — the same mirror-frosted 80% viewport as the Stage
      modal, sized for the four-step form. Replaces the retired term page. */
   .ep-overlay{z-index:70}
+  /* ---- Promo verification modal -------------------------------------------
+     Sits above the enrollment shell so it can be read mid-wizard. Colours are
+     the five 2027 Term Classes Cordillera swatches only:
+       #0F1C26 header fill / heading ink / step numerals
+       #253D4D secondary step copy / secondary button
+       #DCE6EC card border / info surface
+       #E01A59 top accent bar / primary button / pill / callout rule
+       #5CE1E6 header eyebrow + step-number numerals on the midnight pills
+     Spirit Cyan never appears as text on a light surface. */
+  .pvm-overlay{
+    position:fixed;inset:0;z-index:80;
+    display:flex;align-items:center;justify-content:center;padding:16px;
+    background:rgba(15,28,38,.70);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+    animation:popin .16s ease;
+  }
+  .pvm-card{
+    width:100%;max-width:440px;
+    background:#FFFFFF;border:1px solid #DCE6EC;border-radius:16px;
+    overflow:hidden;box-shadow:0 24px 60px rgba(15,28,38,.38);
+    animation:cardin .18s ease;
+  }
+  .pvm-head{background:#0F1C26;border-top:4px solid #E01A59;padding:18px 22px}
+  .pvm-eyebrow{
+    margin:0;color:#5CE1E6;font-size:11px;font-weight:700;
+    letter-spacing:.1em;text-transform:uppercase;line-height:1.4;
+  }
+  .pvm-title{margin:6px 0 0;color:#FFFFFF;font-size:18px;font-weight:700;line-height:1.3}
+  .pvm-body{padding:20px 22px 0}
+  .pvm-pill{
+    display:inline-block;background:#FFF0F5;color:#E01A59;border:1px solid #E01A59;
+    font-size:11px;font-weight:700;letter-spacing:.03em;padding:3px 10px;border-radius:9999px;
+  }
+  .pvm-steps{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .pvm-steps li{display:flex;gap:10px;align-items:flex-start}
+  .pvm-num{
+    flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+    width:22px;height:22px;border-radius:9999px;
+    background:#0F1C26;color:#5CE1E6;font-size:11px;font-weight:700;line-height:1;
+  }
+  .pvm-step{color:#253D4D;font-size:13px;line-height:1.5}
+  .pvm-step b{color:#0F1C26;font-weight:700}
+  .pvm-callout{
+    margin-top:14px;background:#FFF5F8;border:1px solid #F5C2D3;
+    border-left:4px solid #E01A59;border-radius:8px;padding:10px 14px;
+    color:#0F1C26;font-size:12.5px;line-height:1.55;
+  }
+  .pvm-foot{padding:16px 22px 20px;display:flex;flex-direction:column;gap:10px}
+  @media(min-width:520px){ .pvm-foot{flex-direction:row;justify-content:flex-end} }
+  .pvm-primary,.pvm-secondary{
+    font-size:13px;border-radius:9999px;padding:10px 20px;cursor:pointer;
+    white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s;
+  }
+  .pvm-primary{background:#E01A59;color:#FFFFFF;font-weight:600;border:1px solid #E01A59}
+  .pvm-primary:hover{background:#C8144E;border-color:#C8144E}
+  .pvm-secondary{background:#FFFFFF;color:#253D4D;font-weight:500;border:1px solid #DCE6EC}
+  .pvm-secondary:hover{background:#EDF2F6}
+  .pvm-primary:focus-visible,.pvm-secondary:focus-visible,.pvm-x:focus-visible{
+    outline:2px solid #E01A59;outline-offset:2px;
+  }
+  .pvm-x{
+    position:absolute;top:10px;right:12px;background:none;border:none;
+    color:#5CE1E6;font-size:18px;line-height:1;padding:6px;cursor:pointer;
+  }
   .ep-card{width:min(92vw,1180px);height:min(88vh,900px)}
   .ep-body{padding:20px 36px 24px}
   .ep-shell{display:flex;flex-direction:column;height:100%;min-height:0}
@@ -1851,6 +1915,14 @@ window.addEventListener("appinstalled",function(){
   .faq-block .faq-body p{margin:0 0 5px}
   .faq-block .faq-body p:last-child{margin-bottom:0}
   .faq-block .faq-bul{color:var(--ink5);margin-right:6px}
+  /* Promo-verification entry: a bold subheading per plan, and the payment
+     reminder as a magenta-ruled Mist callout. Five swatches only. */
+  .faq-block .faq-body p.faq-sub{margin:12px 0 4px;color:#0F1C26;font-weight:800;font-size:12.5px}
+  .faq-block .faq-body p.faq-sub:first-child{margin-top:0}
+  .faq-block .faq-body p.faq-reminder{
+    margin:12px 0 0;background:#EDF2F6;border-left:4px solid #E01A59;
+    border-radius:8px;padding:12px 16px;color:#0F1C26;font-size:12.5px;line-height:1.55;
+  }
   .faq-block .faq-contact{margin-top:4px}
   /* Direct Registrar & Enrollment Desk — high-contrast card at the top of the
      drawer, restyled to match at the bottom. Glacial Mist on Midnight ink. */
@@ -2193,6 +2265,7 @@ const FAQS=[
   {category:"Tuition, Test Drive & Discounts",q:"How much is tuition, and can I enroll one module or term at a time?",a:"Yes—there is zero multi-year lock-in.\n• Full 42-Session Term: ₱25,270 Face-to-Face | ₱27,800 Online / After-Office.\n• Individual Modules: Start at ₱4,210 F2F (₱4,630 Online) for 7-session Fundamentals, ₱6,020 F2F (₱6,620 Online) for 10-session 2D modules, and ₱9,030 F2F (₱9,930 Online) for 15-session 3D modules."},
   {category:"Tuition, Test Drive & Discounts",q:"Can I try the class before committing to a full term?",a:"Yes! We offer a Week 1 Online Test Drive for ₱1,500, covering the first 3 online sessions of Module 1. If you enroll in a full term afterward, the entire ₱1,500 is deducted from your balance. (If you decide not to continue after Session 3, ₱1,150 covers your attended sessions and ₱350 serves as an admin fee.)"},
   {category:"Tuition, Test Drive & Discounts",q:"What discounts and bundles are available right now?",a:"• 15% OFF Early Bird Term 1 (Deadline: December 27, 2026): ₱21,480 F2F (₱23,630 Online) — Save up to ₱4,170.\n• 18% OFF Full-Year 3-Term Pipeline: ₱62,160 F2F (₱68,390 Online) for all 126 sessions across Terms 1–3 — Save up to ₱15,010.\n• 12.5% OFF 2-Term Combo: ₱44,220 F2F (₱48,650 Online) for any 2 terms (84 sessions) — Save up to ₱6,950.\n• 10% OFF Barkada / Sibling Bundle: ₱22,740 F2F (₱25,020 Online) per head when 2 or more friends or siblings enroll together.\n• 20% OFF CSDA Legacy Bundle: Exclusive to past CSDA workshoppers, alumni, and immediate family (₱20,220 F2F / ₱22,240 Online for 1 term; ₱60,650 F2F / ₱66,720 Online for the Full Year).\n• (Note: Promotional discounts are non-stackable—one promo tier applies per enrollee.)"},
+  {category:"Enrollment, Payment & Refund Policies",q:"How do I verify my CSDA Legacy (20% OFF) or Barkada / Sibling (10% OFF) discount?",a:"When you select either the **CSDA Legacy (20% OFF)** or **Barkada / Sibling (10% OFF)** promo during online enrollment, your seat is reserved under Pending Promo Verification — no invite codes required.\n##For CSDA Legacy (20% OFF — Alumni & Immediate Family)\n1. Enter the Alumni’s Full Name, Relationship (Self, Sibling, Parent, or Child), and the Past Workshop/Term & Year Attended on the enrollment form.\n2. Open your confirmation email (check your Primary inbox, or click Check email on the confirmation screen) and click Reply to CSDA (horizonenrollments.csda@gmail.com).\n3. Fill out the pre-loaded Quick Verification Reply Form and attach a clear photo of your previously awarded CSDA Certificate or Student ID (if available). Our registrar will verify your record within 24 hours before sending your final discounted payment instructions.\n##For Barkada / Sibling (10% OFF — 2 or More Enrollees)\n1. Enter your Companion’s Full Name, Relationship (Sibling or Barkada), and Mobile Number / Email on the enrollment form.\n2. Have your companion submit their separate enrollment form referencing your name, and settle both initial payments within 48 hours of each other once our registrar confirms your pairing.\n!!Important Payment Reminder: Please do not send any payment until a CSDA registrar (Noelle or Jofel) has verified your promo details and confirmed your final amount. If a promo claim cannot be verified — or if a Barkada/Sibling companion does not complete enrollment — your tuition will automatically adjust to the Standard Rate (or the 15% Early Bird rate if still within the active Early Bird window)."},
   {category:"Enrollment, Payment & Refund Policies",q:"How do I reserve a seat? Do I pay online immediately?",a:"Nothing is charged upfront on our reservation form. Simply submit your preferred term/module and schedule, and our registrars (Noelle Quitos: 0956 5977 279 or Jofel Valencia: 0925 787 4791) will call you to confirm your slot and send official payment instructions via horizonenrollments.csda@gmail.com."},
   {category:"Enrollment, Payment & Refund Policies",q:"What is your refund and withdrawal policy?",a:"• 50% Refund Guarantee: Enrollees who withdraw before the 3rd session are eligible for a 50% refund of term fees.\n• Discount Forfeiture Rule: Dropping out before the 3rd/4th session waives promotional bundle discounts, recomputing attended sessions at the standard per-session base rate (₱601.67 F2F / ₱661.90 Online)."}
 ];
@@ -4975,9 +5048,126 @@ function renderEnrollPlan(box,term,phase){
   // wire
   box.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>{ enroll.termId=b.dataset.et; enrollRefresh(); });
   box.querySelectorAll("[data-em]").forEach(b=>b.onclick=()=>{ enroll.mode=b.dataset.em; enrollRefresh(); });
-  box.querySelectorAll("[data-ep]").forEach(b=>b.onclick=()=>{ enroll.plan=b.dataset.ep; enrollRefresh(); if(b.dataset.ep==="modules") openModulesPop({termId:enroll.termId,mode:enroll.mode,schedule:enroll.schedule,legacyScope:enroll.legacyScope},()=>[...enroll.moduleIds],(a)=>{enroll.moduleIds=a;},()=>{ enrollRefresh(); }); });
+  box.querySelectorAll("[data-ep]").forEach(b=>b.onclick=()=>{
+    enroll.plan=b.dataset.ep;
+    enrollRefresh();
+    if(b.dataset.ep==="modules") openModulesPop({termId:enroll.termId,mode:enroll.mode,schedule:enroll.schedule,legacyScope:enroll.legacyScope},()=>[...enroll.moduleIds],(a)=>{enroll.moduleIds=a;},()=>{ enrollRefresh(); });
+    // Legacy and Barkada / Sibling are claims a registrar has to verify, so
+    // selecting either one explains how that works before the visitor pays.
+    // Standard and Early Bird open nothing.
+    if(b.dataset.ep==="legacy"||b.dataset.ep==="barkada") openPromoVerificationModal(b.dataset.ep);
+  });
   box.querySelectorAll("[data-els]").forEach(b=>b.onclick=()=>{ enroll.legacyScope=b.dataset.els; enrollRefresh(); });
   box.querySelector("#e-sched").onchange=e=>{ enroll.schedule=e.target.value; enrollRefresh(); };
+}
+
+/* ============================================================================
+   PROMO VERIFICATION MODAL — CSDA Legacy (20% OFF) / Barkada / Sibling (10% OFF)
+   ----------------------------------------------------------------------------
+   These two plans are discount CLAIMS: the price is quoted as if the claim is
+   true, and a registrar confirms it afterwards. So selecting either one opens a
+   modal that explains, in the terms of that exact plan, how the claim gets
+   verified — and offers a clean way back to the standard tier.
+
+   Only ONE plan's rules are ever rendered (negative constraint: never both).
+   Dismissal is never a trap: backdrop click, Escape, the ✕, the primary
+   "Got it, continue", and the secondary "Switch to Standard / Early Bird".
+   ========================================================================== */
+let promoVerificationModal=null;   // null | 'legacy' | 'barkada'
+let pvmReturnFocus=null;
+
+const PVM_COPY={
+  legacy:{
+    title:"CSDA Legacy (20% OFF) — How Verification Works",
+    steps:[
+      "<b>Enter the Alumni's Full Name</b>, Relationship (Self, Sibling, Parent, or Child), and Past Workshop/Term & Year on this form.",
+      "Open your confirmation email and click <b>Reply to CSDA</b> (horizonenrollments.csda@gmail.com) with the pre-loaded Quick Verification Reply Form.",
+      "Attach a <b>clear photo of your previously awarded CSDA Certificate or Student ID</b> (if available) — our registrar will verify within 24 hours."
+    ]
+  },
+  barkada:{
+    title:"Barkada / Sibling (10% OFF) — How Verification Works",
+    steps:[
+      "Enter your <b>Companion's Full Name</b>, Relationship (Sibling or Barkada), and Mobile Number / Email on this form.",
+      "Have your <b>companion submit their separate enrollment form</b> referencing your name.",
+      "<b>Settle both initial payments within 48 hours</b> of each other once our registrar confirms your pairing."
+    ]
+  }
+};
+
+/* The tier a visitor lands on when they decline a promo claim: the live Early
+   Bird when it is inside its window, otherwise the Standard (Single Term) rate. */
+function defaultPlanId(){
+  const t=TERMS.find(x=>x.id===enroll.termId)||TERMS[0];
+  const ph=t?phaseForTerm(t,new Date()):null;
+  return (ph&&ph.earlyBird&&t&&t.index===1)?"earlyBird":"single";
+}
+
+function closePromoVerificationModal(){
+  const ov=document.getElementById("promo-verify-overlay");
+  if(ov) ov.remove();
+  promoVerificationModal=null;
+  document.removeEventListener("keydown",promoVerificationKeyHandler);
+  promoVerificationKeyHandler=null;
+  if(pvmReturnFocus&&pvmReturnFocus.focus){ try{ pvmReturnFocus.focus(); }catch(_){} }
+  pvmReturnFocus=null;
+}
+
+let promoVerificationKeyHandler=null;
+
+function openPromoVerificationModal(mode){
+  if(mode!=="legacy"&&mode!=="barkada") return;
+  if(promoVerificationModal===mode && document.getElementById("promo-verify-overlay")) return;
+  closePromoVerificationModal();
+  promoVerificationModal=mode;
+  const copy=PVM_COPY[mode];
+  const ov=el("div"); ov.className="pvm-overlay"; ov.id="promo-verify-overlay";
+  ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true");
+  ov.setAttribute("aria-labelledby","pvm-title"); ov.setAttribute("aria-describedby","pvm-callout");
+  const badge=mode==="legacy"?"CSDA Legacy (20% OFF)":"Barkada / Sibling (10% OFF)";
+  const card=el("div"); card.className="pvm-card";
+  card.innerHTML=`<div class="pvm-head" style="position:relative">
+      <p class="pvm-eyebrow">CSDA 2027 TERM CLASSES • PROMO VERIFICATION</p>
+      <h2 class="pvm-title" id="pvm-title">${esc(copy.title)}</h2>
+      <button type="button" class="pvm-x" data-pvm-close aria-label="Close promo verification">✕</button>
+    </div>
+    <div class="pvm-body">
+      <span class="pvm-pill">PENDING PROMO VERIFICATION — NO INVITE CODE NEEDED</span>
+      <ol class="pvm-steps">
+        ${copy.steps.map((t,i)=>`<li><span class="pvm-num" aria-hidden="true">${i+1}</span><span class="pvm-step">${t}</span></li>`).join("")}
+      </ol>
+      <div class="pvm-callout" id="pvm-callout">
+        Do not send money yet. Your seat is reserved provisionally until a CSDA registrar (Noelle or Jofel) verifies your promo and confirms your final amount. Unverified claims revert to the Standard Rate (or active 15% Early Bird rate).
+      </div>
+    </div>
+    <div class="pvm-foot">
+      <button type="button" class="pvm-secondary" data-pvm-switch>Switch to Standard / Early Bird</button>
+      <button type="button" class="pvm-primary" data-pvm-continue>Got it, continue</button>
+    </div>`;
+  ov.appendChild(card); document.body.appendChild(ov);
+  pvmReturnFocus=document.activeElement;
+  // Primary action first in the tab order is a nicety, not a lock-in.
+  card.querySelector("[data-pvm-continue]").focus();
+  card.querySelector("[data-pvm-continue]").onclick=()=>{ closePromoVerificationModal(); };
+  card.querySelector("[data-pvm-close]").onclick=()=>closePromoVerificationModal();
+  card.querySelector("[data-pvm-switch]").onclick=()=>{
+    // Revert to the default tier, then let the wizard re-render around it.
+    enroll.plan=defaultPlanId();
+    enrollRefresh();
+    closePromoVerificationModal();
+  };
+  ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closePromoVerificationModal(); });
+  promoVerificationKeyHandler=(e)=>{
+    if(e.key==="Escape"){ e.preventDefault(); closePromoVerificationModal(); return; }
+    if(e.key!=="Tab") return;
+    // Keep focus inside the dialog while it is open.
+    const focusable=card.querySelectorAll("button");
+    if(!focusable.length) return;
+    const first=focusable[0], last=focusable[focusable.length-1];
+    if(e.shiftKey && document.activeElement===first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement===last){ e.preventDefault(); first.focus(); }
+  };
+  document.addEventListener("keydown",promoVerificationKeyHandler);
 }
 
 function renderEnrollPayment(box,term,phase){
@@ -5387,9 +5577,17 @@ function renderFaqBlock(container, opts){
       const sum=el("summary"); sum.className="faq-q-s";
       sum.innerHTML=`<span>${f.q}</span><span class="faq-toggle">+</span>`;
       const body=el("div"); body.className="faq-body";
+      // Inline **bold** is the only markup an answer may carry.
+      const md=(t)=>esc(t).replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
       f.a.split("\n").forEach(line=>{
-        if(line.startsWith("• ")){ const p=el("p"); p.innerHTML=`<span class="faq-bul">•</span> ${line.slice(2)}`; body.appendChild(p); }
-        else { const p=el("p"); p.textContent=line; body.appendChild(p); }
+        if(line.startsWith("• ")){ const p=el("p"); p.innerHTML=`<span class="faq-bul">•</span> ${md(line.slice(2))}`; body.appendChild(p); }
+        // ##Subheading — a bold plan label above its own numbered steps.
+        else if(line.startsWith("##")){ const p=el("p"); p.className="faq-sub"; p.innerHTML=md(line.slice(2)); body.appendChild(p); }
+        // N. numbered verification step.
+        else if(/^\d+\. /.test(line)){ const p=el("p"); p.innerHTML=`<span class="faq-bul">${esc(line.slice(0,line.indexOf(".")+1))}</span> ${md(line.slice(line.indexOf(".")+2))}`; body.appendChild(p); }
+        // !!Important — the payment-reminder callout.
+        else if(line.startsWith("!!")){ const p=el("p"); p.className="faq-reminder"; p.innerHTML=md(line.slice(2)); body.appendChild(p); }
+        else { const p=el("p"); p.innerHTML=md(line); body.appendChild(p); }
       });
       det.appendChild(sum); det.appendChild(body); inner.appendChild(det);
     });
