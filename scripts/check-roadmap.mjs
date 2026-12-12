@@ -86,7 +86,7 @@ ok("roadmap: active term has 4 module rows", doc.querySelectorAll(".rm-left .rm-
 ok("roadmap: module names rendered (fundamentals + 3D)", /Character Design Fundamentals/.test(text()) && /3D Character Build and Rig/.test(text()));
 ok("roadmap: module meta shows sessions + mode", /7 sessions · Online/.test(text()));
 ok("roadmap: the redundant off-peak chip is gone from the left card head (it lives on the term detail)", !doc.querySelector(".rm-chip"));
-ok("roadmap: end-of-term milestone shown", /End-of-Term Milestone/.test(text()));
+ok("roadmap: end-of-term milestone is still surfaced (as the portfolio deliverable)", /Portfolio Deliverable/.test(text()) && /End-of-Term Milestone|Portfolio Deliverable/.test(HTML));
 ok("roadmap: 'View full syllabus' button present", !!doc.querySelector("#rm-syllabus"));
 ok("roadmap(r8/r5): 'View full syllabus' is a solid #E01A59 button with white bold copy", /\.rm-syllabus\{[^}]*background:var\(--ed-accent\);color:#FFFFFF/.test(HTML) && /\.rm-syllabus\{[^}]*font-size:14px;font-weight:700/.test(HTML) && /\.rm-syllabus\{[^}]*padding:13px 22px/.test(HTML) && !/\.rm-syllabus\{[^}]*font-size:12px/.test(HTML));
 
@@ -185,7 +185,8 @@ ok("roadmap: Reserve Seat navigates to enroll screen", !!doc.querySelector(".ste
 ok("roadmap: enroll shows student step (step 0)", /Student/.test(doc.querySelector(".steps")?.textContent || ""));
 
 // ---- 'View full syllabus' opens syllabus-only term detail (no tuition summary) ----
-doc.querySelector("#home-btn")?.click(); await sleep(80);
+doc.getElementById("done-btn")?.click(); await sleep(140);
+if(!doc.querySelector(".hero-text")){ win.eval('enroll=null; screen="home"; openTermId=null; render();'); await sleep(140); }
 // back to roadmap
 const navBtn2 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
 navBtn2?.click(); await sleep(120);

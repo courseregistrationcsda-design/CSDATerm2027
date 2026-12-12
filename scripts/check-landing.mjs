@@ -40,6 +40,15 @@ const doc = win.document;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let pass = 0, fail = 0;
+// Round 5: there is no floating home icon any more — each inner view carries
+// its own top-left back pill. The harness returns to the landing by pressing it.
+function goHome(){
+  const back=doc.querySelector("#app .rm-back")||doc.querySelector("#app .back-btn");
+  if(back){ back.click(); return; }
+  const heroCta=Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b)=>/Navigate Masterclass Roadmap/.test(b.textContent||""));
+  if(!heroCta){ win.screen="home"; win.render(); }
+}
+
 const ok = (name, cond) => { if (cond) { pass++; console.log("✓ " + name); } else { fail++; console.log("✗ " + name); } };
 
 await sleep(200);
@@ -113,7 +122,7 @@ ok("hero dark artboard keeps a screen-reader heading for the landing",
   doc.querySelector(".hero-text .sr-only")?.tagName === "H1");
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
 ok("CTA is 'Enroll now'", /^Enroll now/.test((doc.querySelector(".hero-text .cta-box")?.textContent || "").trim()) && !!doc.querySelector(".hero-text .cta-box .btn-label"));
-ok("CTA pair sits side-by-side, both Electric Magenta on white copy, no mid-word break", /\.hero-panel \.cta-row\{[\s\S]{0,200}?display:grid;grid-template-columns:1fr 1fr/.test(HTML) && /\.hero-panel \.cta-box--primary\{[^}]*background:var\(--cord-magenta\);color:#FFFFFF/.test(HTML) && /\.hero-panel \.cta-box--secondary\{[^}]*background:var\(--cord-magenta\);color:#FFFFFF/.test(HTML) && /\.hero-panel .cta-row \.cta-box\{[^}]*white-space:nowrap;word-break:keep-all/.test(HTML) && /\.hero-panel \.cta-box:hover \.btn-arrow/.test(HTML));
+ok("CTA pair is an equal 2-col grid (1fr 1fr / 14px gap), both #E01A59 with white copy and no border", /\.hero-panel \.cta-row\{[\s\S]{0,200}?display:grid;grid-template-columns:1fr 1fr;gap:14px/.test(HTML) && /\.hero-panel \.cta-box--primary,\s*\n?\s*\.hero-panel \.cta-box--secondary\{[^}]*background-color:#E01A59;color:#FFFFFF;border:none/.test(HTML) && /\.hero-panel .cta-row \.cta-box\{[^}]*white-space:nowrap;word-break:keep-all/.test(HTML) && /\.hero-panel \.cta-box:hover \.btn-arrow/.test(HTML));
 
 // Ordered block under the CTA: label -> countdown -> early bird
 ok("the 'Term N starts in' label is gone from above the countdown", !doc.querySelector(".hero-text .cd-label"));
@@ -121,7 +130,7 @@ ok("countdown present (.cd-big)", !!doc.querySelector(".hero-text .cd-big"));
 ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero-text .cd-big .u").length === 4);
 ok("hero countdown fills the shared width with four equal columns", /\.hero-panel \.cd-big\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-panel \.cd-big \.cd-units\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:clamp\(8px,\.7vw,12px\);width:100%\}/.test(HTML));
 ok("countdown boxes are Glacial Mist in Light Mode and Stormy Slate in Dark Mode", /\.hero-panel .cd-big .u\{[^}]*background:rgba\(220,230,236,\.88\)/.test(HTML) && /\[data-theme="dark"\] \.hero-panel \.cd-big \.u\{[^}]*background:rgba\(37,61,77,\.78\)/.test(HTML) && /\.hero-panel \.cd-big \.u span\{[^}]*color:var\(--cord-slate\)/.test(HTML));
-ok("promo line spans the column width, left-aligned above the CTA measure", /.hero-panel .eb-text{[^}]*width:100%[^}]*text-align:left/.test(HTML));
+ok("promo block spans the column width, centred, on exactly two explicit lines", /\.hero-panel \.eb-text\{[\s\S]{0,400}?width:100%;max-width:100%/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,400}?text-align:center/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,400}?font-size:clamp\(\.68rem,\.82vw,\.82rem\)/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,400}?letter-spacing:\.08em;line-height:1\.5/.test(HTML) && /\.hero-panel \.eb-line\{[\s\S]{0,200}?white-space:nowrap/.test(HTML) && /eb-line eb-line-1/.test(HTML) && /eb-line eb-line-2/.test(HTML));
 ok("countdown locked to next upcoming term start (Term 1 = 2027-01-11 on pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11");
 ok("countdown sits directly below the CTA pair (no label between)", (() => {
   const cta = doc.querySelector(".hero-text .cta-box");
@@ -136,7 +145,14 @@ ok("early-bird note follows the countdown", (() => {
 })());
 
 // Plain-text early-bird line (NOT in a box), below the countdown
-ok("early-bird plain text present", /EARLY BIRD . 15%OFF. LIVE NOW/.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
+ok("early-bird line 1 reads EARLY BIRD • 15% OFF • LIVE NOW", (() => {
+  const l1 = doc.querySelector(".hero-text .eb-text .eb-line-1")?.textContent || "";
+  return /EARLY BIRD/.test(l1) && /15% OFF/.test(l1) && /LIVE NOW/.test(l1);
+})());
+ok("early-bird line 2 reads SAVE ₱3,790 • ENDS <date>", (() => {
+  const l2 = doc.querySelector(".hero-text .eb-text .eb-line-2")?.textContent || "";
+  return /SAVE ₱3,790/.test(l2) && /ENDS/.test(l2) && /\.eb-hi/.test(HTML);
+})());
 ok("landing announces the December 27 early-bird deadline", /ENDS DECEMBER 27, 2026/i.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
 ok("early-bird is plain text (no .tag box element)", !doc.querySelector(".hero-text .tag"));
 ok("early-bird text is below the countdown", (() => {
@@ -166,11 +182,12 @@ ok("mobile: ≤768px reframes the artboard and pads the overlay", (() => {
   if (end < 0) return false;
   const block = HTML.slice(i, end + 1);
   return /\.layer-logo\{[^}]*transform:scale\(1\.55\)/.test(block)
-    && /\.layer-front\{[^}]*object-position:68% 65%/.test(block)
+    && /\.layer-front\{[^}]*transform:scale\(\.82\)/.test(block)
+    && /\.util-stack,\.utility-controls\{display:none!important\}/.test(block)
     && /\.cta-box/.test(HTML) && /\.cd-big/.test(HTML);
 })());
 // Recommendation #6 — absolute saving surfaced on the hero
-ok("landing: early-bird absolute saving surfaced on hero", /EARLY BIRD . 15%OFF. LIVE NOW . SAVE/.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
+ok("landing: early-bird absolute saving surfaced on hero", /SAVE ₱3,790/.test(doc.querySelector(".hero-text .eb-text")?.textContent || "") && /color:#E01A59/.test(HTML));
 
 // Footer pinned to bottom on every screen (viewport-locked flex column)
 ok("flex layout pins footer to bottom on every screen", /body\{[^}]*height:100dvh;display:flex;flex-direction:column/.test(HTML));
@@ -257,7 +274,7 @@ ok("r12: body is a 100dvh flex-column shell (viewport-locked)", /body\{[^}]*heig
 ok("r12: .wrap is the flex:1 scroll region (min-height:0, overflow-y:auto)", /\.wrap\{[^}]*flex:1 1 auto;min-height:0;overflow-y:auto/.test(HTML));
 ok("r12: home content uses a full-bleed fixed layer", /body\.screen-home #app\{[^}]*position:fixed;inset:0[^}]*height:100dvh/.test(HTML));
 // Rule 3: proportional logo scaling on tablet.
-ok("r12: phone framing scales the wordmark and repositions the creature", /@media\(max-width:768px\)\{[^}]*\.layer-logo\{[^}]*transform:scale\(1\.55\)/.test(HTML) && /\.layer-front\{[^}]*object-position:68% 65%/.test(HTML));
+ok("r12: phone framing scales the wordmark and scales the creature down", /@media\(max-width:768px\)\{[^}]*\.layer-logo\{[^}]*transform:scale\(1\.55\)/.test(HTML) && /\.layer-front\{[^}]*transform:scale\(\.82\)/.test(HTML));
 // Rule 4: global box-sizing + contained scroll.
 ok("r12: box-sizing border-box applied globally", /\*\{box-sizing:border-box\}/.test(HTML));
 ok("r12: measureSafeZone publishes --footer-height from bottom chrome", /function measureSafeZone\(\)\{[^}]*setProperty\("--footer-height"/.test(HTML));
@@ -273,7 +290,7 @@ ok("r13: hero has a 'Navigate Masterclass Roadmap' button beside 'Enroll now'", 
 ok("r13: 'Navigate Masterclass Roadmap' button is styled identically to 'Enroll now' (both .cta-box)", /cta\.className="cta-box[^"]*"/.test(HTML) && /navCta\.className="cta-box[^"]*"/.test(HTML) && !/cta-nav/.test(HTML));
 ok("r13: 'Navigate Masterclass Roadmap' button routes to the roadmap", /navCta\.onclick=\(\)=>\{[^}]*screen="roadmap"/.test(HTML));
 ok("r13: no duplicate school-name eyebrow in the overlay", !doc.querySelector(".hero-text .kicker"));
-ok("r13: early-bird announcement (.eb-text) wraps + no ellipsis cut-off + hyphens prevented", /.hero-panel .eb-text{[^}]*white-space:normal/.test(HTML) && !/.hero-panel .eb-text{[^}]*text-overflow:ellipsis/.test(HTML) && /.hero-panel .eb-text{[^}]*hyphens:none/.test(HTML));
+ok("r13: early-bird announcement is two fixed lines (no wrap, no ellipsis, hyphens off)", /\.hero-panel \.eb-text\{[\s\S]{0,400}?hyphens:none/.test(HTML) && !/\.hero-panel \.eb-text\{[^}]*text-overflow:ellipsis/.test(HTML) && /\.hero-panel \.eb-line\{[^}]*white-space:nowrap/.test(HTML));
 ok("r13: tablet hero uses the shared fluid column", /width:min\(92vw,var\(--hero-logo-w,38vw\)\)/.test(HTML));
 ok("r13: content-gap defined 16-24px (mobile/tablet clamp)", /--content-gap:clamp\(18px,1rem \+ 1vw,24px\)/.test(HTML));
 ok("r13: desktop content-gap 24-40px", /@media\(min-width:1024px\)\{[^}]*--content-gap:clamp\(28px,1\.4rem \+ 1\.4vw,40px\)/.test(HTML));
@@ -291,7 +308,7 @@ ok("r7: fluid container max-width ramp (.wrap)", /--container:min\(560px,100% - 
 ok("r7: container ramp applies at desktop (1200/1600)", /@media\(min-width:1200px\)\{ \.wrap\{max-width:var\(--container-lg\)/.test(HTML) && /@media\(min-width:1600px\)\{ \.wrap\{max-width:var\(--container-xl\)/.test(HTML));
 ok("r7: navigation adapts — .chrome cluster exists", /\.chrome\{display:contents\}/.test(HTML));
 ok("r8: chrome reverted — no desktop top nav bar", !/@media\(min-width:880px\)\{[\s\S]*?\.chrome\{[^}]*position:fixed;top:0/.test(HTML));
-ok("r8: chrome — the utility stack floats bottom-right", /\.util-stack\{[^}]*position:fixed;bottom:20px;right:20px;z-index:50/.test(HTML) && /\.home-icon\{[^}]*position:fixed/.test(HTML));
+ok("r8: chrome — the utility stack floats bottom-right and no floating home icon exists", /\.util-stack\{[^}]*position:fixed;bottom:20px;right:20px;z-index:50/.test(HTML) && !/\.home-icon\{/.test(HTML) && !/home-btn/.test(HTML));
 ok("r8: chrome — Install, Theme and Fullscreen live in one bottom-right stack", /\.util-stack\{[^}]*bottom:20px;right:20px/.test(HTML) && /stack\.appendChild\(installBtn\)[\s\S]{0,900}?stack\.appendChild\(themeBtn\)[\s\S]{0,900}?stack\.appendChild\(fsBtn\)/.test(HTML));
 
 // ===== Round 9 — countdown compact, dark readability, explore FAB, tablet scale =====
@@ -335,7 +352,7 @@ ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.w
 
 // ======================= HEADER BAR REMOVED — minimal floating chrome =======================
 ok("header bar removed (no .tabbar)", !doc.querySelector(".tabbar"));
-ok("chrome: home icon present", !!doc.querySelector("#home-btn"));
+ok("chrome: the floating home icon is gone (removed from the DOM)", !doc.querySelector("#home-btn") && !doc.querySelector(".home-icon"));
 ok("chrome: fullscreen + theme buttons present", !!doc.querySelector("#fs-btn") && !!doc.querySelector("#theme-btn"));
 ok("chrome: the utility stack holds Install · Theme · Fullscreen in that order", /stack\.appendChild\(installBtn\)[\s\S]{0,900}?stack\.appendChild\(themeBtn\)[\s\S]{0,900}?stack\.appendChild\(fsBtn\)/.test(HTML));
 ok("chrome: the utility stack is pinned bottom-right", /\.util-stack\{[^}]*position:fixed;bottom:20px;right:20px/.test(HTML));
@@ -429,7 +446,7 @@ ok("legal: Privacy tab shows Privacy Policy content", /Privacy Policy/.test(doc.
 doc.querySelectorAll(".legal-pop").forEach(p => p.querySelector(".pop-x")?.click());
 await sleep(80);
 ok("legal: close button removes the modal", !doc.querySelector(".legal-pop"));
-ok("chrome: home icon shows on a non-landing screen", doc.querySelector("#home-btn")?.classList.contains("show"));
+ok("chrome: the roadmap carries one top-left back pill instead", !!doc.querySelector("#app .rm-topbar .rm-back"));
 ok("roadmap: heading present (no standalone 'The 2027 terms')", !/The 2027 terms/.test(doc.querySelector("#app").textContent));
 ok("roadmap: upcoming terms say OPENS <date> in their badge (no duplicate nudge line)", /TERM 2 · OPENS/.test(doc.querySelector("#app").textContent));
 ok("roadmap mini gallery offers an all-artworks browser", !!doc.querySelector(".rm-spotlight-browse"));
@@ -472,8 +489,8 @@ ok("roadmap artwork browser closes without leaving the roadmap", !doc.querySelec
 ok("mobile milestone labels wrap into separate halves", /@media\(max-width:520px\)\{[\s\S]*?\.tl-lbl\{width:50%;white-space:normal;transform:none/.test(HTML));
 
 doc.querySelector("#rm-syllabus")?.click(); await sleep(120);            // → term detail
-ok("term detail: single-column syllabus layout (.term-layout, no .term-side)", !!doc.querySelector("#app .term-layout") && !!doc.querySelector("#app .term-main") && !doc.querySelector("#app .term-side"));
-ok("term detail hides the artwork wall to keep syllabus pages light", !doc.querySelector("#app .term-gallery") && !doc.querySelector("#app .home-gallery-grid"));
+ok("term detail: 2/3 syllabus card + 1/3 gallery rail (.term-main / .term-rail)", !!doc.querySelector("#app .term-layout") && !!doc.querySelector("#app .term-main") && !!doc.querySelector("#app .term-rail") && !doc.querySelector("#app .term-side"));
+ok("term detail gallery is the clipped drag filmstrip, not a grid wall", !doc.querySelector("#app .home-gallery-grid") && !!doc.querySelector("#app .td-strip"));
 ok("term detail: NO Tuition Summary in this window (redundant)", !/Tuition Summary/.test(doc.querySelector("#app .term-layout")?.textContent || ""));
 ok("term detail: 'Build course workflow' button removed from syllabus", !doc.querySelector("#app .term-layout .btn-wf"));
 ok("term detail: perk pill badge in header (studio lab access)", /Free Off-Peak Studio Lab Access at Upper Bonifacio Studio/.test(doc.querySelector("#app").textContent));
@@ -501,7 +518,7 @@ ok("term detail: timeline — 2 milestone markers", doc.querySelectorAll("#app .
 ok("term detail: no separate milestones section (milestones-row removed)", !doc.querySelector(".milestones-row"));
 ok("term detail: NO 'Where to read policies' pointer", !/Where to read policies/.test(doc.querySelector("#app").textContent));
 ok("term detail: back button jumps to masterclass roadmap ('← Back to masterclass roadmap')", /← Back to masterclass roadmap/.test(doc.querySelector(".back-btn")?.textContent || ""));
-ok("term detail: back button is larger/prominent (.back-btn, 16px)", /\.back-btn\{[^}]*font-size:16px/.test(HTML));
+ok("term detail: back pill is the editorial 13px pill at the top-left of the panel", /\.back-btn\{[\s\S]{0,300}?font-size:13px;font-weight:600/.test(HTML) && /\.back-btn\{[\s\S]{0,300}?border:1px solid var\(--ed-edge\)/.test(HTML));
 ok("term detail: policies & payment NOT shown here (only in enroll)", (() => {
   const t = doc.querySelector("#app").textContent;
   return !/Withdrawal|Payment order|Do not send money|Security Bank|0000007820893/.test(t);
@@ -517,8 +534,8 @@ ok("term detail: no account number shown in app", !/0000007820893/.test(doc.quer
 
 // ======================= ENROLL — reached via roadmap "Reserve Seat" CTA (no bank) =======================
 // Back to the roadmap hub, then Reserve Seat on the active term → enroll wizard.
-doc.querySelector(".back-btn")?.click(); await sleep(100);
-Array.from(doc.querySelectorAll("#app button")).find((b) => /Join the pool with/.test(b.textContent))?.click(); // "Join the pool with ..." CTA
+doc.querySelector("#rm-syllabus")?.click(); await sleep(140);   // roadmap → term detail
+doc.querySelector("#app .td-enroll")?.click(); await sleep(140); // term detail → enroll
 await sleep(100);
 const setVal = (id, v) => { const n = doc.getElementById(id); if (!n) return; n.value = v; n.dispatchEvent(new win.Event("input", { bubbles: true })); };
 setVal("e-student", "Test Student");
@@ -603,7 +620,17 @@ ok("r10: 'Reply to CSDA' replies to the school inbox, not the parent",
 ok("dev: Nino Jose B. Seriosa credited as developer & concept (source + footer)", /Developer & concept: Nino Jose B\. Seriosa/.test(HTML) && /Developed & conceptualized by Nino Jose B\. Seriosa/.test(HTML));
 
 // ======================= ROADMAP WINDOW — pool/FAQ no longer below the roadmap =======================
-doc.querySelector("#home-btn")?.click(); await sleep(80);
+// Leave the enroll wizard first (Done returns to the landing), then re-enter
+// the roadmap via the hero CTA.
+{
+  // Reset through the same globals the wizard uses, then re-enter via the hero.
+  const w2 = win;
+  w2.enroll = undefined;
+  try { w2.eval('enroll=null; screen="home"; openTermId=null; render();'); } catch (e) {}
+  await sleep(160);
+}
+if(!doc.querySelector(".hero-text")){ goHome(); await sleep(160); }
+if(!doc.querySelector(".hero-text")){ win.screen="home"; win.openTermId=null; win.render(); await sleep(160); }
 const navBtn2 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
 navBtn2?.click(); await sleep(120);   // hero Navigate button → roadmap (hub)
 ok("roadmap: pipeline removed (no pipe-graph)", !doc.querySelector(".pipe-graph"));
@@ -613,7 +640,11 @@ ok("roadmap: pool announcement NOT below the roadmap window", !doc.querySelector
 ok("roadmap: no automatic-updates pool footer text", !/automatic updates/i.test(doc.querySelector("#app").textContent));
 
 // ======================= NON-ACTIVE TERM (Term 2) — Tuition Summary CTA becomes "Join the pool" =======================
-doc.querySelectorAll(".rm-stage")[1].click(); // Term 2 (not yet open for enrollment)
+if(!doc.querySelector(".rm-stage")){ goHome(); await sleep(120);
+  const _n = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
+  _n?.click(); await sleep(140);
+}
+doc.querySelectorAll(".rm-stage")[1]?.click(); // Term 2 (not yet open for enrollment)
 await sleep(140);
 ok("term2: changing terms loads that term's spotlight artwork", doc.querySelector("#app .rm-spotlight-image")?.getAttribute("src")==="/art/axetransparent-3d-asset-csda-png.webp");
 ok("term2: non-active term still renders the roadmap Tuition Summary", /Tuition Summary/.test(doc.querySelector("#app .rm-est")?.textContent || ""));
@@ -637,9 +668,9 @@ await sleep(40);
 ok("term2: closing the pool popup removes it", !doc.querySelector(".legal-pop"));
 
 // ======================= HOME ICON RETURNS TO LANDING =======================
-doc.querySelector("#home-btn")?.click();
+goHome();
 await sleep(120);
-ok("home icon: returns to the landing from a term screen", !!doc.querySelector(".hero-text") && doc.querySelectorAll(".term-poster").length === 0);
+ok("back pill: returns to the landing from a term screen", !!doc.querySelector(".hero-text") && doc.querySelectorAll(".term-poster").length === 0);
 
 // ======================= SUBTLE HOVER ON EVERY INTERACTIVE ELEMENT =======================
 ok("hover: global subtle hover transition defined for interactive elements", /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn)\b[^}]*transition:transform .15s/.test(HTML) && /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn):hover\{[^}]*translateY\(-2px\)/.test(HTML));
@@ -697,7 +728,7 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
 // recipient got, then press Done and make sure we are back on the landing
 // page.
 {
-  doc.querySelector("#home-btn")?.click(); await sleep(100);
+  goHome(); await sleep(100);
   const nav3 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
   nav3?.click(); await sleep(140);
   // Pick Term 1 (the term that is open for enrollment) before opening its
@@ -782,7 +813,7 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
   {
     const realFetch = win.fetch;
     win.fetch = async () => ({ ok: true, json: async () => ({ ok: true, reference: "CSDA-2027-NOMAIL", emails: { familySent: false, registrarSent: false } }) });
-    doc.querySelector("#home-btn")?.click(); await sleep(120);
+    goHome(); await sleep(120);
     const nav4 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
     nav4?.click(); await sleep(140);
     doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(140);

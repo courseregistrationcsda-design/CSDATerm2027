@@ -217,7 +217,12 @@ window.addEventListener("appinstalled",function(){
      the logo scales up and recentres, the creature sits lower in frame. */
   @media(max-width:768px){
     .layer-logo{grid-area:1 / 1 / -1 / -1;width:100%;height:100%;object-position:center 22%;transform:scale(1.55);transform-origin:28% 30%}
-    .layer-front{inset:0;width:100%;height:100%;object-position:68% 65%}
+    /* The creature is scaled DOWN on phones so it reads cleanly above the copy
+       stack instead of crowding the bottom edge of the viewport. */
+    .layer-front{inset:auto 0 0 0;width:100%;height:58%;object-fit:contain;object-position:center bottom;
+      transform:scale(.82);transform-origin:center bottom}
+    /* Mobile: the bottom-right utility controls are hidden entirely. */
+    .util-stack,.utility-controls{display:none!important}
     body.screen-home .hero-text{padding:0 18px calc(20px + env(safe-area-inset-bottom))}
   }
   /* Landscape / short viewports: keep chrome & hero readable, no overlap */
@@ -317,15 +322,13 @@ window.addEventListener("appinstalled",function(){
      the plus. The .chrome cluster holds them; on tablet/desktop it becomes a
      top navigation bar (see the desktop block below). */
   .chrome{display:contents}
-  .home-icon{position:fixed;top:16px;left:16px;z-index:40;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px var(--shadow);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s ease,transform .2s ease,visibility .2s ease}
-  .home-icon.show{opacity:1;visibility:visible;transform:translateY(0)}
-  .home-icon:hover{border-color:var(--brand)}
   /* Bottom-right utility stack: Install · Theme · Fullscreen, stacked in that
      reading order in one fixed column. */
   .util-stack{
     position:fixed;bottom:20px;right:20px;z-index:50;
     display:flex;flex-direction:column;align-items:center;gap:10px;
   }
+  /* Alias class so the utility column answers to .utility-controls too. */
   .corner-btn{
     position:relative;width:42px;height:42px;border-radius:13px;
     border:1px solid var(--line);background:var(--paper);color:var(--ink);
@@ -489,9 +492,15 @@ window.addEventListener("appinstalled",function(){
     .hero-panel .cta-row .cta-box{font-size:.5625rem;padding:10px 8px}
   }
   @media(max-width:767px){
+    /* Phones keep the SAME dark, bottom-anchored legibility wash as desktop —
+       never a light/white overlay over bg.png, logo.png or front.png. */
     .hero-scrim{
       background:
-        linear-gradient(to top, rgba(15,28,38,.96) 0%, rgba(15,28,38,.82) 30%, rgba(15,28,38,.34) 58%, rgba(15,28,38,0) 82%);
+        radial-gradient(92% 62% at 50% 100%, rgba(15,28,38,.86) 0%, rgba(15,28,38,.58) 40%, rgba(15,28,38,.16) 72%, rgba(15,28,38,0) 90%);
+    }
+    .hero-scrim::after{
+      background:linear-gradient(180deg, rgba(15,28,38,0) 24%, rgba(15,28,38,.55) 62%, rgba(15,28,38,.88) 100%);
+      -webkit-mask-image:none;mask-image:none;
     }
   }
   /* ==========================================================================
@@ -517,7 +526,7 @@ window.addEventListener("appinstalled",function(){
 
   /* ---- 1. Program subtext — the first element below the logo ------------- */
   .hero-panel .hero-description{
-    width:100%;max-width:100%;margin:0;
+    width:100%;max-width:100%;margin:0;box-sizing:border-box;
     padding:clamp(11px,1.3vh,15px) clamp(13px,1.05vw,18px);
     border-left:3px solid var(--cord-cyan);
     border-radius:0 12px 12px 0;
@@ -547,7 +556,7 @@ window.addEventListener("appinstalled",function(){
 
   /* ---- 2 & 3. CTA pair — both adapt Electric Magenta --------------------- */
   .hero-panel .cta-row{
-    display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1vw,16px);
+    display:grid;grid-template-columns:1fr 1fr;gap:14px;
     width:100%;max-width:100%;margin:0;
   }
   .hero-panel .cta-row .cta-box{
@@ -564,30 +573,25 @@ window.addEventListener("appinstalled",function(){
   /* Both CTAs adapt Electric Magenta: the primary is a solid fill, the second
      carries the same magenta as a tinted surface with a magenta rim, so the
      pair reads as one system while ENROLL NOW stays dominant. */
+  .hero-panel .cta-box--primary,
+  .hero-panel .cta-box--secondary{
+    background-color:#E01A59;color:#FFFFFF;border:none;
+  }
   .hero-panel .cta-box--primary{
-    background:var(--cord-magenta);color:#FFFFFF;border:1.5px solid var(--cord-magenta-soft);
-    box-shadow:0 8px 24px var(--glow-magenta),inset 0 1px 0 rgba(255,255,255,.30);
+    box-shadow:0 8px 24px rgba(224,26,89,.28),inset 0 1px 0 rgba(255,255,255,.24);
   }
   .hero-panel .cta-box--secondary{
-    background:var(--cord-magenta);color:#FFFFFF;border:1.5px solid var(--cord-magenta-soft);
-    box-shadow:0 8px 24px rgba(224,26,89,.18),inset 0 1px 0 rgba(255,255,255,.20);
+    box-shadow:0 8px 24px rgba(224,26,89,.20),inset 0 1px 0 rgba(255,255,255,.18);
   }
-  [data-theme="dark"] .hero-panel .cta-box--secondary{
-    background:var(--cord-magenta);color:#FFFFFF;border-color:var(--cord-magenta-soft);
-  }
-  .hero-panel .cta-box--primary:hover,.hero-panel .cta-box--primary:focus-visible{
-    background:var(--cord-magenta-deep);border-color:var(--cord-magenta);color:#FFFFFF;
-    box-shadow:0 14px 34px var(--glow-magenta),0 0 0 4px rgba(224,26,89,.18),0 8px 20px rgba(15,28,38,.32);
-  }
+  .hero-panel .cta-box--primary:hover,.hero-panel .cta-box--primary:focus-visible,
   .hero-panel .cta-box--secondary:hover,.hero-panel .cta-box--secondary:focus-visible{
-    background:var(--cord-magenta-deep);border-color:var(--cord-magenta);color:#FFFFFF;
-    box-shadow:0 14px 34px var(--glow-magenta),0 0 0 4px rgba(224,26,89,.18),0 8px 20px rgba(15,28,38,.32);
+    background-color:#E01A59;color:#FFFFFF;border:none;
+    box-shadow:0 12px 32px rgba(224,26,89,.40),0 0 0 4px rgba(224,26,89,.18),0 0 26px rgba(224,26,89,.30);
   }
-  .hero-panel .cta-box--primary:active,.hero-panel .cta-box--primary.is-pressed{
-    background:var(--cord-magenta-deep);box-shadow:0 4px 14px var(--glow-magenta),0 0 0 2px rgba(224,26,89,.45);
-  }
+  .hero-panel .cta-box--primary:active,.hero-panel .cta-box--primary.is-pressed,
   .hero-panel .cta-box--secondary:active,.hero-panel .cta-box--secondary.is-pressed{
-    background:var(--cord-magenta-deep);color:#FFFFFF;box-shadow:0 4px 14px var(--glow-magenta);
+    background-color:#E01A59;color:#FFFFFF;
+    box-shadow:0 4px 14px rgba(224,26,89,.34),0 0 0 2px rgba(224,26,89,.34);
   }
   /* Shared tactile mechanics (see the global .btn-fx block for the rest) */
   .hero-panel .cta-box::before{
@@ -635,20 +639,26 @@ window.addEventListener("appinstalled",function(){
   /* The hero sits on the dark forest floor in BOTH themes, so the early-bird
      line is Glacial Mist for readable contrast — legibility comes from the
      local bottom-anchored wash, not from a full-screen light gradient. */
+  /* Two explicit lines, centred, locked to the hero column width (= the four
+     countdown boxes above). Nothing here may wrap or overhang that measure. */
   .hero-panel .eb-text{
-    margin:0;width:100%;max-width:100%;
-    font-size:clamp(.625rem,.58rem + .3vw,.85rem);font-weight:800;
-    letter-spacing:.09em;text-transform:uppercase;text-align:left;
-    color:var(--cord-mist);hyphens:none;
+    margin:0;padding:0;width:100%;max-width:100%;
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    font-size:clamp(.68rem,.82vw,.82rem);font-weight:800;
+    letter-spacing:.08em;line-height:1.5;text-transform:uppercase;
+    text-align:center;color:var(--cord-mist);hyphens:none;
     text-shadow:0 1px 8px rgba(15,28,38,.55);
-    white-space:nowrap;
   }
-  .hero-panel .eb-text .eb-off{color:var(--cord-magenta-soft)}
-  .hero-panel .eb-text .eb-hi{color:var(--cord-cyan)}
-  .hero-panel .eb-text .eb-sep{color:rgba(220,230,236,.62);padding:0 .3em}
+  .hero-panel .eb-line{
+    display:block;width:100%;max-width:100%;
+    white-space:nowrap;overflow:hidden;text-overflow:clip;
+  }
+  .hero-panel .eb-text .eb-off{color:#E01A59;font-weight:800}
+  .hero-panel .eb-text .eb-hi{color:var(--cord-mist);font-weight:800}
+  .hero-panel .eb-text .eb-sep{color:rgba(220,230,236,.62);padding:0 .34em}
   [data-theme="dark"] .hero-panel .eb-text{color:var(--cord-mist)}
-  [data-theme="dark"] .hero-panel .eb-text .eb-off{color:var(--cord-magenta-soft)}
-  [data-theme="dark"] .hero-panel .eb-text .eb-hi{color:var(--cord-cyan)}
+  [data-theme="dark"] .hero-panel .eb-text .eb-off{color:#E01A59}
+  [data-theme="dark"] .hero-panel .eb-text .eb-hi{color:var(--cord-mist)}
 
   /* Phones: the column goes full width and sits above the bottom edge. */
   @media(max-width:767px){
@@ -658,7 +668,8 @@ window.addEventListener("appinstalled",function(){
     .hero-logo{max-width:min(100%,420px);margin-bottom:14px}
     .hero-panel .cta-row{gap:9px}
     .hero-panel .cta-row .cta-box{padding:11px 10px;font-size:.5625rem;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:normal;text-align:center}
-    .hero-panel .eb-text{white-space:normal;text-align:center;overflow-wrap:break-word}
+    .hero-panel .eb-text{text-align:center;font-size:clamp(.6rem,2.6vw,.72rem);letter-spacing:.06em}
+    .hero-panel .eb-line{overflow:visible}
   }
   /* Short landscape viewports (laptops, phones on their side). */
   @media(min-width:768px) and (max-height:820px){
@@ -1001,7 +1012,7 @@ window.addEventListener("appinstalled",function(){
 
   /* ====================== MASTERCLASS ROADMAP SECTION ====================== */
   .rm-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
-  body.screen-roadmap .rm-topbar{padding-left:54px}
+  body.screen-roadmap .rm-topbar{padding-left:0}
   .rm-faq-link{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--paper);color:var(--ink6);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
   .rm-faq-link:hover{background:var(--surface);color:var(--ink);border-color:var(--ink5)}
   .rm-back{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--paper);color:var(--ink6);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;margin:0;transition:background .15s,color .15s,border-color .15s}
@@ -1153,11 +1164,11 @@ window.addEventListener("appinstalled",function(){
   [data-theme="dark"] .td-tab{color:var(--ed-slate)}
   [data-theme="dark"] .td-tab.is-active{color:var(--ed-ink)}
   [data-theme="dark"] .tld-pill{background:var(--ed-nest);border-color:var(--ed-hair);color:var(--ed-slate)}
-  body.screen-roadmap .wrap{padding:24px clamp(20px,3vw,48px) 96px}
+  body.screen-roadmap .wrap{padding:28px 40px 96px}
   body.screen-roadmap #app{display:block;height:auto;min-height:0}
 
   /* ---- top bar ------------------------------------------------------------ */
-  .rm-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 34px;padding-left:54px}
+  .rm-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 34px;padding-left:0}
   .rm-back,.rm-faq-link{
     display:inline-flex;align-items:center;gap:6px;
     border:1px solid var(--ed-edge);border-radius:999px;
@@ -1193,7 +1204,7 @@ window.addEventListener("appinstalled",function(){
   }
   .rm-stage:hover{background:var(--ed-card);border-color:var(--ed-edge);transform:translateY(-1px)}
   .rm-stage.selected{
-    background:var(--ed-card);border:1.5px solid var(--ed-accent);
+    background:var(--ed-card);border:2px solid var(--ed-accent);padding:21px;
     box-shadow:var(--ed-card-shadow);
   }
   .rm-stage:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
@@ -1204,7 +1215,7 @@ window.addEventListener("appinstalled",function(){
   }
   .rm-badge.open{background:var(--ed-accent);border-color:var(--ed-accent);color:#FFFFFF}
   .rm-stage.selected .rm-badge.open{background:var(--ed-accent)}
-  .rm-badge.soon{background:var(--ed-nest);border-color:var(--ed-hair);color:var(--ed-slate)}
+  .rm-badge.soon{background:#E2E8F0;border-color:transparent;color:var(--ed-slate)}
   .rm-stage.selected .rm-badge.soon{background:var(--ed-nest);color:var(--ed-slate)}
   .rm-stage h3{font-size:15px;font-weight:700;letter-spacing:-.01em;color:var(--ed-ink);margin:12px 0 0;line-height:1.3}
   .rm-stage .rm-dates{font-size:13px;color:var(--ed-slate);margin:6px 0 0;font-weight:500}
@@ -1256,6 +1267,12 @@ window.addEventListener("appinstalled",function(){
   .rm-mod .name{font-size:15px;font-weight:600;color:var(--ed-ink);margin:4px 0 0;line-height:1.35}
   .rm-mod.active .name{font-weight:700}
   .rm-mod .meta{font-size:13px;color:var(--ed-slate);margin:3px 0 0}
+  .rm-mod .rm-sessions-pill{
+    flex:0 0 auto;align-self:center;margin-left:auto;
+    border:1px solid var(--ed-hair);border-radius:999px;background:var(--ed-nest);
+    padding:5px 11px;font-size:11px;font-weight:600;color:var(--ed-slate);white-space:nowrap;
+  }
+  .rm-mod.active .rm-sessions-pill{border-color:rgba(224,26,89,.30);background:rgba(224,26,89,.07);color:var(--ed-accent)}
   .rm-mod:focus-visible{outline:2px solid var(--ed-accent);outline-offset:-2px}
 
   /* left card — clipped artwork preview ------------------------------------ */
@@ -1280,23 +1297,26 @@ window.addEventListener("appinstalled",function(){
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
     text-overflow:ellipsis;white-space:nowrap;
   }
+  /* Floating WHITE pill over the clipped preview. */
   .rm-spotlight-browse{
     position:absolute;top:12px;right:12px;
-    border:1px solid rgba(255,255,255,.42);border-radius:999px;
-    padding:7px 13px;background:rgba(15,28,38,.52);color:#FFFFFF;
-    font-size:11px;font-weight:600;white-space:nowrap;
-    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
-    cursor:pointer;transition:background-color .18s ease;
+    border:1px solid rgba(15,28,38,.10);border-radius:999px;
+    padding:7px 13px;background:#F7FAFC;color:var(--ed-ink);
+    font-size:11px;font-weight:700;white-space:nowrap;
+    box-shadow:0 2px 10px rgba(15,28,38,.16);
+    cursor:pointer;transition:background-color .18s ease,box-shadow .18s ease;
   }
-  .rm-spotlight-browse:hover{background:rgba(15,28,38,.72)}
+  .rm-spotlight-browse:hover{background:#FFFFFF;box-shadow:0 4px 14px rgba(15,28,38,.22)}
   .rm-spotlight:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
   @media(prefers-reduced-motion:reduce){.rm-spotlight-image.is-entering{animation:none}}
 
   /* left card — footer ------------------------------------------------------ */
   .rm-mod-foot{
     margin:20px 0 0;padding:0;border:none;border-radius:0;background:transparent;
-    display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    display:flex;align-items:stretch;justify-content:space-between;gap:14px;flex-wrap:wrap;
   }
+  .rm-mod-foot .rm-spotlight{flex:1 1 55%;min-width:220px;margin:0}
+  .rm-mod-foot .rm-foot-right{display:flex;flex-direction:column;justify-content:center;gap:10px;flex:0 0 auto}
   .rm-mod-foot .lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ed-slate);margin:0}
   .rm-mod-foot .val{font-size:13px;font-weight:600;color:var(--ed-ink);margin:3px 0 0}
   .rm-syllabus{
@@ -1335,7 +1355,7 @@ window.addEventListener("appinstalled",function(){
   }
   .rm-pill:hover{border-color:var(--ed-edge);background:var(--ed-card)}
   .rm-pill:hover,.rm-pill:focus-visible{z-index:31}
-  .rm-pill.active{background:var(--ed-card);border:1.5px solid var(--ed-accent);color:var(--ed-ink)}
+  .rm-pill.active{background:var(--ed-card);border:1.5px solid var(--ed-accent);padding:10.5px 12.5px;color:var(--ed-ink)}
   .rm-pill:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
   .rm-pill-title{display:flex;align-items:center;justify-content:space-between;gap:6px}
   .rm-pill .lbl{font-size:13px;font-weight:600;display:block;line-height:1.3}
@@ -1379,6 +1399,7 @@ window.addEventListener("appinstalled",function(){
   }
   .rm-toggle:hover{color:var(--ed-ink)}
   .rm-toggle.active{background:var(--ed-card);color:var(--ed-ink);font-weight:700;box-shadow:var(--ed-card-shadow)}
+  .rm-toggle .rm-tick{color:var(--ed-accent);font-weight:800;margin-left:4px}
   .rm-toggle:focus-visible{outline:2px solid var(--ed-accent);outline-offset:1px}
   /* fee rows + total */
   .rm-est-checkout{display:flex;flex-direction:column;gap:16px;margin-top:20px}
@@ -1422,12 +1443,27 @@ window.addEventListener("appinstalled",function(){
      2/3 Frost White reading card + 1/3 borderless drag filmstrip.
      ========================================================================== */
   body.screen-roadmap .wrap{padding-bottom:96px}
+  /* Term detail: full-height two-panel stage on desktop (2fr syllabus + 1fr
+     gallery). The syllabus card scrolls inside its own column. */
+  @media(min-width:1024px){
+    body.screen-term{height:100dvh;min-height:0;overflow:hidden}
+    body.screen-term .wrap{height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column;
+      padding:20px 28px calc(var(--footer-height,72px) + 20px)}
+    body.screen-term #app{display:flex;flex-direction:column;height:100%;min-height:0}
+    body.screen-term .back-btn{align-self:flex-start;margin:0 0 16px}
+    body.screen-term .term-main > .back-btn{width:auto}
+    body.screen-term .term-layout{flex:1 1 auto;min-height:0;grid-template-columns:2fr 1fr;
+      gap:20px;overflow:hidden;align-items:stretch}
+    body.screen-term .term-main{height:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+    body.screen-term .term-rail{height:100%;min-height:0;overflow:hidden;display:flex}
+    body.screen-term .td-strip{height:100%;flex:1 1 auto}
+  }
   .term-layout{
     display:grid;grid-template-columns:1fr;gap:20px;
     background:transparent;border:none;border-radius:0;padding:0;
   }
   @media(min-width:1024px){
-    .term-layout{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+    .term-layout{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:start}
   }
   .term-main{
     min-width:0;background:var(--ed-card);border:1px solid var(--ed-hair);border-radius:16px;
@@ -1663,8 +1699,7 @@ window.addEventListener("appinstalled",function(){
     body.screen-roadmap{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
     body.screen-roadmap .wrap{flex:0 0 auto;min-height:auto;overflow:visible;margin:0 auto;padding:18px 40px 24px 28px}
     body.screen-roadmap .footer{position:static;left:auto;right:auto;bottom:auto;z-index:auto;flex:0 0 auto;padding:8px 12px 10px;text-align:center;font-size:11px}
-    body.screen-roadmap .rm-topbar{margin:0 0 12px;padding-left:54px}
-    body.screen-roadmap .home-icon{top:8px;left:8px}
+    body.screen-roadmap .rm-topbar{margin:0 0 12px;padding-left:0}
     body.screen-roadmap .corner-btn{right:4px}
     body.screen-roadmap .rm-head.section{margin-top:0}
     body.screen-roadmap .rm-head h2{font-size:clamp(24px,3vw,32px)}
@@ -2379,26 +2414,15 @@ function cdUnitsBig(parts){
   return div;
 }
 
-/* Minimal floating chrome (header bar removed). A small home icon shows on
-   non-landing screens; fullscreen + theme sit at the bottom-right, below the plus. */
-function homeIcon(){
-  const p="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round";
-  return `<svg viewBox="0 0 24 24" width="20" height="20" style="${p}"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>`;
-}
 function buildChrome(){
-  if(document.getElementById("home-btn")) return;
-  // The home affordance stays separate; the three UTILITY controls are stacked
-  // in one fixed bottom-right column (.util-stack).
-  const chrome=el("div"); chrome.className="chrome";
-
-  const home=el("button"); home.className="home-icon"; home.id="home-btn"; home.title="Go to home";
-  home.innerHTML=homeIcon();
-  home.onclick=()=>{ screen="home"; openTermId=null; render(); scrollTop(); };
-  chrome.appendChild(home);
-  document.body.appendChild(chrome);
+  // No floating home icon: every inner view carries its own top-left back pill
+  // (#app .rm-back on the roadmap, #app .back-btn on a term detail), so there is
+  // exactly one navigation anchor per view and nothing floating in a corner.
+  const existing=document.querySelector(".util-stack");
+  if(existing) return;
 
   if(document.querySelector(".util-stack")) return;
-  const stack=el("div"); stack.className="util-stack";
+  const stack=el("div"); stack.className="util-stack utility-controls";
   stack.setAttribute("role","group");
   stack.setAttribute("aria-label","App controls");
 
@@ -2467,7 +2491,6 @@ function scrollTop(){
   catch(e){ a.scrollTop=0; }
 }
 function syncChrome(){
-  const home=$("home-btn"); if(home) home.classList.toggle("show", screen!=="home");
   const fs=$("fs-btn"); if(fs) fs.innerHTML=fsIcon(isFullscreen());
   const th=$("theme-btn"); if(th) th.innerHTML=themeIcon(theme());
 }
@@ -2514,6 +2537,7 @@ function render(){
   if(screen==="fees") screen="terms"; // Fees tab removed — fees now live on each term window
   document.body.classList.toggle("screen-home", screen==="home");
   document.body.classList.toggle("screen-roadmap", screen==="roadmap"||(screen==="terms"&&!openTermId));
+  document.body.classList.toggle("screen-term", screen==="terms"&&!!openTermId);
   if(screen!=="terms" || !openTermId) closeCourseWorkflow();
   if(screen==="home"){ renderHome(app); startHeroParallax(); }
   else if(screen==="roadmap") renderRoadmap(app);
@@ -2591,9 +2615,18 @@ function renderHome(app){
   const sp='<span class="eb-sep">•</span>';
   const saveAmt=php(FEES.bundles.earlyBird.save.f2f);
   const until=fmtDate(earlyBirdUntilOf(ebTerm));
-  eb.innerHTML=ebActive
-    ? `EARLY BIRD . <span class="eb-off">15%OFF.</span> LIVE NOW ${sp} <span class="eb-hi">SAVE ${saveAmt}</span> ${sp} ENDS ${until}`
-    : `EARLY BIRD . <span class="eb-off">15%OFF.</span> STARTS ${fmtDate(enrollmentOpenOf(ebTerm))} ${sp} ENDS ${until}`;
+  // Exactly two lines, each locked to the hero column (the countdown measure):
+  //   L1  EARLY BIRD • 15% OFF • LIVE NOW      (15% OFF in #E01A59)
+  //   L2  SAVE ₱3,790 • ENDS DECEMBER 27, 2026
+  const ebLine1=document.createElement("span"); ebLine1.className="eb-line eb-line-1";
+  ebLine1.innerHTML=ebActive
+    ? `EARLY BIRD ${sp} <span class="eb-off">15% OFF</span> ${sp} LIVE NOW`
+    : `EARLY BIRD ${sp} <span class="eb-off">15% OFF</span> ${sp} OPENS ${fmtDate(enrollmentOpenOf(ebTerm))}`;
+  const ebLine2=document.createElement("span"); ebLine2.className="eb-line eb-line-2";
+  ebLine2.innerHTML=ebActive
+    ? `<span class="eb-hi">SAVE ${saveAmt}</span> ${sp} ENDS ${until}`
+    : `SAVE ${saveAmt} ${sp} ENDS ${until}`;
+  eb.appendChild(ebLine1); eb.appendChild(ebLine2);
   panel.appendChild(eb);
   ht.appendChild(panel);
   app.appendChild(ht);
@@ -2716,22 +2749,24 @@ function renderRoadmap(app){
     <div class="rm-mods">${activeTerm.modules.map((m,i)=>`
       <button type="button" class="rm-mod${i===spotlightIndex?" active":""}" data-spotlight-stage="${i}" aria-pressed="${i===spotlightIndex}">
         <div class="num">${i+1}</div>
-        <div><p class="name">${esc(m.name)}</p><p class="meta">${esc(rmTermMeta(m))}</p></div>
+        <div style="min-width:0"><p class="name">${esc(m.name)}</p><p class="meta">${esc(rmTermMeta(m))}</p></div>
+        <span class="rm-sessions-pill">${m.sessions} days • ${m.sessions} sessions</span>
       </button>`).join("")}
     </div>
-    <div class="rm-spotlight" role="region" tabindex="0" aria-label="${esc(activeTerm.name)}, Stage ${spotlightIndex+1}: ${esc(activeTerm.modules[spotlightIndex].name)}">
-      <img class="rm-spotlight-image is-entering" src="${spotlightSlide.src}" alt="${esc(spotlightSlide.alt)}" draggable="false">
-      <button type="button" class="rm-spotlight-nav rm-spotlight-prev" aria-label="Previous artwork">‹</button>
-      <button type="button" class="rm-spotlight-nav rm-spotlight-next" aria-label="Next artwork">›</button>
-      <span class="rm-spotlight-caption">STAGE 0${spotlightIndex+1} · ${esc(activeTerm.modules[spotlightIndex].name)}</span>
-      <button type="button" class="rm-spotlight-browse" aria-haspopup="dialog" aria-label="View all student artworks">View all artworks</button>
-      <div class="rm-spotlight-dots" role="group" aria-label="Choose a stage artwork">
-        ${activeTerm.modules.map((m,i)=>`<button type="button" class="rm-spotlight-dot${i===spotlightIndex?" active":""}" data-spotlight-stage="${i}" aria-label="Show Stage ${i+1} artwork" aria-pressed="${i===spotlightIndex}"></button>`).join("")}
-      </div>
-    </div>
     <div class="rm-mod-foot">
-      <div><p class="lbl">End-of-Term Milestone</p><p class="val">${esc(rmMilestone(activeTerm))}</p></div>
-      <button type="button" class="rm-syllabus" id="rm-syllabus">View full syllabus →</button>
+      <div class="rm-spotlight" role="region" tabindex="0" aria-label="${esc(activeTerm.name)}, Stage ${spotlightIndex+1}: ${esc(activeTerm.modules[spotlightIndex].name)}">
+        <img class="rm-spotlight-image is-entering" src="${spotlightSlide.src}" alt="${esc(spotlightSlide.alt)}" draggable="false">
+        <button type="button" class="rm-spotlight-nav rm-spotlight-prev" aria-label="Previous artwork">‹</button>
+        <button type="button" class="rm-spotlight-nav rm-spotlight-next" aria-label="Next artwork">›</button>
+        <span class="rm-spotlight-caption">STAGE 0${spotlightIndex+1} · ${esc(activeTerm.modules[spotlightIndex].name)}</span>
+        <button type="button" class="rm-spotlight-browse" aria-haspopup="dialog" aria-label="View all student artworks">View all artworks</button>
+        <div class="rm-spotlight-dots" role="group" aria-label="Choose a stage artwork">
+          ${activeTerm.modules.map((m,i)=>`<button type="button" class="rm-spotlight-dot${i===spotlightIndex?" active":""}" data-spotlight-stage="${i}" aria-label="Show Stage ${i+1} artwork" aria-pressed="${i===spotlightIndex}"></button>`).join("")}
+        </div>
+      </div>
+      <div class="rm-foot-right">
+        <button type="button" class="rm-syllabus" id="rm-syllabus">View full syllabus →</button>
+      </div>
     </div>`;
   left.querySelector("#rm-syllabus").onclick=()=>{ openTermId=activeTerm.id; screen="terms"; render(); scrollTop(); };
   const spotlight=left.querySelector(".rm-spotlight");
@@ -2853,8 +2888,8 @@ function renderRoadmap(app){
       ${modSel}
       <p class="rm-label">Delivery Track</p>
       <div class="rm-toggles">
-        <button type="button" class="rm-toggle ${rmState.delivery==="f2f"?"active":""}" data-rmd="f2f" aria-pressed="${rmState.delivery==="f2f"}">Face-to-Face</button>
-        <button type="button" class="rm-toggle ${rmState.delivery==="online"?"active":""}" data-rmd="online" aria-pressed="${rmState.delivery==="online"}">Online</button>
+        <button type="button" class="rm-toggle ${rmState.delivery==="f2f"?"active":""}" data-rmd="f2f" aria-pressed="${rmState.delivery==="f2f"}">Face-to-Face${rmState.delivery==="f2f"?'<span class="rm-tick" aria-hidden="true">✓</span>':""}</button>
+        <button type="button" class="rm-toggle ${rmState.delivery==="online"?"active":""}" data-rmd="online" aria-pressed="${rmState.delivery==="online"}">Online${rmState.delivery==="online"?'<span class="rm-tick" aria-hidden="true">✓</span>':""}</button>
       </div>
     </div>
     <div class="rm-est-checkout">
@@ -2866,13 +2901,13 @@ function renderRoadmap(app){
         <button type="button" class="rm-toggle ${rmState.testDrive?"active":""}" data-rmt="1" aria-pressed="${rmState.testDrive}">${rmState.testDrive?"Deducted":"Apply"}</button>
       </div>
       <div class="rm-price">
-        <div class="row base"><span>Base Tuition (${rmState.delivery==="f2f"?"Face-to-Face":"Online / After-Office"})</span><span class="base-amount${savings>0?" discounted":""}">${php(rawTotal)}</span></div>
-        ${savings>0?`<div class="row discount"><span>${savingsLabel}</span><span>− ${php(savings)}</span></div>`:""}
+        <div class="row base"><span>Subtotal Fee (${rmState.delivery==="f2f"?"Face-to-Face":"Online"})</span><span class="base-amount${savings>0?" discounted":""}">${php(rawTotal)}</span></div>
+        ${savings>0?`<div class="row discount"><span>Discount — ${savingsLabel}</span><span>− ${php(savings)}</span></div>`:""}
         ${testDriveCredit>0?`<div class="row testdrive-credit"><span>Test Drive credit (applied to balance)</span><span>− ${php(testDriveCredit)}</span></div>`:""}
         ${isModules&&rmState.moduleIds.length===0?`<p class="td-note" style="color:var(--ink5);font-weight:600">Select at least one module to see pricing.</p>`:""}
         <div class="rm-price-total">
           <div>
-            <p class="rm-price-total-label">${displayedTotalLabel}</p>
+            <p class="rm-price-total-label">${displayedTotalLabel==="Total Tuition"?"Total":displayedTotalLabel}</p>
             <div class="total">${php(displayedTotal)}</div>
           </div>
           ${savings>0?`<span class="rm-savings-pill">You save ${php(savings)}</span>`:""}
@@ -3379,15 +3414,22 @@ function currThumb(i,color){
 function renderTermLeft(app,t){
   const cd=countdownParts(t.startDate,new Date());
   const ph=phaseForTerm(t,new Date());
+  // One navigation anchor per view, top-left of the syllabus panel.
+  const back=el("button"); back.type="button"; back.className="back-btn";
+  back.textContent="← Back to masterclass roadmap";
+  back.onclick=()=>{ screen="roadmap"; render(); scrollTop(); };
+  app.appendChild(back);
   // ---------- two-tab bar: Information | Content (Certificate and Community
   // are gone in round 5 — two tabs, one 2px magenta underline) ----------
   const tabs=el("div"); tabs.className="td-tabs"; tabs.setAttribute("role","tablist");
-  const paneInfo=el("div"); paneInfo.className="td-pane"; paneInfo.setAttribute("role","tabpanel");
-  const paneContent=el("div"); paneContent.className="td-pane"; paneContent.setAttribute("role","tabpanel"); paneContent.hidden=true;
+  const paneInfo=el("div"); paneInfo.className="td-pane"; paneInfo.setAttribute("role","tabpanel"); paneInfo.hidden=true;
+  const paneContent=el("div"); paneContent.className="td-pane"; paneContent.setAttribute("role","tabpanel");
+  // Two tabs only. "Content" (the curriculum) is the default pane.
   const tabDefs=[{key:"info",label:"Information",pane:paneInfo},{key:"content",label:"Content",pane:paneContent}];
   const tabBtns=[];
+  const DEFAULT_TAB=1;
   tabDefs.forEach((def,idx)=>{
-    const b=el("button"); b.type="button"; b.className="td-tab"+(idx===0?" is-active":"");
+    const b=el("button"); b.type="button"; b.className="td-tab"+(idx===DEFAULT_TAB?" is-active":"");
     b.setAttribute("role","tab"); b.textContent=def.label;
     b.onclick=()=>{
       tabBtns.forEach((x,i)=>x.classList.toggle("is-active",i===idx));
@@ -3395,7 +3437,7 @@ function renderTermLeft(app,t){
       b.setAttribute("aria-selected","true");
       tabBtns.forEach((x,i)=>{ if(i!==idx) x.setAttribute("aria-selected","false"); });
     };
-    b.setAttribute("aria-selected",idx===0?"true":"false");
+    b.setAttribute("aria-selected",idx===DEFAULT_TAB?"true":"false");
     tabBtns.push(b); tabs.appendChild(b);
   });
 
@@ -3403,7 +3445,7 @@ function renderTermLeft(app,t){
   const head=el("div"); head.className="tld-head";
   head.innerHTML=`<div class="tld-eyebrow">Term ${t.index}</div>
     <h1 class="tld-title">${t.name}</h1>
-    <p class="tld-meta">${fmtDate(t.startDate)} – ${fmtDate(t.endDate)} · ${t.weeks} weeks · ${t.sessions} sessions</p>
+    <p class="tld-meta">Term ${t.index}: ${fmtDate(t.startDate)} – ${fmtDate(t.endDate)} • ${t.weeks} Weeks • ${t.sessions} Sessions</p>
     <div class="tld-badges">
       <span class="tld-pill">Included: Free Off-Peak Studio Lab Access at Upper Bonifacio Studio</span>
       ${cd.future?`<span class="tld-pill tld-pill-clock">Starts in <b data-cd-inline="${t.startDate}"></b></span>`:`<span class="tld-pill tld-pill-clock">Term in progress</span>`}
@@ -3546,6 +3588,16 @@ function renderTermFilmstrip(host){
   strip.addEventListener("pointerup",onUp);
   strip.addEventListener("pointercancel",onUp);
   strip.addEventListener("lostpointercapture",onUp);
+  // Mouse-wheel / trackpad: a small, damped nudge that keeps the same inertia.
+  strip.addEventListener("wheel",(e)=>{
+    const dy=e.deltaMode===1?e.deltaY*16:e.deltaY;
+    if(!dy) return;
+    e.preventDefault();
+    if(raf){ cancelAnimationFrame(raf); raf=0; }
+    pos=clampWrap(pos-dy*.55);
+    vel=Math.max(-26,Math.min(26,-dy*.16));
+    paint(); settle();
+  },{passive:false});
   strip.addEventListener("touchstart",(e)=>{ if(e.touches&&e.touches[0]) startY=lastY=e.touches[0].clientY; },{passive:true});
   // click-to-lightbox only when the drag stayed under the 5px threshold
   strip.addEventListener("click",(e)=>{
@@ -3572,12 +3624,8 @@ function poolSectionTwo(container, term, prefix){
 }
 
 function renderTermDetail(app,t){
-  // Back jumps to the masterclass roadmap (the hub) — the terms list is folded in.
-  const back=el("button"); back.className="back-btn"; back.textContent="← Back to masterclass roadmap";
-  back.onclick=()=>{ screen="roadmap"; render(); scrollTop(); };
-  app.appendChild(back);
-
-  // 2/3 reading card + 1/3 real-time drag gallery.
+  // 2/3 reading card + 1/3 real-time drag gallery. The single back pill lives
+  // at the top-left INSIDE the syllabus card (see renderTermLeft).
   const layout=el("div"); layout.className="term-layout";
   const main=el("div"); main.className="term-main";
   renderTermLeft(main, t);
