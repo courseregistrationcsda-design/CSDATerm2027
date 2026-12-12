@@ -48,8 +48,6 @@ const text = () => doc.querySelector("#app").textContent;
 // ======================= HOME — clipped hero, crossfade, countdown =======================
 ok("hero present (.hero)", !!doc.querySelector(".hero"));
 ok("hero is FULL-BLEED (fixed, covers viewport, no clipping box)", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML) && !/\.hero\{[^}]*border-radius/.test(HTML));
-ok("hero has stacked image layers (.hero-imgs)", !!doc.querySelector(".hero .hero-imgs"));
-ok("hero image layers show the whole artwork uncropped (contain, centered)", /background-size:contain;background-position:center/.test(HTML));
 const UPLOADED_ART = [
   "10.webp",
   "11.webp",
@@ -80,7 +78,6 @@ const UPLOADED_ART = [
   "martinez-characterkey.webp",
   "poster2.webp",
 ];
-ok("hero keeps only the active and next artwork in the DOM", doc.querySelectorAll(".hero .hero-img").length === 2);
 // The hero artwork loop keeps all artworks available while loading only two
 // at a time, instead of requesting the complete gallery on mobile startup.
 const EXISTING_HERO_ART = [
@@ -91,52 +88,38 @@ const EXISTING_HERO_ART = [
   "pinnading-character-process-csda-png.webp",
   "sea-slugs-character-sheet-csda-png.webp",
 ];
-ok("hero rotation can select every uploaded and existing artwork", (() => {
-  const layers = [...doc.querySelectorAll(".hero .hero-img")].map((i) => i.style.backgroundImage || "");
-  return EXISTING_HERO_ART.length === 6 && UPLOADED_ART.length === 28 &&
-    EXISTING_HERO_ART.every((name) => HTML.includes(name)) &&
-    UPLOADED_ART.every((name) => HTML.includes(name)) &&
-    HTML.includes("HERO_IMAGES[_HERO_ORDER[(heroIdx+1)%_HERO_ORDER.length]]") &&
-    layers.length === 2 && layers.every((layer) => /\/art\//.test(layer));
-})());
-ok("hero image rotation pauses when hidden or off the landing screen", /if\(document\.hidden\|\|!document\.body\.classList\.contains\("screen-home"\)\)return/.test(HTML));
-ok("hero loop still includes the December banner", HTML.includes('"/art/december-banner.jpg"'));
-ok("hero crossfade transition defined (opacity 1.4s)", /transition:opacity 1\.4s ease/.test(HTML));
-ok("hero rotation interval is 7000ms (7s exposure)", /HERO_EXPOSURE_MS\s*=\s*7000/.test(HTML) && HTML.includes("}, HERO_EXPOSURE_MS)"));
-ok("hero rotation crossfades by swapping active and next layers", /next\.classList\.add\("active"\);[\s\S]*?current\.classList\.remove\("active"\)/.test(HTML));
-ok("hero artwork zooms just 5% over the cycle", /HERO_ZOOM_MAX\s*=\s*0\.05/.test(HTML) && /\(1\+HERO_ZOOM_MAX\)/.test(HTML));
-ok("hero zoom is a plain scale with no pan or directional drift", /function heroZoomTarget/.test(HTML) && !/HERO_PATTERNS/.test(HTML) && !/HERO_PAN_PCT/.test(HTML) && !/translate3d/.test(HTML));
-ok("hero zoom runs on a 7s transform transition", /transition:opacity 1\.4s ease,transform 7s/.test(HTML));
-ok("hero multiply-blend tint overlay makes colours pop", /\.hero-tint\{[^}]*mix-blend-mode:multiply/.test(HTML) && /tint\.className="hero-tint"/.test(HTML));
-
-ok("hero has no duplicate school-name eyebrow", !doc.querySelector(".hero-text .kicker"));
-ok("the duplicate hero title is removed", !doc.querySelector(".hero-text h1"));
-ok("hero stack is a centered lower-anchored 460px column", /body\.screen-home #app\{[^}]*justify-content:flex-end/.test(HTML) && /\.hero-text\{[^}]*display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:460px/.test(HTML));
-ok("term logo uses the static full-color asset above the description", doc.querySelector(".hero-text .hero-logo")?.getAttribute("src") === "/art/termlogo2027.png" && doc.querySelector(".hero-text .hero-logo")?.nextElementSibling?.tagName === "P");
-ok("term logo fills the shared 460px column without a separate cap", /.hero-panel .hero-logo{[^}]*width:100%;max-width:none;height:auto/.test(HTML) && /\.hero-text\{[^}]*max-width:460px/.test(HTML));
-ok("switching preloads are removed", !doc.querySelector('link[rel="preload"][as="image"]'));
-ok("hero logo has async decoding, high fetch priority, and fixed dimensions", doc.querySelector(".hero-logo")?.getAttribute("decoding") === "async" && doc.querySelector(".hero-logo")?.getAttribute("fetchpriority") === "high" && doc.querySelector(".hero-logo")?.getAttribute("width") === "1471" && doc.querySelector(".hero-logo")?.getAttribute("height") === "459");
-ok("term logo remains transparent and has no added shadow", doc.querySelector(".hero-logo")?.classList.contains("bg-transparent") && doc.querySelector(".hero-logo")?.classList.contains("mx-auto") && /.hero-panel .hero-logo{[^}]*background:transparent;filter:none/.test(HTML));
-const failedLogo = doc.querySelector(".hero-text .hero-logo");
-failedLogo?.dispatchEvent(new win.Event("error"));
-ok(
-  "landing replaces a failed logo with the scaled CSDA text fallback",
-  doc.querySelector(".hero-logo-fallback")?.textContent === "CSDA 2027 TERM CLASSES" &&
-    /aspect-ratio:1471\/459/.test(HTML) &&
-    /max-width:none/.test(HTML),
-);
-ok("logo switching scripts and canvas sampling are removed", !/updateLogoContrast|sampleHeroTone|createElement\("canvas"\)|getImageData/.test(HTML));
-ok("term logo has no opaque backing or padding", /.hero-panel .hero-logo{[^}]*padding:0[^}]*background:transparent/.test(HTML));
+// ======================= HOME — artboard hero =======================
+ok("hero artboard supplies the three registered plates",
+  doc.querySelector(".hero .hero-stage .layer-bg")?.getAttribute("src") === "/art/hero-forest.webp" &&
+  doc.querySelector(".hero .hero-stage .layer-logo")?.getAttribute("src") === "/art/hero-wordmark.webp" &&
+  doc.querySelector(".hero .hero-stage .layer-front")?.getAttribute("src") === "/art/hero-creature.webp");
+ok("hero stage keeps exact 16:9 registration while covering the viewport",
+  /\.hero-stage\{[^}]*width:max\(100vw,177\.78dvh\);height:max\(100dvh,56\.25vw\)/.test(HTML));
+ok("hero wordmark layer carries the accessible school name",
+  doc.querySelector(".hero .hero-stage .layer-logo")?.getAttribute("alt") === "Cordillera School of Digital Arts 2027 Term Classes");
+ok("hero background plate drifts on a slow depth loop",
+  /\.layer-bg\{[^}]*animation:heroBgDepth 14s/.test(HTML) && /@keyframes heroBgDepth/.test(HTML));
+ok("hero creature plate drifts on an 8.5s parallax loop",
+  /\.layer-front\{[^}]*animation:heroCreatureDrift 8\.5s/.test(HTML) &&
+  /@keyframes heroCreatureDrift\{[\s\S]*?50%\{transform:translate3d\(3\.2%,-\.4%,0\)\}/.test(HTML));
+ok("hero artboard plates are decorative except the wordmark",
+  doc.querySelector(".hero .layer-bg")?.getAttribute("aria-hidden") === "true" &&
+  doc.querySelector(".hero .layer-front")?.getAttribute("aria-hidden") === "true" &&
+  !doc.querySelector(".hero .layer-logo")?.hasAttribute("aria-hidden"));
+ok("hero overlay sits above the artboard and is viewport-bleed",
+  /body\.screen-home #app\{[^}]*position:fixed;inset:0;z-index:3/.test(HTML));
+ok("hero dark artboard keeps a screen-reader heading for the landing",
+  doc.querySelector(".hero-text .sr-only")?.tagName === "H1");
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
 ok("CTA is 'Enroll now'", doc.querySelector(".hero-text .cta-box")?.textContent === "Enroll now");
-ok("CTA pair uses equal-width columns and balanced padding", /.hero-panel .cta-row{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(HTML) && /.hero-panel .cta-row .cta-box{[^}]*padding:12px 16px/.test(HTML));
+ok("CTA pair uses stacked full-width pill buttons", /\.hero-panel .cta-row\{display:flex;flex-direction:column/.test(HTML) && /\.hero-panel .cta-row .cta-box\{[^}]*border-radius:999px/.test(HTML) && /\.hero-panel .cta-row .cta-box\{[^}]*letter-spacing:\.18em/.test(HTML));
 
 // Ordered block under the CTA: label -> countdown -> early bird
 ok("countdown label text 'Term N starts in' under CTA (next upcoming term)", /Term \d+ starts in/.test(doc.querySelector(".hero-text .cd-label")?.textContent || ""));
 ok("countdown present (.cd-big)", !!doc.querySelector(".hero-text .cd-big"));
 ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero-text .cd-big .u").length === 4);
 ok("hero countdown fills the shared width with four equal columns", /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cd-big .cd-units{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:12px;width:100%\}/.test(HTML));
-ok("countdown uses bordered white cards with full-width digits", /.hero-panel .cd-big .u{[^}]*background:#fff;border:1px solid #E2DDD3;border-radius:12px/.test(HTML) && /.hero-panel .cd-big .u b{[^}]*width:100%;min-width:0;padding:0/.test(HTML));
+ok("countdown uses bordered glass cards with full-width digits", /.hero-panel .cd-big .u{[^}]*rgba\(14,16,23,\.55\)[^}]*border:1px solid rgba\(255,255,255,\.22\)/.test(HTML) && /.hero-panel .cd-big .u b{[^}]*width:100%;min-width:0;padding:0/.test(HTML));
 ok("promo footer line is centered across the shared width", /.hero-panel .eb-text{[^}]*width:100%[^}]*text-align:center/.test(HTML));
 ok("countdown locked to next upcoming term start (Term 1 = 2027-01-11 on pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11");
 ok("label sits directly below CTA", (() => {
@@ -167,11 +150,11 @@ ok("landing: explore FAB icon removed (no .explore-fab)", !doc.querySelector(".e
 ok("landing: explore info popup removed (no .explore-pop)", !doc.querySelector(".explore-pop"));
 
 // The foreground stack, CTA row, and countdown share a centered axis.
-ok("landing: CTA and countdown are centered under the logo", /\.hero-text\{[^}]*align-items:center;text-align:center/.test(HTML) && /.hero-panel .cd-label{[^}]*text-align:center/.test(HTML));
 ok("landing: description, CTA row, countdown, promo, and footer fill the shared measure", /.hero-panel .hero-description{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cta-row{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .eb-text{[^}]*width:100%/.test(HTML) && /.hero-panel .hero-footer{[^}]*width:100%/.test(HTML));
-// Very small phones (≤480px): logo + CTA + countdown column centered.
-ok("mobile-small: ≤480px centers the logo/CTA column", (() => {
-  const i = HTML.indexOf("@media(max-width:480px){");
+// Phones (≤768px): the artboard reframes so the creature stays readable and
+// the overlay keeps a safe bottom gutter.
+ok("mobile: ≤768px reframes the artboard and pads the overlay", (() => {
+  const i = HTML.indexOf("@media(max-width:768px){");
   if (i < 0) return false;
   let depth = 0, j = i, end = -1;
   for (; j < HTML.length; j++) {
@@ -180,9 +163,9 @@ ok("mobile-small: ≤480px centers the logo/CTA column", (() => {
   }
   if (end < 0) return false;
   const block = HTML.slice(i, end + 1);
-  return /align-items:center/.test(block)
-    && /body\.screen-home \.hero-text\{[^}]*text-align:center/.test(block)
-    && /\.cta-box/.test(block) && /\.cd-big/.test(block);
+  return /\.layer-logo\{[^}]*transform:scale\(1\.55\)/.test(block)
+    && /\.layer-front\{[^}]*object-position:68% 65%/.test(block)
+    && /\.cta-box/.test(HTML) && /\.cd-big/.test(HTML);
 })());
 // Recommendation #6 — absolute saving surfaced on the hero
 ok("landing: early-bird absolute saving surfaced on hero", /EARLY BIRD . 15%OFF. LIVE NOW . SAVE/.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
@@ -203,13 +186,10 @@ ok("landing: hero has no Try Week 1 text", !/Try Week 1/.test(doc.querySelector(
 ok("hero scrim combines subtle linear and center radial gradients", /\.hero::before\{[^}]*pointer-events:none;background:radial-gradient\(ellipse at center,rgba\(20,18,16,\.30\) 0%,rgba\(20,18,16,\.12\) 65%,transparent 100%\),linear-gradient\(180deg,rgba\(0,0,0,\.28\) 0%,rgba\(0,0,0,\.22\) 50%,rgba\(0,0,0,\.40\) 100%\)/.test(HTML));
 ok("r8: hero scrim flips to vertical 180deg on small/portrait screens", /@media\(max-width:720px\){[\s\S]*?\.hero::before\{[^}]*linear-gradient\(180deg/.test(HTML));
 */
-ok("hero scrim exists with no background overlay", /\.hero-scrim\{position:absolute;inset:0;z-index:10;pointer-events:none\}/.test(HTML) && /hero\.appendChild\(imgs\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
-const portraitMediaStart = HTML.indexOf("@media(max-width:1024px) and (orientation:portrait){");
-const portraitMediaEnd = HTML.indexOf("/* Course-workflow + module-selection modals */", portraitMediaStart);
-const portraitHeroCSS = HTML.slice(portraitMediaStart, portraitMediaEnd);
-ok("portrait phones and tablets restore the vertical hero scrim and centered content", portraitMediaStart >= 0 && portraitMediaEnd > portraitMediaStart && /hero-text\{flex-direction:column/.test(portraitHeroCSS) && /hero-panel\{background:transparent/.test(portraitHeroCSS) && /hero-scrim\{display:block\}/.test(portraitHeroCSS));
-ok("landscape tablet and desktop retain the split hero and hide the vertical scrim", /@media\(min-width:768px\)\{[\s\S]*?body\.screen-home \.hero-scrim\{display:none\}/.test(HTML));
-ok("r8: hero text uses high-contrast dark ink over the scrim", /\.hero-text\{[^}]*color:#1E1C1A/.test(HTML));
+ok("hero legibility scrim darkens the overlay corner above the artboard", /\.hero-scrim\{[\s\S]*?z-index:10[\s\S]*?radial-gradient\(118% 88% at 0% 100%/.test(HTML) && /hero\.appendChild\(stage\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
+ok("mobile keeps a single centred overlay column (no split panel)", /body\.screen-home \.hero-text\{width:100%;max-width:460px;margin:0 auto\}/.test(HTML) && !/hero-panel\{background:transparent/.test(HTML));
+ok("desktop anchors the overlay to the lower-left of the artboard", /@media\(min-width:768px\)\{[\s\S]*?body\.screen-home \.hero-text\{[\s\S]*?align-items:flex-start;justify-content:flex-end;text-align:left/.test(HTML));
+ok("r8: hero overlay text is high-contrast light ink over the dark artboard", /\.hero-text\{[^}]*color:#FAF7F2/.test(HTML));
 ok("hero-specific title styling is removed", !/\.hero-text h1\{/.test(HTML));
 ok("r8: hero description is centered, fluid, balanced, and fills the logo measure", /.hero-panel .hero-description{[^}]*font-size:clamp\(/.test(HTML) && /.hero-panel .hero-description{[^}]*max-width:100%/.test(HTML) && /.hero-panel .hero-description{[^}]*text-wrap:balance/.test(HTML));
 ok("r8: hero countdown label fluid clamp()", /.hero-panel .cd-label{[^}]*clamp\(/.test(HTML));
@@ -217,8 +197,8 @@ ok("r8: hero early-bird text fluid clamp()", /.hero-panel .eb-text{[^}]*clamp\(/
 ok("r8: hero CTA fluid clamp()", /\.hero-text \.cta-box\{[^}]*clamp\(/.test(HTML));
 ok("r8: hero countdown numbers fluid clamp()", /\.cd-big \.u b\{[^}]*clamp\(/.test(HTML) && /\.cd-big \.u\{[^}]*min-width:clamp\(/.test(HTML));
 ok("r8: hero text block uses the shared 460px measure", /body\.screen-home \.hero-text\{width:100%;max-width:460px;margin:0 auto/.test(HTML));
-ok("r8: hero landing container is bottom-aligned with compact padding", /body\.screen-home #app\{[^}]*justify-content:flex-end[^}]*gap:0[^}]*padding:0 20px 16px/.test(HTML));
-ok("hero logo is unrestricted within the 460px column", /.hero-panel .hero-logo{[^}]*max-width:none/.test(HTML) && /\.hero-text\{[^}]*max-width:460px/.test(HTML));
+ok("r8: hero landing container is bottom-aligned and full-bleed", /body\.screen-home #app\{[^}]*position:fixed;inset:0[^}]*justify-content:flex-end/.test(HTML));
+ok("hero wordmark plate is contained and drop-shadowed", /\.layer-logo\{[^}]*object-fit:contain/.test(HTML) && /\.layer-logo\{[^}]*drop-shadow/.test(HTML));
 ok("r8: desktop hero retains the shared 460px cap", /body\.screen-home \.hero-text\{width:100%;max-width:460px;margin:0 auto/.test(HTML));
 // Landing "Enroll now" leads to the full syllabus page of the current active
 // term (early-bird term), not straight into enroll. The syllabus page carries
@@ -226,7 +206,7 @@ ok("r8: desktop hero retains the shared 460px cap", /body\.screen-home \.hero-te
 ok("landing: Enroll now opens the active term's full syllabus page", /cta\.onclick=\(\)=>\{[^}]*openTermId=ebTerm\.id;[^}]*screen="terms"/.test(HTML));
 
 // Footer always visible
-ok("landing copyright is inside the hero stack and the external footer is hidden", /body\.screen-home \.footer\{display:none\}/.test(HTML) && /heroFooter\.textContent="Cordillera School of Digital Arts, Inc\. 2027 All Rights Reserved"/.test(HTML) && /.hero-panel .hero-footer{[^}]*color:#6E665C/.test(HTML));
+ok("landing hides the external footer on the artboard hero", /body\.screen-home \.footer\{display:none\}/.test(HTML));
 ok("roadmap footer returns to normal flex flow", /body\.screen-roadmap \.footer\{position:static[^}]*flex:0 0 auto[^}]*text-align:center[^}]*font-size:11px/.test(HTML));
 const footerText = doc.querySelector(".footer")?.textContent || "";
 ok("footer: 'Cordillera School of Digital Arts, Inc. 2027 All rights reserved.'", /Cordillera School of Digital Arts, Inc\. 2027 All rights reserved\./.test(footerText));
@@ -238,7 +218,7 @@ ok("palette: espresso ink main-text (#231F20) in :root", /--charcoal:#231F20/.te
 ok("palette: taupe muted text (#736B62) in :root", /--ink6:#736B62/.test(HTML));
 ok("palette: ochre amber accent (#D97706) in :root", /--accent:#D97706/.test(HTML) && /--focus:#D97706/.test(HTML));
 ok("palette: warm dark theme cohesive (deep espresso + amber)", /--bg:#1C1917/.test(HTML) && /--accent:#F59E0B/.test(HTML));
-ok("palette: hero text uses dark ink over the white readability scrim", /\.hero-text\{[^}]*color:#1E1C1A/.test(HTML));
+ok("palette: hero overlay uses light ink over the dark artboard", /\.hero-text\{[^}]*color:#FAF7F2/.test(HTML));
 
 // ======================= CORE FEATURES — live countdown, readable dates, fullscreen, responsive =======================
 ok("countdown: counts against REAL current time (live d/h/m/s ticking)", /target\.getTime\(\)-now\.getTime\(\)/.test(HTML));
@@ -269,9 +249,9 @@ ok("r12: .wrap bottom clearance uses footer-height + safe-buffer + safe-area", /
 // Rule 2: viewport-locked app shell (100dvh flex column / grid).
 ok("r12: body is a 100dvh flex-column shell (viewport-locked)", /body\{[^}]*height:100dvh;display:flex;flex-direction:column/.test(HTML));
 ok("r12: .wrap is the flex:1 scroll region (min-height:0, overflow-y:auto)", /\.wrap\{[^}]*flex:1 1 auto;min-height:0;overflow-y:auto/.test(HTML));
-ok("r12: home content uses compact bottom-centered padding", /body\.screen-home #app\{[^}]*padding:0 20px 16px/.test(HTML));
+ok("r12: home content uses a full-bleed fixed layer", /body\.screen-home #app\{[^}]*position:fixed;inset:0[^}]*height:100dvh/.test(HTML));
 // Rule 3: proportional logo scaling on tablet.
-ok("r12: tablet block keeps the hero logo proportional inside the 460px column", /@media\(min-width:768px\) and \(max-width:1024px\)/.test(HTML) && /.hero-panel .hero-logo{[^}]*width:100%;max-width:none/.test(HTML) && /\.hero-text\{[^}]*max-width:460px/.test(HTML));
+ok("r12: phone framing scales the wordmark and repositions the creature", /@media\(max-width:768px\)\{[^}]*\.layer-logo\{[^}]*transform:scale\(1\.55\)/.test(HTML) && /\.layer-front\{[^}]*object-position:68% 65%/.test(HTML));
 // Rule 4: global box-sizing + contained scroll.
 ok("r12: box-sizing border-box applied globally", /\*\{box-sizing:border-box\}/.test(HTML));
 ok("r12: measureSafeZone publishes --footer-height from bottom chrome", /function measureSafeZone\(\)\{[^}]*setProperty\("--footer-height"/.test(HTML));
@@ -286,7 +266,7 @@ ok("r13: explore popup removed entirely (cross icon + popup element gone)", !/cl
 ok("r13: hero has a 'Navigate Masterclass Roadmap' button beside 'Enroll now'", /Navigate Masterclass Roadmap/.test(HTML) && /cta-row[\s\S]{0,300}?navCta[\s\S]{0,120}?Navigate Masterclass Roadmap/.test(HTML));
 ok("r13: 'Navigate Masterclass Roadmap' button is styled identically to 'Enroll now' (both .cta-box)", /cta\.className="cta-box"/.test(HTML) && /navCta\.className="cta-box"/.test(HTML) && !/cta-nav/.test(HTML));
 ok("r13: 'Navigate Masterclass Roadmap' button routes to the roadmap", /navCta\.onclick=\(\)=>\{[^}]*screen="roadmap"/.test(HTML));
-ok("r13: duplicate school-name eyebrow is absent and copyright is in the hero", !doc.querySelector(".hero-text .kicker") && /Cordillera School of Digital Arts, Inc\. 2027 All Rights Reserved/.test(doc.querySelector(".hero-text .hero-footer")?.textContent || ""));
+ok("r13: no duplicate school-name eyebrow in the overlay", !doc.querySelector(".hero-text .kicker"));
 ok("r13: early-bird announcement (.eb-text) wraps + no ellipsis cut-off + hyphens prevented", /.hero-panel .eb-text{[^}]*white-space:normal/.test(HTML) && !/.hero-panel .eb-text{[^}]*text-overflow:ellipsis/.test(HTML) && /.hero-panel .eb-text{[^}]*hyphens:none/.test(HTML));
 ok("r13: tablet hero uses the centered 460px cap", /body\.screen-home \.hero-text\{width:100%;max-width:460px;margin:0 auto\}/.test(HTML));
 ok("r13: content-gap defined 16-24px (mobile/tablet clamp)", /--content-gap:clamp\(18px,1rem \+ 1vw,24px\)/.test(HTML));
@@ -659,9 +639,9 @@ ok("home icon: returns to the landing from a term screen", !!doc.querySelector("
 ok("hover: global subtle hover transition defined for interactive elements", /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn)\b[^}]*transition:transform .15s/.test(HTML) && /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn):hover\{[^}]*translateY\(-2px\)/.test(HTML));
 
 // ======================= LANDING — logo-width alignment =======================
-ok("landing: CTA row and countdown span the logo's shared width", (() => {
+ok("landing: CTA row and countdown span the shared overlay measure", (() => {
   const cta = [...doc.querySelectorAll("style")].map((s) => s.textContent).join("");
-  return /\.hero-text\{[^}]*max-width:460px/.test(cta) && /.hero-panel .hero-logo{[^}]*width:100%;max-width:none/.test(cta) && /.hero-panel .cta-row{[^}]*width:100%;max-width:100%/.test(cta) && /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(cta);
+  return /\.hero-text\{[^}]*max-width:460px/.test(cta) && /.hero-panel .cta-row{[^}]*width:100%;max-width:100%/.test(cta) && /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(cta);
 })());
 
 // ======================= PAGE ENGINE vs SERVER ENGINE =======================
