@@ -5122,9 +5122,17 @@ function familyEmailHtml(r){
     : `<ol style="padding-left:20px;font-size:14px;line-height:1.7">${FAMILY_STEPS.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
        <p style="color:#b45309;font-size:13px;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:12px">${esc(PAYMENT.notice)}</p>`;
   const title=meta.title||(pool?"Your CSDA pool request — you're on the list":"Your CSDA enrollment — next steps");
+  const vmode=meta.mode||verificationModeOf(q,q&&q.planLabel)||(e.plan==="legacy"?"legacy":(e.plan==="barkada"?"barkada":null));
+  const pending=vmode?`<span style="display:inline-block;margin-left:8px;background:#FFF0F5;color:#E01A59;border:1px solid #E01A59;font-size:11px;font-weight:700;letter-spacing:.04em;padding:3px 10px;border-radius:9999px">PENDING PROMO VERIFICATION</span>`:"";
+  const vform=vmode?`<div style="background:#EDF2F6;border:1px solid #DCE6EC;border-left:4px solid #E01A59;border-radius:10px;padding:16px 18px;margin:16px 0">
+      <div style="color:#0F1C26;font-size:14px;font-weight:700;margin:0 0 6px">Quick Verification Reply Form — Lock in your ${esc(verificationDiscount(vmode))} rate</div>
+      <div style="color:#253D4D;font-size:13px;margin:0 0 10px">Click "Reply to CSDA" below (or hit Reply) and fill in these details so our registrar can verify your discount within 24 hours:</div>
+      <ul style="margin:0;padding-left:18px">${verificationPrompts(vmode).map(p=>`<li style="color:#0F1C26;font-size:13px;margin:0 0 5px">${esc(p)}</li>`).join("")}</ul>
+    </div>`:"";
   return `<h3 style="font-size:17px;font-weight:800;margin:0 0 14px">${esc(title)}</h3>
     <p>Thank you, ${esc(e.parentName||"Parent")}! Your ${pool?"pool request":"enrollment request"} for <strong>${esc(r.student||e.student)}</strong> is in.</p>
-    <p>Reference number: <strong style="font-size:16px">${esc(r.reference)}</strong> — keep this for any follow-up.</p>
+    <p>Reference number: <strong style="font-size:16px">${esc(r.reference)}</strong> — keep this for any follow-up.${pending}</p>
+    ${vform}
     <h3 style="font-size:15px;font-weight:800;margin:18px 0 6px">What you picked</h3>
     <table style="width:100%;font-size:14px;border-collapse:collapse">
       <tr><th style="text-align:left;padding:6px 12px">Plan</th><td style="padding:6px 12px">${esc(plan)}</td></tr>
@@ -5214,16 +5222,53 @@ function closeMailPop(){ if(mailPop){ mailPop.remove(); mailPop=null; } }
 // The inbox is the one the mail was actually sent with (Reply-To), so a
 // reply lands where the registrar reads it even when the deployed address
 // differs from the built-in default.
+/* CSDA Legacy (20% OFF) and Barkada / Sibling (10% OFF) are discount claims
+   that a registrar has to verify, so their emails carry a pending badge, a
+   Quick Verification Reply Form, and a reply body pre-filled with the exact
+   prompts. This mirrors verificationMode() in lib/templates.js. */
+function verificationModeOf(quote,planLabel){
+  const id=(quote&&quote.plan)||"";
+  if(id==="legacy") return "legacy";
+  if(id==="barkada") return "barkada";
+  const label=String(planLabel||(quote&&quote.planLabel)||"");
+  if(/legacy/i.test(label)) return "legacy";
+  if(/barkada|sibling/i.test(label)) return "barkada";
+  return null;
+}
+function verificationDiscount(mode){
+  return mode==="legacy"?"20% CSDA Legacy":"10% Barkada & Sibling";
+}
+function verificationPrompts(mode){
+  if(mode==="legacy") return [
+    "Alumni Full Name:",
+    "Relationship (Self / Sibling / Parent / Child):",
+    "Past Workshop or Term & Year Attended:",
+    "Attachment: please attach a clear photo of your previously awarded CSDA Certificate or Student ID (if available)."
+  ];
+  if(mode==="barkada") return [
+    "Companion Full Name:",
+    "Relationship (Sibling / Barkada):",
+    "Companion Mobile Number & Email:",
+    "Has your companion submitted their enrollment form? (Yes / Submitting within 48 hrs):"
+  ];
+  return [];
+}
 function replyHref(r){
   const meta=(r&&r.email)||{};
   const inbox=meta.replyTo||SCHOOL.enrollmentInbox;
   const e=enroll||{};
   const student=(r&&r.student)||e.student||"";
-  // Same subject shape as lib/templates.js replyToSchoolHref, so a reply sent
-  // from the app and one sent from the email thread land in the same place
-  // with the same thread title.
-  const subject="Re: CSDA 2027 Enrollment — "+student+" ("+(r&&r.reference?r.reference:"")+")";
-  return "mailto:"+inbox+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(subject);
+  const reference=(r&&r.reference)||"";
+  let q=null; try{ q=buildQuote({plan:e.plan,mode:e.mode,termId:e.termId,schedule:e.schedule,moduleIds:e.moduleIds,legacyScope:e.legacyScope}); }catch(_){}
+  const mode=meta.mode||verificationModeOf(q,q&&q.planLabel)||(e.plan==="legacy"?"legacy":(e.plan==="barkada"?"barkada":null));
+  // Same subject and body shape as lib/templates.js replyToSchoolHref, so a
+  // reply sent from the app and one sent from the email thread arrive with the
+  // same title and the same verification prompts.
+  const subject="Re: CSDA 2027 Enrollment — "+student+" ("+reference+")";
+  const lines=["Reference: "+reference,"Student: "+student,"","Replying to CSDA regarding this enrollment.",""];
+  if(mode){ lines.push("--- Quick Verification ("+verificationDiscount(mode)+") ---"); verificationPrompts(mode).forEach(p=>lines.push(p)); lines.push(""); }
+  lines.push("Thank you!");
+  return "mailto:"+inbox+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(lines.join("\n"));
 }
 function openCheckEmailPop(r){
   closeMailPop();

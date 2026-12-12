@@ -34,6 +34,7 @@ import {
   enrollmentSubject,
   familySubject,
   familyEmailTitle,
+  verificationMode,
 } from "../lib/templates.js";
 import {
   sendEnrollmentEmails,
@@ -120,7 +121,12 @@ export default async function handler(req, res) {
     // --- Build both email templates --------------------------------------
     // One subject builder, shared with the Next.js route and the in-app
     // preview, so all three always agree on the subject the family sees.
-    const subject = enrollmentSubject({ student, planLabel: quote.planLabel, pool });
+    // The registrar copy carries the bracketed tag (plus [VERIFY ...] for the
+    // promo plans); the family copy gets the untagged personal subject.
+    // `mode` above is the delivery mode; this is the promo-verification mode.
+    const verifyMode = verificationMode(quote, quote.planLabel);
+    const subject = enrollmentSubject({ student, planLabel: quote.planLabel, pool, mode: verifyMode });
+    const familySubjectLine = familySubject({ student, reference });
     const registrar = registrarEmail({
       quote,
       student,
@@ -152,7 +158,7 @@ export default async function handler(req, res) {
         // Registrar tag stays bracketed on the internal copy only; the family
         // copy goes out with the personal, untagged subject.
         subject,
-        familySubject: familySubject({ student, reference }),
+        familySubject: familySubjectLine,
         reference,
         student,
       });
@@ -171,12 +177,13 @@ export default async function handler(req, res) {
         email: {
           // What the family actually receives — the untagged personal subject,
           // plus the Reply-To the in-app preview must show.
-          subject: familySubject({ student, reference }),
+          subject: familySubjectLine,
           fromName: identity.fromName,
           fromAddress: identity.fromAddress,
           replyTo: identity.replyTo,
-          title: familyEmailTitle(pool),
+          title: familyEmailTitle(pool, verifyMode),
           pool: Boolean(pool),
+          mode: verifyMode,
         },
       });
     } catch (err) {
