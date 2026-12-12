@@ -675,19 +675,29 @@ window.addEventListener("appinstalled",function(){
   /* The hero sits on the dark forest floor in BOTH themes, so the early-bird
      line is Glacial Mist for readable contrast — legibility comes from the
      local bottom-anchored wash, not from a full-screen light gradient. */
-  /* #earlyBirdPromo — floating text, no pill and no box. One full-width line
-     on desktop/tablet: EARLY BIRD sits on the left edge of box D and ENDS
-     DECEMBER 27, 2026 on the right edge of box S. */
+  /* #earlyBirdPromo — floating text, no pill and no box. Two centred rows at
+     every viewport: the live offer on row 1, the deadline directly beneath it
+     on row 2. The bullet that used to separate them is still in the DOM (four
+     separators, unchanged) but is not rendered, so row 1 ends at "SAVE ..."
+     with no dangling dot and row 2 starts at "ENDS" with no leading one. */
   .hero-panel .eb-text,#earlyBirdPromo{
     margin:0;padding:0;background:none;border:none;box-shadow:none;
     width:100%;max-width:100%;
-    display:flex;align-items:center;justify-content:space-between;
-    white-space:nowrap;
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
     font-size:clamp(.76rem,.92vw,.96rem);font-weight:700;
     letter-spacing:.05em;line-height:1.5;text-transform:uppercase;
-    text-align:left;color:#FFFFFF;hyphens:none;
+    text-align:center;color:#FFFFFF;hyphens:none;white-space:nowrap;
     text-shadow:0 2px 10px rgba(15,28,38,.92),0 1px 3px rgba(0,0,0,.85);
   }
+  /* Row 1 is the offer; row 2 takes a full row of its own so the deadline can
+     never share a line with it. Segments wrap only BETWEEN themselves, never
+     mid-phrase, because each one is an atomic flex item. */
+  .hero-panel .eb-text .eb-line{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+    max-width:100%;
+  }
+  .hero-panel .eb-text .eb-line-ends{flex:0 0 100%;margin-top:4px}
+  .hero-panel .eb-text .eb-sep-break{display:none}
   /* Gap window: no live promo between a cutoff and the next opening. Hidden
      with display:none so the flex column leaves zero blank spacing. */
   #earlyBirdPromo.is-gap{display:none!important}
@@ -700,7 +710,7 @@ window.addEventListener("appinstalled",function(){
   @media(max-width:768px){
     .hero-panel .eb-text,#earlyBirdPromo{
       flex-wrap:wrap;justify-content:center;align-items:center;
-      gap:4px 10px;white-space:normal;text-align:center;
+      gap:4px 10px;white-space:nowrap;text-align:center;
     }
   }
 
@@ -2714,17 +2724,23 @@ function renderHome(app){
   const saveAmt=php(FEES.bundles.earlyBird.save.f2f);
   const until=fmtDate(earlyBirdUntilOf(ebTerm)).toUpperCase();
   const seg=(txt)=>`<span class="eb-seg">${txt}</span>`;
-  // Five segments across one full-width line on desktop/tablet; they wrap to
-  // two centred lines on phones (see the <=768px rule).
-  //   1 EARLY BIRD   2 15% OFF (#E01A59)   3 LIVE NOW   4 SAVE ₱3,790
-  //   5 ENDS DECEMBER 27, 2026
-  const segs=ebActive
+  // Two fixed centred rows on every screen size:
+  //   row 1  EARLY BIRD • 15% OFF (#E01A59) • LIVE NOW • SAVE ₱3,790
+  //   row 2  ENDS {deadline}
+  // The bullet that used to sit between SAVE and ENDS stays in the DOM — so
+  // there are still four separators and five segments — but .eb-sep-break
+  // renders nothing, which is what keeps row 1 free of a trailing dot and
+  // row 2 free of a leading one. The deadline itself stays dynamic: whatever
+  // term's early bird is live supplies {until}.
+  const offer=ebActive
     ? [seg("EARLY BIRD"), seg('<span class="eb-off" style="color:#E01A59">15% OFF</span>'), seg("LIVE NOW"),
-       seg(`SAVE ${saveAmt}`), seg(`ENDS ${until}`)]
+       seg(`SAVE ${saveAmt}`)]
     : [seg("EARLY BIRD"), seg('<span class="eb-off" style="color:#E01A59">15% OFF</span>'),
        seg(`OPENS ${fmtDate(enrollmentOpenOf(ebTerm)).toUpperCase()}`),
-       seg(`SAVE ${saveAmt}`), seg(`ENDS ${until}`)];
-  eb.innerHTML=segs.join(sp);
+       seg(`SAVE ${saveAmt}`)];
+  eb.innerHTML=`<span class="eb-line eb-line-main">${offer.join(sp)}</span>`
+    + '<span class="eb-sep eb-sep-break" aria-hidden="true">•</span>'
+    + `<span class="eb-line eb-line-ends">${seg(`ENDS ${until}`)}</span>`;
   // Between a cutoff and the next term's opening there is no live promo: the
   // line is display:none (zero blank spacing) while the countdown keeps
   // ticking toward that term's opening date.
