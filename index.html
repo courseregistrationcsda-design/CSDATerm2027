@@ -1058,6 +1058,103 @@ window.addEventListener("appinstalled",function(){
   .rm-mod-head h4{font-size:var(--fs-md);font-weight:800;margin:4px 0 0}
   .rm-chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:10px;font-weight:700;background:var(--accent-bg);color:var(--accent-ink);border:1px solid var(--accent-line)}
   .rm-mods{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-3);border-radius:12px}
+  /* ---- Progressive Stages: accordion cards + module sub-list ---- */
+  .rm-stages{display:flex;flex-direction:column;gap:12px}
+  .rm-stage-card{
+    background:#FFFFFF;border:1px solid #DCE6EC;border-radius:16px;overflow:hidden;
+    transition:border-color .15s ease,box-shadow .15s ease;
+  }
+  .rm-stage-card.is-open{border-color:#0F1C26}
+  .rm-stage-card .rm-stage-head{width:100%;display:flex;align-items:center;gap:10px;border:none;border-radius:0;background:transparent;padding:13px 15px;text-align:left;cursor:pointer}
+  .rm-stage-card .rm-stage-head .rm-stage-chevron{margin-left:auto;color:#0F1C26;font-size:13px;line-height:1;flex:0 0 auto}
+  .rm-module-list{border-top:1px solid #DCE6EC}
+  .rm-module-row{
+    display:flex;width:100%;align-items:center;gap:10px;padding:12px 15px;
+    border:none;border-top:1px solid #DCE6EC;background:transparent;text-align:left;
+    font:inherit;cursor:pointer;transition:background .12s ease;
+  }
+  .rm-module-list .rm-module-row:first-child{border-top:none}
+  .rm-module-row:hover,.rm-module-row:focus-visible{background:#F7FAFC;outline:none}
+  .rm-module-badge{
+    flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+    min-width:44px;padding:4px 8px;border-radius:8px;
+    background:#F7FAFC;border:1px solid #DCE6EC;color:#0F1C26;
+    font-size:11px;font-weight:800;letter-spacing:.02em;
+    transition:background .12s ease,color .12s ease,border-color .12s ease;
+  }
+  .rm-module-row:hover .rm-module-badge,.rm-module-row:focus-visible .rm-module-badge{
+    background:#E01A59;border-color:#E01A59;color:#FFFFFF;
+  }
+  .rm-module-body{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .rm-module-title{font-size:14px;font-weight:600;color:#0F1C26;line-height:1.35;transition:color .12s ease}
+  .rm-module-row:hover .rm-module-title,.rm-module-row:focus-visible .rm-module-title{color:#E01A59}
+  .rm-module-span{font-size:13px;color:#4A6070;line-height:1.3}
+  .rm-module-go{margin-left:auto;flex:0 0 auto;color:#0F1C26;font-size:15px;line-height:1;transition:color .12s ease,transform .12s ease}
+  .rm-module-row:hover .rm-module-go,.rm-module-row:focus-visible .rm-module-go{color:#E01A59;transform:translateX(2px)}
+
+  /* ---- Module Preview modal: mirror-frosted 80% overlay ---- */
+  .mp-overlay{
+    position:fixed;inset:0;z-index:50;
+    display:flex;align-items:center;justify-content:center;padding:16px;
+    background:rgba(15,28,38,.28);
+    -webkit-backdrop-filter:blur(18px) saturate(140%);
+    backdrop-filter:blur(18px) saturate(140%);
+  }
+  .mp-card{
+    display:flex;flex-direction:column;justify-content:space-between;
+    width:min(82vw,1040px);min-height:76vh;max-height:84vh;
+    background-color:rgba(255,255,255,.96);
+    border:1px solid #DCE6EC;border-radius:24px;
+    box-shadow:0 24px 60px rgba(15,28,38,.18);
+    padding:36px 44px;
+  }
+  .mp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid #DCE6EC}
+  .mp-head-id{min-width:0}
+  .mp-kicker{margin:0;color:#E01A59;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;line-height:1.5}
+  .mp-title{margin:6px 0 0;font-size:28px;font-weight:700;color:#0F1C26;line-height:1.25}
+  .mp-close{
+    flex:0 0 auto;width:36px;height:36px;display:flex;align-items:center;justify-content:center;
+    border:1px solid #DCE6EC;border-radius:50%;background-color:#F7FAFC;color:#0F1C26;
+    font-size:14px;line-height:1;cursor:pointer;transition:background .12s ease,border-color .12s ease;
+  }
+  .mp-close:hover{background:#DCE6EC;border-color:#0F1C26}
+  .mp-body{flex:1 1 auto;overflow-y:auto;padding:22px 2px 4px;display:flex;flex-direction:column;gap:22px}
+  .mp-label{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4A6070}
+  .mp-overview{margin:0;font-size:16px;line-height:1.65;color:#0F1C26}
+  .mp-tools{display:flex;flex-wrap:wrap;gap:8px}
+  .mp-tool{
+    display:inline-block;max-width:100%;
+    background-color:#F7FAFC;border:1px solid #DCE6EC;border-radius:9999px;
+    padding:6px 14px;font-size:13px;font-weight:500;color:#0F1C26;
+    word-break:break-word;
+  }
+  .mp-output{
+    background-color:#F7FAFC;border-left:4px solid #E01A59;
+    border-radius:0 12px 12px 0;padding:16px 20px;
+    font-size:15px;font-weight:700;color:#0F1C26;
+  }
+  .mp-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid #DCE6EC;padding-top:20px}
+  .mp-step{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .mp-prev,.mp-next{border:none;background:transparent;font:inherit;font-size:14px;cursor:pointer;padding:4px 0}
+  .mp-prev{color:#4A6070}
+  .mp-prev:disabled{opacity:.42;cursor:not-allowed}
+  .mp-next{color:#E01A59;font-weight:600}
+  .mp-next:disabled{opacity:.42;cursor:not-allowed}
+  .mp-cta{
+    border:none;border-radius:9999px;padding:12px 24px;
+    background-color:#E01A59;color:#FFFFFF;font-weight:600;font-size:14px;
+    cursor:pointer;white-space:nowrap;transition:background .12s ease;
+  }
+  .mp-cta:hover{background-color:#C8144E}
+  @media(max-width:767px){
+    .mp-overlay{padding:10px}
+    .mp-card{width:92vw;min-height:0;max-height:86vh;padding:24px 20px;border-radius:20px}
+    .mp-title{font-size:22px}
+    .mp-body{overflow-y:auto}
+    .mp-overview{font-size:15px}
+    .mp-foot{flex-direction:column;align-items:stretch;gap:14px}
+    .mp-cta{width:100%;text-align:center;padding:13px 20px}
+  }
   .rm-mod{display:flex;width:100%;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;text-align:left;font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
   .rm-mod:hover,.rm-mod.active{border-color:var(--accent-line)}
   .rm-mod.active{background:var(--accent-bg);box-shadow:0 0 0 1px var(--accent-line)}
@@ -1894,7 +1991,6 @@ window.addEventListener("appinstalled",function(){
     background:#DCE6EC;border:1.5px solid #0F1C26;border-radius:14px;
     padding:14px 16px;margin:0 0 18px;
   }
-  .faq-block .faq-desk--bottom{border-style:solid;border-color:#0F1C26}
   .faq-block .faq-desk-eyebrow{
     margin:0 0 10px;font-size:10px;font-weight:800;text-transform:uppercase;
     letter-spacing:.09em;color:#E01A59;
@@ -2800,6 +2896,122 @@ function renderHome(app){
   app.appendChild(ht);
 }
 
+
+/* ============================================================
+   MODULE PREVIEW MODAL — 80%-screen, mirror-frosted
+   ------------------------------------------------------------
+   Opened from any Stage module row. Escape / ✕ / backdrop closes it and
+   returns focus to the row that opened it; ← Previous / Next → walk the
+   term's flat module list without closing; the CTA closes and drops the user
+   on the tuition panel's enrollment action.
+   ============================================================ */
+let modulePreviewPop=null, modulePreviewKeyHandler=null, modulePreviewReturnFocus=null;
+
+function modulePreviewData(term,stageId,code){
+  const flat=curriculumFlat(term);
+  let index=flat.findIndex(x=>x.module.code===code&&x.stage.id===stageId);
+  if(index<0) index=flat.findIndex(x=>x.module.code===code);
+  return {flat, index:index<0?0:index};
+}
+
+function openModulePreview(term,stageId,code,triggerEl){
+  closeModulePreview();
+  const {flat,index:startIndex}=modulePreviewData(term,stageId,code);
+  let index=startIndex;
+  const entry=flat[index]; if(!entry) return;
+  activeModalModule={stageId:entry.stage.id, code:entry.module.code};
+  modulePreviewReturnFocus=triggerEl||null;
+
+  const ov=el("div"); ov.className="mp-overlay";
+  ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true");
+  ov.innerHTML=`<div class="mp-card">
+      <div class="mp-head">
+        <div class="mp-head-id">
+          <p class="mp-kicker"></p>
+          <h2 class="mp-title" id="mp-title"></h2>
+        </div>
+        <button type="button" class="mp-close" aria-label="Close module preview">✕</button>
+      </div>
+      <div class="mp-body">
+        <section class="mp-sec">
+          <p class="mp-label">OVERVIEW</p>
+          <p class="mp-overview"></p>
+        </section>
+        <section class="mp-sec">
+          <p class="mp-label">SOFTWARE &amp; TOOLS</p>
+          <div class="mp-tools"></div>
+        </section>
+        <section class="mp-sec">
+          <p class="mp-label">MODULE OUTPUT</p>
+          <div class="mp-output"></div>
+        </section>
+      </div>
+      <div class="mp-foot">
+        <div class="mp-step">
+          <button type="button" class="mp-prev">← Previous module</button>
+          <button type="button" class="mp-next">Next module →</button>
+        </div>
+        <button type="button" class="mp-cta"></button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov); modulePreviewPop=ov;
+  ov.setAttribute("aria-labelledby","mp-title");
+
+  const paint=()=>{
+    const e=flat[index];
+    ov.querySelector(".mp-kicker").textContent=
+      `TERM ${term.index} • STAGE ${e.stage.id}: ${e.stage.title.toUpperCase()} • ${sessionSpanBare(e.module).toUpperCase()}`;
+    ov.querySelector(".mp-title").textContent=e.module.title;
+    ov.querySelector(".mp-overview").textContent=e.module.overview;
+    const tools=ov.querySelector(".mp-tools"); tools.innerHTML="";
+    e.module.software.forEach(name=>{ const pill=el("span"); pill.className="mp-tool"; pill.textContent=name; tools.appendChild(pill); });
+    ov.querySelector(".mp-output").textContent=e.module.output;
+    ov.querySelector(".mp-cta").textContent=`Enroll in Term ${term.index} →`;
+    const prev=ov.querySelector(".mp-prev"), next=ov.querySelector(".mp-next");
+    prev.disabled=index===0;
+    next.disabled=index===flat.length-1;
+    activeModalModule={stageId:e.stage.id, code:e.module.code};
+    ov.dataset.moduleCode=e.module.code;
+  };
+  const step=(delta)=>{ const n=index+delta; if(n<0||n>=flat.length) return; index=n; paint(); };
+  paint();
+
+  ov.querySelector(".mp-prev").addEventListener("click",()=>step(-1));
+  ov.querySelector(".mp-next").addEventListener("click",()=>step(1));
+  ov.querySelector(".mp-close").addEventListener("click",()=>closeModulePreview());
+  ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closeModulePreview(); });
+  ov.querySelector(".mp-cta").addEventListener("click",()=>{ closeModulePreview(); focusEnrollAction(); });
+
+  modulePreviewKeyHandler=(e)=>{
+    if(e.key==="Escape"){ e.preventDefault(); closeModulePreview(); return; }
+    if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("button")) return;
+    if(e.key==="ArrowLeft"){ e.preventDefault(); step(-1); }
+    if(e.key==="ArrowRight"){ e.preventDefault(); step(1); }
+  };
+  document.addEventListener("keydown",modulePreviewKeyHandler);
+  document.body.style.overflow="hidden";         // no background scrolling
+  const closeBtn=ov.querySelector(".mp-close");
+  if(closeBtn&&closeBtn.focus) closeBtn.focus();
+}
+
+function closeModulePreview(){
+  if(!modulePreviewPop) { document.body.style.overflow=""; return; }
+  modulePreviewPop.remove(); modulePreviewPop=null;
+  if(modulePreviewKeyHandler){ document.removeEventListener("keydown",modulePreviewKeyHandler); modulePreviewKeyHandler=null; }
+  document.body.style.overflow="";               // restore scrolling
+  activeModalModule=null;
+  if(modulePreviewReturnFocus&&modulePreviewReturnFocus.focus) modulePreviewReturnFocus.focus();
+  modulePreviewReturnFocus=null;
+}
+
+/* Close the modal, then land the visitor on the tuition panel's enroll action. */
+function focusEnrollAction(){
+  const target=document.querySelector("#rm-reserve")||document.querySelector(".rm-est");
+  if(!target) return;
+  if(target.scrollIntoView) target.scrollIntoView({block:"center",behavior:"smooth"});
+  if(target.focus) target.focus();
+}
+
 /* ============================================================
    MASTERCLASS ROADMAP — interactive 3-stage pipeline track +
    curriculum breakdown + live tuition/promo estimator. Ported from
@@ -2828,6 +3040,105 @@ function rmEarlyBirdDetail(){
   return `Valid until ${deadline} • Save 15% on Term ${term.index} tuition when reserving early.`;
 }
 function rmPlanDetail(p){ return p.detail==="ROLLING_EARLY_BIRD"?rmEarlyBirdDetail():p.detail; }
+
+/* ============================================================
+   TERM_CURRICULUM — Stage → Module scaffold (2027 Studio Pipeline)
+   ------------------------------------------------------------
+   Typed shape: Record<1|2|3, StageData[]>, four stages per term, each stage
+   holding a `modules: ModuleItem[]` list.
+
+     StageData  { id, title, modules }
+     ModuleItem { code, title, sessionStart, sessionEnd, overview, software[], output }
+
+   Term 1 · Stage 1 is LIVE sample data (M1.1–M1.3). Stages 2–4 and Terms 2–3
+   carry placeholder modules so every accordion and every Previous/Next step
+   works end-to-end — drop the full 41-module payload straight into these
+   arrays next, no code changes required.
+   ============================================================ */
+function curriculumModule(code,title,sessionStart,sessionEnd,overview,software,output){
+  return {code,title,sessionStart,sessionEnd,overview,software,output};
+}
+function sessionSpan(m){ return `(Sessions ${m.sessionStart}–${m.sessionEnd})`; }
+function sessionSpanBare(m){ return m.sessionStart===m.sessionEnd?`Session ${m.sessionStart}`:`Sessions ${m.sessionStart}–${m.sessionEnd}`; }
+
+const TERM_CURRICULUM={
+  1:[
+    {id:1,title:"Character Design Fundamentals",modules:[
+      curriculumModule("M1.1","Shape Language & Silhouette Exploration",1,2,
+        "Learn how primary geometric shapes (circles, squares, triangles) communicate personality and role at a glance before adding surface details.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Silhouette exploration studies"),
+      curriculumModule("M1.2","Stylized & Semi-Realistic Anatomy",3,5,
+        "Build believable character proportions, gesture lines, and dynamic weight distribution tailored for animation production.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Character proportion & pose studies"),
+      curriculumModule("M1.3","Facial Expressions & Acting Sheet",6,7,
+        "Translate internal character emotions into clear eyebrow, eye, and mouth shapes across subtle and extreme expressions.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Character expression sheet")
+    ]},
+    {id:2,title:"Concept Art for Character Design",modules:[
+      curriculumModule("M2.1","Costume & Prop Sheets",8,11,"Placeholder module — costume, material and prop callouts that lock a character's silhouette story. Descriptions land in the next curriculum pass.",["Clip Studio Paint","Photoshop"],"Costume & prop sheet"),
+      curriculumModule("M2.2","Character Turnarounds",12,15,"Placeholder module — front, side and three-quarter turnarounds that keep proportions readable from every camera angle.",["Clip Studio Paint","Photoshop"],"Three-view turnaround"),
+      curriculumModule("M2.3","Colour Keys & Lighting Pass",16,17,"Placeholder module — palette tests and a first lighting pass that set the mood before production art begins.",["Clip Studio Paint","Photoshop"],"Colour keys")
+    ]},
+    {id:3,title:"2D Character Animation",modules:[
+      curriculumModule("M3.1","Animation Principles in 2D",18,22,"Placeholder module — squash, stretch, anticipation and follow-through drilled on short exercises.",["Clip Studio Paint","OpenToonz"],"Principle exercise reels"),
+      curriculumModule("M3.2","Walk & Run Cycles",23,27,"Placeholder module — looping locomotion cycles with correct contact, down and passing poses.",["Clip Studio Paint","OpenToonz"],"Walk & run cycle sheets")
+    ]},
+    {id:4,title:"3D Character Build and Rig",modules:[
+      curriculumModule("M4.1","Blockout & Retopology",28,33,"Placeholder module — blocking a character in 3D, then retopologising for clean deformation.",["Blender","Maya"],"Blockout & retopo mesh"),
+      curriculumModule("M4.2","Rigging & Skinning",34,38,"Placeholder module — armatures, weight painting and the first deformation tests.",["Blender","Maya"],"Rigged character file"),
+      curriculumModule("M4.3","Turntable & Portfolio Render",39,42,"Placeholder module — final turntable and portfolio-ready renders of the rigged character.",["Blender","Maya","Substance Painter"],"Rigged 3D character")
+    ]}
+  ],
+  2:[
+    {id:1,title:"Prop and Environment Design Fundamentals",modules:[
+      curriculumModule("M1.1","Placeholder — Prop Language Basics",1,3,"Placeholder module for Term 2 Stage 1. Real prop-design content arrives with the full curriculum payload.",["Clip Studio Paint","Krita"],"Prop study sheet"),
+      curriculumModule("M1.2","Placeholder — Environment Thumbnails",4,7,"Placeholder module for Term 2 Stage 1. Real environment content arrives with the full curriculum payload.",["Clip Studio Paint","Photoshop"],"Environment thumbnails")
+    ]},
+    {id:2,title:"Visual Development (incl. Storytelling & Creative Writing)",modules:[
+      curriculumModule("M2.1","Placeholder — Story Beats",8,12,"Placeholder module for Term 2 Stage 2.",["Final Draft","Notion"],"Story beat outline"),
+      curriculumModule("M2.2","Placeholder — Mood Boards",13,17,"Placeholder module for Term 2 Stage 2.",["PureRef","Photoshop"],"Mood board set")
+    ]},
+    {id:3,title:"2D Background Design",modules:[
+      curriculumModule("M3.1","Placeholder — Layout & Perspective",18,23,"Placeholder module for Term 2 Stage 3.",["Clip Studio Paint","Photoshop"],"Perspective layouts"),
+      curriculumModule("M3.2","Placeholder — Background Paint",24,27,"Placeholder module for Term 2 Stage 3.",["Photoshop","Clip Studio Paint"],"Painted background")
+    ]},
+    {id:4,title:"3D Environment Build",modules:[
+      curriculumModule("M4.1","Placeholder — Modular Kit",28,34,"Placeholder module for Term 2 Stage 4.",["Blender","Maya"],"Modular environment kit"),
+      curriculumModule("M4.2","Placeholder — Lighting & Render",35,42,"Placeholder module for Term 2 Stage 4.",["Blender","Substance Painter"],"Lit 3D environment")
+    ]}
+  ],
+  3:[
+    {id:1,title:"Animation Fundamentals",modules:[
+      curriculumModule("M1.1","Placeholder — Timing & Spacing",1,4,"Placeholder module for Term 3 Stage 1.",["Clip Studio Paint","OpenToonz"],"Timing exercise reel"),
+      curriculumModule("M1.2","Placeholder — Bouncing & Overlap",5,7,"Placeholder module for Term 3 Stage 1.",["Clip Studio Paint","OpenToonz"],"Bounce & overlap reel")
+    ]},
+    {id:2,title:"2D Animation",modules:[
+      curriculumModule("M2.1","Placeholder — Character Acting",8,12,"Placeholder module for Term 3 Stage 2.",["OpenToonz","Clip Studio Paint"],"Acting test shot"),
+      curriculumModule("M2.2","Placeholder — Cutout Sequences",13,17,"Placeholder module for Term 3 Stage 2.",["OpenToonz","After Effects"],"2D cutout sequence")
+    ]},
+    {id:3,title:"Japanese Animation",modules:[
+      curriculumModule("M3.1","Placeholder — Anime Effects",18,22,"Placeholder module for Term 3 Stage 3.",["Clip Studio Paint","After Effects"],"Effects study reel"),
+      curriculumModule("M3.2","Placeholder — Impact Frames",23,27,"Placeholder module for Term 3 Stage 3.",["Clip Studio Paint","After Effects"],"Impact frame set")
+    ]},
+    {id:4,title:"3D Animation",modules:[
+      curriculumModule("M4.1","Placeholder — Body Mechanics",28,33,"Placeholder module for Term 3 Stage 4.",["Maya","Blender"],"Body mechanics shot"),
+      curriculumModule("M4.2","Placeholder — Capstone Short",34,42,"Placeholder module for Term 3 Stage 4.",["Maya","Blender","After Effects"],"Original animated short")
+    ]}
+  ]
+};
+function curriculumFor(term){ return TERM_CURRICULUM[term&&term.index?term.index:1]||TERM_CURRICULUM[1]; }
+/* Flat walk used by the modal's Previous/Next stepper. */
+function curriculumFlat(term){
+  const out=[];
+  curriculumFor(term).forEach(stage=>stage.modules.forEach(m=>out.push({stage,module:m})));
+  return out;
+}
+let expandedStageId=1;         // Stage 1 open by default
+let activeModalModule=null;    // {stageId, code} while the Preview modal is open
+
 const RM_SPOTLIGHTS={
   "term-1":[
     {src:"/art/ibaga-character-sheet-csda-png.webp",alt:"Ibaga character design sheet"},
@@ -2908,7 +3219,11 @@ function renderRoadmap(app){
       // On small screens, selecting a term box asks to view the full syllabus
       // first (confirmation popup). On desktop, selecting updates the panel.
       if(isSmallScreen()){ openSyllabusConfirm(t); return; }
-      rmState.termId=t.id; rmState.spotlightStage=0; render();
+      rmState.termId=t.id; rmState.spotlightStage=0;
+      expandedStageId=1;          // every term opens on Stage 1
+      activeModalModule=null;     // and no stale preview modal
+      closeModulePreview();
+      render();
     };
     track.appendChild(b);
   });
@@ -2932,12 +3247,26 @@ function renderRoadmap(app){
         <h4>${esc(activeTerm.name)} — 4 Progressive Stages</h4>
       </div>
     </div>
-    <div class="rm-mods">${activeTerm.modules.map((m,i)=>`
-      <button type="button" class="rm-mod${i===spotlightIndex?" active":""}" data-spotlight-stage="${i}" aria-pressed="${i===spotlightIndex}">
-        <div class="num">${i+1}</div>
-        <div style="min-width:0"><p class="name">${esc(m.name)}</p><p class="meta">${esc(rmTermMeta(m))}</p></div>
-        <span class="rm-sessions-pill">${m.sessions} days • ${m.sessions} sessions</span>
-      </button>`).join("")}
+    <div class="rm-mods rm-stages">${curriculumFor(activeTerm).map((stage,i)=>`
+      <div class="rm-stage-card${expandedStageId===stage.id?" is-open":""}" data-stage-card="${stage.id}">
+        <button type="button" class="rm-mod rm-stage-head" data-spotlight-stage="${i}"
+                data-stage-toggle="${stage.id}" aria-pressed="${i===spotlightIndex}" aria-expanded="${expandedStageId===stage.id}">
+          <div class="num">${i+1}</div>
+          <div style="min-width:0"><p class="name">${esc(stage.title)}</p><p class="meta">${esc(rmTermMeta(activeTerm.modules[i]||{sessions:stage.modules.reduce((a,m)=>a+(m.sessionEnd-m.sessionStart+1),0)}))}</p></div>
+          <span class="rm-stage-chevron" aria-hidden="true">${expandedStageId===stage.id?"▾":"▸"}</span>
+        </button>
+        <div class="rm-module-list"${expandedStageId===stage.id?"":" hidden"}>${stage.modules.map(m=>`
+          <button type="button" class="rm-module-row" data-module-code="${esc(m.code)}" data-stage-id="${stage.id}"
+                  aria-haspopup="dialog" aria-label="${esc(m.code)} — ${esc(m.title)} ${esc(sessionSpan(m))}">
+            <span class="rm-module-badge">${esc(m.code)}</span>
+            <span class="rm-module-body">
+              <span class="rm-module-title">${esc(m.title)}</span>
+              <span class="rm-module-span">${esc(sessionSpan(m))}</span>
+            </span>
+            <span class="rm-module-go" aria-hidden="true">→</span>
+          </button>`).join("")}
+        </div>
+      </div>`).join("")}
     </div>
     <div class="rm-mod-foot">
       <div class="rm-spotlight" role="region" tabindex="0" aria-label="${esc(activeTerm.name)}, Stage ${spotlightIndex+1}: ${esc(activeTerm.modules[spotlightIndex].name)}">
@@ -2983,6 +3312,28 @@ function renderRoadmap(app){
   spotlight.querySelector(".rm-spotlight-prev").addEventListener("click",()=>updateSpotlight(rmState.spotlightStage-1));
   spotlight.querySelector(".rm-spotlight-next").addEventListener("click",()=>updateSpotlight(rmState.spotlightStage+1));
   spotlight.querySelector(".rm-spotlight-browse").addEventListener("click",openArtworkBrowser);
+
+  // ---- Progressive Stages accordion (Stage 1 open by default) ----
+  left.querySelectorAll("[data-stage-toggle]").forEach((button)=>{
+    button.addEventListener("click",()=>{
+      const id=Number(button.dataset.stageToggle);
+      expandedStageId=expandedStageId===id?0:id;   // toggles open/closed
+      left.querySelectorAll("[data-stage-card]").forEach((card)=>{
+        const open=Number(card.dataset.stageCard)===expandedStageId;
+        card.classList.toggle("is-open",open);
+        const list=card.querySelector(".rm-module-list");
+        if(list) list.hidden=!open;
+        const chev=card.querySelector(".rm-stage-chevron");
+        if(chev) chev.textContent=open?"▾":"▸";
+        const head=card.querySelector("[data-stage-toggle]");
+        if(head) head.setAttribute("aria-expanded",String(open));
+      });
+    });
+  });
+  // ---- Module rows open the Module Preview modal ----
+  left.querySelectorAll(".rm-module-row").forEach((row)=>{
+    row.addEventListener("click",()=>openModulePreview(activeTerm,Number(row.dataset.stageId),row.dataset.moduleCode,row));
+  });
   spotlight.addEventListener("keydown",(event)=>{
     if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
     event.preventDefault();
@@ -4920,8 +5271,8 @@ function renderConfirmation(r){
 /* The Direct Registrar & Enrollment Desk card. Rendered at the TOP of the
    drawer (so phone numbers are visible without scrolling past ten questions)
    and again at the bottom, restyled to match. Every line is tappable. */
-function contactDeskCard(variant){
-  const box=el("div"); box.className="faq-desk"+(variant==="bottom"?" faq-desk--bottom":"");
+function contactDeskCard(){
+  const box=el("div"); box.className="faq-desk";
   const jofel=SCHOOL.contacts.find(c=>/Jofel/i.test(c.name))||SCHOOL.contacts[SCHOOL.contacts.length-1];
   const noelle=SCHOOL.contacts.find(c=>/Noelle/i.test(c.name))||SCHOOL.contacts[0];
   // The school line and Jofel are the same number — show it once, grouped.
@@ -4973,10 +5324,10 @@ function renderFaqBlock(container, opts){
   });
   sec.appendChild(faq);
 
-  // Contact — the same desk card again, restyled for the foot of the drawer
+  // Contact footer — the desk card already sits at the TOP of the drawer, so the
+  // foot keeps only the legal + social links (no duplicated phone block).
   const ct=el("div"); ct.className="faq-contact";
   ct.innerHTML=`<div class="faq-grp-title">Contact</div>`;
-  ct.appendChild(contactDeskCard("bottom"));
   const foot=el("div");
   foot.innerHTML=`<div class="contact-line"><span class="muted">Legal &amp; Trust: <a class="contact-link" href="#" id="legal-open-link">Terms · Privacy · Acceptable Use · Disclaimer</a></span></div>
     <div class="contact-line"><span class="muted">Facebook · Messenger · <a class="contact-link" href="${DISCORD_URL}" target="_blank" rel="noopener">Class Discord</a></span></div>`;

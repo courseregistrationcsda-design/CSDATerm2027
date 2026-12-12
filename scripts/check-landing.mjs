@@ -332,7 +332,12 @@ ok("r12: term detail shows a full-width Enroll-now / Join-the-pool CTA anchored 
 
 // ===== Round 11 — CTA button styling, roadmap stage spotlight =====
 ok("r11: .cta-box has a real base CTA-button look (accent fill, white bold text)", /\.cta-box\{[^}]*cursor:pointer[^}]*background:var\(--accent\)[^}]*color:#fff[^}]*border-radius:12px[^}]*font-weight:800/.test(HTML));
-ok("r11: roadmap stage rows are buttons linked to the active spotlight stage", /class="rm-mod\$\{i===spotlightIndex\?" active":""\}" data-spotlight-stage="\$\{i\}"/.test(HTML) && /button\.addEventListener\("click",\(\)=>updateSpotlight\(Number\(button\.dataset\.spotlightStage\)\)\)/.test(HTML));
+// Round 12: the stage rows became accordion headers (stage cards), each still a
+// button carrying data-spotlight-stage and still wired to the spotlight.
+ok("r11: roadmap stage rows are buttons linked to the active spotlight stage",
+  /class="rm-mod rm-stage-head" data-spotlight-stage="\$\{i\}"/.test(HTML) &&
+  /button\.addEventListener\("click",\(\)=>updateSpotlight\(Number\(button\.dataset\.spotlightStage\)\)\)/.test(HTML) &&
+  /data-stage-toggle="\$\{stage\.id\}"/.test(HTML));
 ok("r11: the spotlight carousel supports swipe, keyboard, and arrow navigation", /rm-spotlight-prev[\s\S]*rm-spotlight-next/.test(HTML) && /event\.key==="ArrowRight"\?1:-1/.test(HTML) && /Math\.abs\(delta\)>=40/.test(HTML));
 ok("r11: spotlight keeps a single contained image and minimum usable height", /\.rm-spotlight\{[^}]*min-height:160px/.test(HTML) && /\.rm-spotlight-image\{[^}]*object-fit:contain/.test(HTML));
 ok("r11: only the explicit syllabus button opens the full syllabus", /left\.querySelector\("#rm-syllabus"\)\.onclick=/.test(HTML) && !/modsEl\.addEventListener\("click"/.test(HTML));
