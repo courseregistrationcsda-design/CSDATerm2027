@@ -480,6 +480,8 @@ window.addEventListener("appinstalled",function(){
   /* Reduced motion: every plate is pinned flat and compositing hints drop. */
   @media(prefers-reduced-motion:reduce){
     .hero-plate{will-change:auto}
+    /* The UI stack is pinned too — no compositing layer is kept for motion. */
+    .hero-panel{will-change:auto;transform:none}
     .layer-bg{animation:none;transform:scale(1.06) translate3d(0,0,0)}
     .layer-front{animation:none;transform:translate3d(0,0,0)}
   }
@@ -546,6 +548,12 @@ window.addEventListener("appinstalled",function(){
   .hero-panel{
     display:flex;flex-direction:column;align-items:flex-start;gap:18px;
     width:100%;max-width:100%;margin:0;padding:0;text-align:left;
+    /* Hero foreground UI stack — locked to the wordmark's focal plane. The
+       engine writes translate3d( logoX, logoY, 0 ) here every frame, so the
+       description card, the CTAs, the countdown and the promo strip move in
+       1:1 lockstep with the logo. Its own layer keeps that motion on the GPU. */
+    will-change:transform;
+    backface-visibility:hidden;
   }
   .hero-panel .hero-footer{margin:0;width:100%;font-size:.65rem;font-weight:500;line-height:1.3;color:var(--ink6)}
 
@@ -3973,11 +3981,11 @@ function startHeroParallax(){
     const bgPlate=heroRoot&&heroRoot.querySelector(".layer-bg");
     const frontPlate=heroRoot&&heroRoot.querySelector(".layer-front");
     const logoPlate=document.querySelector(".hero-text .hero-logo");
-    const uiStack=document.querySelector(".hero-text");
+    const uiStack=document.querySelector(".hero-text .hero-panel");
     if(bgPlate) bgPlate.style.transform="scale("+HERO_PARALLAX.bg.overscan+") translate3d(0,0,0)";
     if(frontPlate) frontPlate.style.transform="translate3d(0,0,0)";
     if(logoPlate) logoPlate.style.translate="";
-    if(uiStack) uiStack.style.translate="";
+    if(uiStack){ uiStack.style.transform="translate3d(0,0,0)"; uiStack.style.translate=""; }
     return;
   }
   if(heroParallax.running) return;
@@ -4079,7 +4087,10 @@ function startHeroParallax(){
   // The wordmark now lives in the in-flow hero column, not the artboard stage.
   const logo=document.querySelector(".hero-text .hero-logo")||stage.querySelector(".layer-logo");
   const front=stage.querySelector(".layer-front");
-  const ui=document.querySelector(".hero-text");
+  /* The foreground UI stack is the .hero-panel inside the hero column: the
+     description card, the dual CTAs, the 4-box countdown and the Early Bird
+     strip — everything BELOW the wordmark, and nothing that contains it. */
+  const ui=document.querySelector(".hero-text .hero-panel");
   /* Push the foreground plate clear of the wordmark.
      The creature already begins BELOW the logo vertically, but the antler is
      tall, so we also guarantee a comfortable horizontal gap: if any part of
@@ -4121,8 +4132,11 @@ function startHeroParallax(){
     }
     // Logo: locked focal anchor — its motion values are untouched (0% change).
     if(logo) logo.style.translate=(p.cx*7).toFixed(2)+"px "+(p.cy*5).toFixed(2)+"px";
-    // The lowered UI stack gets the shallowest depth so it stays legible.
-    if(ui) ui.style.translate=(p.cx*-3.5).toFixed(2)+"px "+(p.cy*-2.5).toFixed(2)+"px";
+    // The whole foreground UI stack rides the wordmark's focal plane: the
+    // exact same 7/5px output, written in the same rAF tick, so the logo and
+    // the copy/CTAs/countdown/promo strip move as one rigid body — no phase
+    // offset, no lag, no tearing between them.
+    if(ui) ui.style.transform="translate3d("+(p.cx*7).toFixed(2)+"px,"+(p.cy*5).toFixed(2)+"px,0)";
     // Foreground PNG: +20% amplitude, ±24/±18px, tilt capped at ±4.5deg.
     // STRICT LOGO PROTECTION: the creature may lead right, never back left.
     if(front){
@@ -4153,7 +4167,7 @@ function startHeroParallax(){
       if(bg) bg.style.transform="scale("+HERO_PARALLAX.bg.overscan+") translate3d(0,0,0)";
       if(front) front.style.transform="translate3d(0,0,0)";
       if(logo){ logo.style.translate=""; }
-      if(ui){ ui.style.translate=""; }
+      if(ui){ ui.style.transform="translate3d(0,0,0)"; ui.style.translate=""; }
       return;
     }
     paintLayers();

@@ -130,6 +130,27 @@ ok("r16: the layers are displace via translate3d inside their hard clamps",
   /heroClamp\(p\.cy\*L\.front\.refY\*L\.front\.boost, -L\.front\.maxY, L\.front\.maxY\)/.test(HTML));
 ok("r16: the logo keeps its original 7/5px focal amplitude (0% change)",
   /logo\.style\.translate=\(p\.cx\*7\)\.toFixed\(2\)\+"px "\+\(p\.cy\*5\)\.toFixed\(2\)\+"px"/.test(HTML));
+// ===== Round 20 — the Hero UI stack rides the wordmark's focal plane =====
+// The description card, dual CTAs, D/H/M/S countdown and the Early Bird strip
+// all live in .hero-panel, which receives the logo's EXACT translate3d output
+// in the same rAF tick — one rigid body, no independent UI amplitude.
+ok("r20: the foreground UI stack is bound to the wordmark's exact transform",
+  /const ui=document\.querySelector\("\.hero-text \.hero-panel"\)/.test(HTML) &&
+  /logo\.style\.translate=\(p\.cx\*7\)\.toFixed\(2\)\+"px "\+\(p\.cy\*5\)\.toFixed\(2\)\+"px"/.test(HTML) &&
+  /if\(ui\) ui\.style\.transform="translate3d\("\+\(p\.cx\*7\)\.toFixed\(2\)\+"px,"\+\(p\.cy\*5\)\.toFixed\(2\)\+"px,0\)"/.test(HTML));
+ok("r20: the old shallower UI amplitude (-3.5/-2.5) is gone, so nothing drifts out of lockstep",
+  !/-3\.5/.test(HTML) && !/ui\.style\.translate=\(/.test(HTML) &&
+  /if\(ui\)\{ ui\.style\.transform="translate3d\(0,0,0\)"; ui\.style\.translate=""; \}/.test(HTML));
+ok("r20: the UI plane is its own GPU layer and drops the hint under reduced motion",
+  /\.hero-panel\{[\s\S]{0,600}?will-change:transform/.test(HTML) &&
+  /\.hero-panel\{will-change:auto;transform:none\}/.test(HTML));
+ok("r20: the logo itself is still a sibling, never a child, of the moved stack",
+  /\.hero-logo\{[\s\S]{0,200}?z-index:2/.test(HTML) &&
+  !/\.hero-panel[^{]*\{[^}]*\.hero-logo/.test(HTML));
+ok("r20: no hover/tap pause is wired onto either CTA",
+  !/cta\.onclick=[\s\S]{0,80}?pauseHero/i.test(HTML) && !/heroParallax\.[a-z]*hovered/i.test(HTML) &&
+  !/addEventListener\("mouseenter",[^)]*hero/i.test(HTML));
+
 ok("r16: interpolation is 5% snappier (0.126 active / 0.06825 idle)",
   /easeActive:0\.126/.test(HTML) && /easeIdle:0\.06825/.test(HTML) &&
   /const ease=p\.touching\?L\.easeActive:L\.easeIdle;/.test(HTML));
