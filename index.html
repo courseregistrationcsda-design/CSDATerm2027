@@ -642,6 +642,42 @@ window.addEventListener("appinstalled",function(){
      column with an 18px gap, so the content is always physically below the
      wordmark and can never be positioned on top of it.
      ========================================================================== */
+  /* ------------------------------------------------------------------
+     LANDSCAPE FOREGROUND PLATE — closer crop, hard edge-beyond-border.
+
+     Landscape used to sit the plate flush with the stage bounds, so at some
+     aspect ratios (1920x1080 exactly) its own edges landed ON the viewport
+     border: the horn tips stop at row 0 of the artwork, so a flush fit puts
+     that flat cut exactly on the screen edge, and any leftward motion would
+     tear a vertical seam.
+
+     Here the box is 118% of the stage, centred, which puts 9% of overscan
+     on every side — the artwork's own cut edges sit outside the frame and
+     the horns pass through the top border instead of ending on it. `scale`
+     is deliberately NOT used: the parallax engine writes an inline
+     `transform` on this element every frame, and the horizontal drift is
+     composed into that same transform, so the zoom has to live in the box.
+
+     Portrait is untouched: that orientation keeps its own rule above.
+     ------------------------------------------------------------------ */
+  @media (orientation: landscape){
+    .layer-front{
+      /* 118%: 9% of overscan on every side. That is enough on its own, but
+         only because landscape no longer takes the wordmark push — see
+         `lockForegroundClearOfLogo`. With that push applied this same box
+         would drag its left edge several hundred px into view. */
+      width:118%;height:118%;
+      /* The global `img{max-width:100%}` would clamp the plate back to the
+         stage and cancel the overscan, so it is lifted here — the 118% box is
+         what puts all four artwork edges outside the viewport. */
+      max-width:none;max-height:none;
+      inset:auto;left:-9%;top:-9%;
+      object-fit:cover;object-position:62% 24%;
+      /* The old ambient keyframe would fight the JS drift that now owns
+         horizontal motion in this orientation. */
+      animation:none;
+    }
+  }
   /* The readable stack sits a clear step above the ember canvas (3) and every
      artwork layer, so the atmosphere can never overtake a control. */
   .hero-text{
@@ -4211,6 +4247,69 @@ function heroSetGyroTarget(){
   p.tx=Math.max(-1,Math.min(1,p.gxTarget));
   p.ty=Math.max(-1,Math.min(1,p.gyTarget));
 }
+/* ----------------------------------------------------------------------------
+   LANDSCAPE FRONT DRIFT — one slow ambient sweep, 20s round trip.
+
+   Landscape only: a continuous sinusoid, so 10s travelling left and 10s
+   travelling right with an ease-in-out turnaround at each endpoint. The
+   amplitude is measured, not guessed — it is set from how much overscan the
+   plate actually has, minus a 32px reserve for the pointer/gyroscope write,
+   so no edge can pull inside the viewport no matter where the two motions
+   combine.
+
+   The drift is NOT a second animation. It is a number added into the
+   foreground's existing translate3d each frame, so the parallax and the
+   sweep compose instead of one overwriting the other. Outside landscape it
+   returns exactly 0, which is why portrait keeps its behaviour byte for byte.
+   ---------------------------------------------------------------------------- */
+const HERO_FRONT_DRIFT = { periodMs:20000, lateralReserve:32 };
+let heroFrontDriftOn = false;
+if(window.matchMedia){
+  try{
+    const mq=window.matchMedia("(orientation: landscape)");
+    heroFrontDriftOn=!!mq.matches;
+    const onMq=function(e){ heroFrontDriftOn=!!e.matches; };
+    if(mq.addEventListener) mq.addEventListener("change",onMq);
+    else if(mq.addListener) mq.addListener(onMq);
+  }catch(e){ heroFrontDriftOn=false; }
+}
+let heroFrontDriftAmp=0;
+/* Measured from LAYOUT, never from the live rect: the rect already carries the
+   drift applied last frame, so reading it back would make the amplitude chase
+   itself and diverge. offsetLeft/offsetWidth ignore transforms; the stage's
+   own offset and the desktop `translate` push are added explicitly.
+   The sweep is centred on the rest position, so the budget is whichever
+   overscan is smaller — right room against the viewport edge, or left room
+   against 0 — less the pointer/gyro budget that also travels sideways. */
+function heroFrontDriftMeasure(){
+  heroFrontDriftAmp=0;
+  if(!heroFrontDriftOn) return;
+  const stage=document.querySelector(".hero .hero-stage");
+  const front=stage&&stage.querySelector(".layer-front");
+  if(!front) return;
+  const sr=stage.getBoundingClientRect();
+  let push=0;
+  try{
+    const t=getComputedStyle(front).translate||"";
+    const m=t.match(/-?[\d.]+px/);
+    if(m) push=parseFloat(m[0])||0;
+  }catch(e){ push=0; }
+  const leftEdge=sr.left + front.offsetLeft + push;
+  const rightEdge=leftEdge + front.offsetWidth;
+  const vw=window.innerWidth||0;
+  const rightRoom=rightEdge - vw;
+  const leftRoom=-leftEdge;
+  const limit=Math.min(rightRoom, leftRoom) - HERO_FRONT_DRIFT.lateralReserve;
+  heroFrontDriftAmp=Math.max(0, limit);
+}
+function heroFrontDriftPx(){
+  if(!heroFrontDriftOn || !heroFrontDriftAmp) return 0;
+  // cos() starts at the far-right endpoint, eases through the far-left
+  // turnaround at half-period, and returns: 10s right, 10s left.
+  const phase=(Date.now() % HERO_FRONT_DRIFT.periodMs) / HERO_FRONT_DRIFT.periodMs;
+  return heroFrontDriftAmp * Math.cos(phase*Math.PI*2);
+}
+
 function startHeroParallax(){
   const heroRoot=document.querySelector(".hero");
   // Reduced motion: no loop, no transforms — the plates are pinned flat.
@@ -4340,6 +4439,10 @@ function startHeroParallax(){
     // Reset to the unpushed state before measuring.
     front.style.setProperty("--hero-front-push","0px");
     if(window.innerWidth <= 768) return;    // phones use a full-width plate
+    // Landscape already frames the creature clear of the wordmark with its own
+    // 62% object-position crop; pushing on top of that would drag the plate's
+    // left edge inside the viewport, so landscape keeps the neutral position.
+    try{ if(window.matchMedia("(orientation: landscape)").matches) return; }catch(e){}
     const lb=logo.getBoundingClientRect();
     const fb=front.getBoundingClientRect();
     if(!lb.width || !fb.width) return;
@@ -4354,8 +4457,11 @@ function startHeroParallax(){
     }
   }
   lockForegroundClearOfLogo();
-  window.addEventListener("resize", lockForegroundClearOfLogo, {passive:true});
-  window.addEventListener("load", lockForegroundClearOfLogo, {once:true});
+  // The drift budget depends on the push, so measure after it is settled.
+  heroFrontDriftMeasure();
+  window.addEventListener("resize", function(){ lockForegroundClearOfLogo(); heroFrontDriftMeasure(); }, {passive:true});
+  window.addEventListener("load", function(){ lockForegroundClearOfLogo(); heroFrontDriftMeasure(); }, {once:true});
+  window.addEventListener("orientationchange", heroFrontDriftMeasure, {passive:true});
   const paintLayers=function(){
     const L=HERO_PARALLAX;
     // Low-pass damping — one smoothing stage, shared by pointer and sensor.
@@ -4383,7 +4489,11 @@ function startHeroParallax(){
       const ry=heroClamp(-p.cx*L.front.tiltMax, -L.front.tiltMax, L.front.tiltMax);
       const rx=heroClamp(p.cy*L.front.tiltMax, -L.front.tiltMax, L.front.tiltMax);
       const tilt=` rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-      front.style.transform="translate3d("+fx.toFixed(2)+"px,"+fy.toFixed(2)+"px,0)"+(L.front.tiltMax>0?tilt:"");
+      // Landscape adds a slow ambient drift to the SAME transform, so the two
+      // motions compose instead of overwriting each other. Portrait and every
+      // other orientation get exactly the value they had before (drift 0).
+      const drift=heroFrontDriftPx();
+      front.style.transform="translate3d("+(fx+drift).toFixed(2)+"px,"+fy.toFixed(2)+"px,0)"+(L.front.tiltMax>0?tilt:"");
     }
   };
   window.addEventListener("resize", paintLayers, {passive:true});
@@ -4403,7 +4513,8 @@ function startHeroParallax(){
     if(HERO_REDUCED_MOTION){
       p.running=false; p.raf=0;
       if(bg) bg.style.transform="scale("+HERO_PARALLAX.bg.overscan+") translate3d(0,0,0)";
-      if(front) front.style.transform="translate3d(0,0,0)";
+      heroFrontDriftMeasure();
+      if(front) front.style.transform="translate3d("+heroFrontDriftPx().toFixed(2)+"px,0,0)";
       if(logo){ logo.style.translate=""; }
       if(ui){ ui.style.transform="translate3d(0,0,0)"; ui.style.translate=""; }
       return;
@@ -4689,15 +4800,32 @@ function startHeroAtmosphere(){
       born: rand(0, 1000)
     };
   }
-  function seedSmoke(spawnAnywhere){
+  /* Four localized pockets rather than an even wash across the frame. Each
+     puff is booked to one pocket and only ever respawns inside it, so the
+     mist stays patchy and the gaps between pockets stay clear. */
+  const SMOKE_POCKETS=[
+    {name:"floor",  x:[.02,.30], y:[.66,.92]},   // lower forest floor, behind the copy
+    {name:"rune",   x:[.36,.58], y:[.62,.88]},   // around the glowing cyan rune
+    {name:"shoulder",x:[.60,.88], y:[.52,.80]},  // the creature's lower shoulders
+    {name:"ridge",  x:[.10,.45], y:[.40,.60]}    // a low band along the misty ridge
+  ];
+  function seedSmoke(spawnAnywhere, pocketIndex){
+    const p=SMOKE_POCKETS[(pocketIndex!=null?pocketIndex:Math.floor(Math.random()*SMOKE_POCKETS.length))%SMOKE_POCKETS.length];
+    // x stays inside the pocket; y enters at the pocket floor and is allowed
+    // to drift up to its ceiling before the puff is recycled back down.
+    const rx=rand(p.x[0],p.x[1])*W;
+    const ryBottom=p.y[1]*H, ryTop=p.y[0]*H;
     return {
-      x: rand(-.15*W, 1.15*W),
-      y: spawnAnywhere ? rand(H*0.18, H*1.05) : rand(H*1.0, H*1.18),
+      pocket:p,
+      x: rx,
+      y: spawnAnywhere ? rand(ryTop, ryBottom) : ryBottom + rand(0, 40),
+      yTop: ryTop,
+      yBottom: ryBottom,
       r: rand(HERO_ATMOS.smokeMinR, HERO_ATMOS.smokeMaxR),
       // 6 of 10 cool mist, 4 of 10 warm magenta haze
       warm: Math.random() < .4,
       vy: rand(HERO_ATMOS.smokeRiseMin, HERO_ATMOS.smokeRiseMax),
-      vx: rand(-4, 4),
+      vx: rand(-2.5, 2.5),
       phase: rand(0, Math.PI*2),
       freq: rand(.05, .16)
     };
@@ -4715,7 +4843,7 @@ function startHeroAtmosphere(){
   function populate(){
     const count = (W > 0 && W >= 768) ? HERO_ATMOS.desktopEmbers : HERO_ATMOS.mobileEmbers;
     embers=Array.from({length:count},()=>seedEmber(true));
-    smoke=Array.from({length:HERO_ATMOS.smokePuffs},()=>seedSmoke(true));
+    smoke=Array.from({length:HERO_ATMOS.smokePuffs},(_,i)=>seedSmoke(true,i));
   }
 
   // Fade in after spawn, fade out before the top edge: a recycled particle is
@@ -4736,12 +4864,12 @@ function startHeroAtmosphere(){
       const sx=s.x + Math.sin(clock*s.freq + s.phase) * 26;
       const g=ctx.createRadialGradient(sx,s.y,0,sx,s.y,s.r);
       if(s.warm){
-        g.addColorStop(0,"rgba(224,26,89,0.030)");
-        g.addColorStop(.55,"rgba(224,26,89,0.014)");
+        g.addColorStop(0,"rgba(224,26,89,0.065)");
+        g.addColorStop(.55,"rgba(224,26,89,0.030)");
         g.addColorStop(1,"rgba(224,26,89,0)");
       }else{
-        g.addColorStop(0,"rgba(220,230,236,0.035)");
-        g.addColorStop(.55,"rgba(220,230,236,0.016)");
+        g.addColorStop(0,"rgba(220,230,236,0.085)");
+        g.addColorStop(.55,"rgba(220,230,236,0.038)");
         g.addColorStop(1,"rgba(220,230,236,0)");
       }
       ctx.fillStyle=g;
@@ -4778,8 +4906,10 @@ function startHeroAtmosphere(){
     for(const s of smoke){
       s.y-=s.vy*dt;
       s.x+=s.vx*dt;
-      if(s.y + s.r < -H*0.1 || s.x < -W*0.5 || s.x > W*1.5){
-        Object.assign(s,seedSmoke(false));
+      // Recycle at the pocket ceiling, not the screen edge: the mist never
+      // travels far enough to smear across the gaps between pockets.
+      if(s.y + s.r*0.6 < s.yTop || s.x < -W*0.6 || s.x > W*1.6){
+        Object.assign(s,seedSmoke(false,SMOKE_POCKETS.indexOf(s.pocket)));
       }
     }
     for(let i=0;i<embers.length;i++){
