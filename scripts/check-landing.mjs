@@ -230,7 +230,7 @@ ok("r8: desktop hero column is capped by the viewport, not a 900px box", /\.hero
 ok("landing: Enroll now opens the active term's full syllabus page", /cta\.onclick=\(\)=>\{[^}]*openTermId=ebTerm\.id;[^}]*screen="terms"/.test(HTML));
 
 // Footer always visible
-ok("landing hides the external footer on the artboard hero", /body\.screen-home \.footer\{display:none\}/.test(HTML));
+ok("landing hides the external footer on the artboard hero", /body\.screen-home \.footer,body\.screen-home \.footer\.hidden\{display:none\}/.test(HTML));
 ok("roadmap footer returns to normal flex flow", /body\.screen-roadmap \.footer\{position:static[^}]*flex:0 0 auto[^}]*text-align:center[^}]*font-size:11px/.test(HTML));
 const footerText = doc.querySelector(".footer")?.textContent || "";
 ok("footer: 'Cordillera School of Digital Arts, Inc. 2027 All rights reserved.'", /Cordillera School of Digital Arts, Inc\. 2027 All rights reserved\./.test(footerText));
@@ -273,10 +273,10 @@ ok("landing: hero column is centred and fills the viewport", /body\.screen-home 
 ok("r12: defines --footer-height and --safe-buffer CSS custom properties", /--safe-buffer:clamp\(24px,3vw,32px\)/.test(HTML) && /--footer-height:72px/.test(HTML));
 ok("r12: safe-buffer is 24-32px explicitly on tablet (768-1024px)", /@media\(min-width:768px\) and \(max-width:1024px\)\{[^}]*--safe-buffer:clamp\(24px,3vw,32px\)/.test(HTML));
 ok("r12: safe-zone bottom padding includes env(safe-area-inset-bottom)", /calc\(var\(--footer-height,72px\) \+ var\(--safe-buffer\) \+ env\(safe-area-inset-bottom\)/.test(HTML));
-ok("r12: .wrap bottom clearance uses footer-height + safe-buffer + safe-area", /\.wrap\{[^}]*padding:18px 16px calc\(var\(--footer-height,72px\) \+ var\(--safe-buffer\) \+ env\(safe-area-inset-bottom\)\)/.test(HTML));
+ok("r14: the footer is static and clear of the content column", /\.footer\{[\s\S]{0,200}?position:static;width:100%;clear:both/.test(HTML) && /\.footer\{[\s\S]{0,260}?margin-top:48px;padding:24px 16px 32px/.test(HTML) && !/\.footer\{position:fixed/.test(HTML));
 // Rule 2: viewport-locked app shell (100dvh flex column / grid).
 ok("r12: body is a 100dvh flex-column shell (viewport-locked)", /body\{[^}]*height:100dvh;display:flex;flex-direction:column/.test(HTML));
-ok("r12: .wrap is the flex:1 scroll region (min-height:0, overflow-y:auto)", /\.wrap\{[^}]*flex:1 1 auto;min-height:0;overflow-y:auto/.test(HTML));
+ok("r12/r14: .wrap is the scroll region and keeps 32px clearance above the in-flow footer", /\.wrap\{[^}]*flex:1 0 auto;min-height:0;overflow-y:auto/.test(HTML) && /\.wrap\{[^}]*padding:18px 16px 32px/.test(HTML));
 ok("r12: home content uses a full-bleed fixed layer", /body\.screen-home #app\{[^}]*position:fixed;inset:0[^}]*height:100dvh/.test(HTML));
 // Rule 3: proportional logo scaling on tablet.
 ok("r12: phone framing scales the wordmark and scales the creature down", /@media\(max-width:768px\)\{[^}]*\.layer-logo\{[^}]*transform:scale\(1\.55\)/.test(HTML) && /\.layer-front\{[^}]*transform:scale\(\.82\)/.test(HTML));
@@ -361,7 +361,7 @@ ok("fullscreen: fs-btn uses innerHTML (fsIcon) not textContent glyph", /fsBtn\.i
 ok("fullscreen: onFsChange also swaps innerHTML", /onFsChange\(\)\{[^}]*fsIcon/.test(HTML));
 ok("theme: LIGHT is the default and only a saved dark choice overrides it", /function initTheme\(\)\{[\s\S]{0,260}?saved==="dark"\?"dark":"light"/.test(HTML));
 ok("theme: no hardcoded 'light' default fallback in theme()", !/localStorage\.getItem\(THEME_KEY\)\|\|"light"/.test(HTML));
-ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.wrap\{[^}]*padding:18px 16px calc\(var\(--footer-height/.test(HTML));
+ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.wrap\{[^}]*padding:18px 16px 32px/.test(HTML));
 
 // ======================= HEADER BAR REMOVED — minimal floating chrome =======================
 ok("header bar removed (no .tabbar)", !doc.querySelector(".tabbar"));

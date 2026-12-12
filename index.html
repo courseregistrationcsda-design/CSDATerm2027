@@ -256,7 +256,9 @@ window.addEventListener("appinstalled",function(){
   /* Precise vertical rhythm: header (tabbar) → content → footer.
      Fluid, centered container: scales from a phone-friendly column up to a
      sensible desktop width, never stretching endlessly (max-width ramp). */
-  .wrap{max-width:var(--container);margin:0 auto;padding:18px 16px calc(var(--footer-height,72px) + var(--safe-buffer) + env(safe-area-inset-bottom));width:100%;flex:1 1 auto;min-height:0;overflow-y:auto;position:relative;z-index:2}
+  /* The page shell is a full-height flex column; <main> grows to fill it and
+     always keeps 32px of clearance above the in-flow footer. */
+  .wrap{max-width:var(--container);margin:0 auto;padding:18px 16px 32px;width:100%;flex:1 0 auto;min-height:0;overflow-y:auto;position:relative;z-index:2}
   @media(min-width:880px){ .wrap{max-width:var(--container-md) } }
   @media(min-width:1200px){ .wrap{max-width:var(--container-lg) } }
   @media(min-width:1600px){ .wrap{max-width:var(--container-xl) } }
@@ -1307,7 +1309,11 @@ window.addEventListener("appinstalled",function(){
      Flat #DCE6EC canvas, Frost White cards, hairline dividers, one accent.
      No gradients, glows, icon squares or multi-colour badges inside this shell.
      ========================================================================== */
-  body.screen-roadmap{background:var(--ed-canvas)}
+  /* Roadmap: the shell scrolls as one document so the in-flow footer lands
+     BELOW the cards instead of being pinned over them. */
+  body.screen-roadmap{background:var(--ed-canvas);height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
+  body.screen-roadmap .wrap{flex:0 0 auto}
+  body.screen-roadmap .footer{position:static;left:auto;right:auto;bottom:auto;z-index:auto}
   /* Dark mode is an opt-in reading theme for the HERO; the inner views of
      round 5 stay Light Editorial in both themes by design (Glacial Mist
      canvas, Frost White cards, one magenta accent). */
@@ -1608,13 +1614,18 @@ window.addEventListener("appinstalled",function(){
      ROUND 5 — LIGHT EDITORIAL MODE: TERM CLASS DETAIL.
      2/3 Frost White reading card + 1/3 borderless drag filmstrip.
      ========================================================================== */
-  body.screen-roadmap .wrap{padding-bottom:96px}
+  /* No fixed footer to dodge any more: the roadmap column keeps the same 32px
+     clearance as every other screen. */
+  body.screen-roadmap .wrap{padding-bottom:32px}
   /* Term detail: full-height two-panel stage on desktop (2fr syllabus + 1fr
      gallery). The syllabus card scrolls inside its own column. */
   @media(min-width:1024px){
-    body.screen-term{height:100dvh;min-height:0;overflow:hidden}
-    body.screen-term .wrap{height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column;
-      padding:20px 28px calc(var(--footer-height,72px) + 20px)}
+    /* The footer is in-flow now, so the shell is a 100dvh column: <main>
+       takes the remainder and the footer sits beneath it, never over it. */
+    body.screen-term{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+    body.screen-term .wrap{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;
+      padding:20px 28px 32px}
+    body.screen-term .footer{flex:0 0 auto}
     body.screen-term #app{display:flex;flex-direction:column;height:100%;min-height:0}
     body.screen-term .back-btn{align-self:flex-start;margin:0 0 16px}
     body.screen-term .term-main > .back-btn{width:auto}
@@ -2120,8 +2131,26 @@ window.addEventListener("appinstalled",function(){
   .mod-list{display:flex;flex-direction:column}
   .mod-foot{margin-top:6px}
   /* Footer — no box; text sits directly on the hero background, color adapts */
-  .footer{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:10.5px;color:var(--ink5);background:none;border:none}
-  body.screen-home .footer{display:none}
+  /* Footer — NORMAL DOCUMENT FLOW. It used to be position:fixed pinned to the
+     bottom edge, which let it draw over the bottom of the Stage artwork card and
+     the Tuition Summary. Now it is a static block after <main>, so the content
+     column always ends above it. */
+  .footer{
+    position:static;width:100%;clear:both;
+    margin-top:48px;padding:24px 16px 32px;
+    text-align:center;background:transparent;border:none;
+    font-size:10.5px;color:var(--ink5);flex:0 0 auto;z-index:auto;
+  }
+  /* Landing: the artboard hero owns the viewport, so the footer still steps
+     aside there (JS toggles .hidden with the same screen state). */
+  body.screen-home .footer,body.screen-home .footer.hidden{display:none}
+  @media(max-width:767px){
+    .footer{
+      margin-top:32px;
+      /* Extra clearance for the mobile bottom navigation bar + notch. */
+      padding:24px 16px calc(84px + env(safe-area-inset-bottom));
+    }
+  }
   .footer p{margin:2px 0}
   .hidden{display:none!important}
   /* ===== Gallery: bento grid with filter pills ===== */
