@@ -82,7 +82,9 @@ ok("roadmap: portfolio deliverable shown per stage", doc.querySelectorAll(".rm-m
 
 // ---- Curriculum (left) ----
 ok("roadmap: curriculum breakdown panel present", !!doc.querySelector(".rm-left"));
-ok("roadmap: active term has 4 module rows", doc.querySelectorAll(".rm-left .rm-mod").length === 4);
+ok("roadmap(r18): active term has 4 compact Stage cards and zero inline module rows",
+  doc.querySelectorAll(".rm-left .rm-stage-card").length === 4 &&
+  doc.querySelectorAll(".rm-left .rm-module-row").length === 0);
 ok("roadmap: module names rendered (fundamentals + 3D)", /Character Design Fundamentals/.test(text()) && /3D Character Build and Rig/.test(text()));
 ok("roadmap: module meta shows sessions + mode", /7 sessions · Online/.test(text()));
 ok("roadmap: the redundant off-peak chip is gone from the left card head (it lives on the term detail)", !doc.querySelector(".rm-chip"));
@@ -171,26 +173,26 @@ doc.querySelectorAll(".rm-stage")[2]?.click(); // Term 3
 await sleep(80);
 ok("roadmap: clicking stage 3 selects it", doc.querySelectorAll(".rm-stage")[2]?.classList.contains("selected"));
 ok("roadmap: stage 3 curriculum shows animation modules", /Animation Fundamentals/.test(text()) && /3D Animation/.test(text()));
-ok("roadmap(r15): module counts per term are 13 / 12 / 11", (()=>{
+ok("roadmap(r15/r18): module counts per term are 13 / 12 / 11 inside the Stage modal", (()=>{
   const counts=[];
   for(const i of [0,1,2]){
     doc.querySelectorAll(".rm-stage")[i]?.click();
-    counts.push(doc.querySelectorAll(".rm-left .rm-module-row").length);
+    let total=0;
+    for(const si of [0,1,2,3]){
+      doc.querySelectorAll(".rm-left .rm-stage-card")[si]?.click();
+      total+=doc.querySelectorAll(".mp-overlay .mp-mod").length;
+      if(doc.querySelector(".mp-overlay")) win.eval("closeModulePreview()");
+    }
+    counts.push(total);
   }
   return counts.join("/")==="13/12/11";
 })());
-ok("roadmap(r15): Term 3 ends on M4.3 (the capstone) and Next is disabled there", (()=>{
+ok("roadmap(r15/r18): Term 3 Stage 4 ends on M4.3 (the capstone) with Stage-next disabled", (()=>{
   doc.querySelectorAll(".rm-stage")[2]?.click();
-  const rows=doc.querySelectorAll(".rm-left .rm-module-row");
-  const cards=[...doc.querySelectorAll(".rm-left [data-stage-card]")];
-  const s4=cards.find(c=>c.dataset.stageCard==="4");
-  if(s4 && !s4.classList.contains("is-open")) s4.querySelector("[data-stage-toggle]")?.click();
-  const rows4=[...doc.querySelectorAll(".rm-left .rm-module-row")].filter(r=>r.dataset.stageId==="4");
-  rows4[rows4.length-1]?.click();
+  doc.querySelectorAll(".rm-left .rm-stage-card")[3]?.click();
   const ov=doc.querySelector(".mp-overlay");
-  let n=0;
-  while(ov && !ov.querySelector(".mp-next").disabled && n<40){ ov.querySelector(".mp-next").click(); n++; }
-  const hit=/M4\.3/.test(ov?.dataset.moduleCode||"") && ov?.querySelector(".mp-next").disabled===true;
+  const mods=[...doc.querySelectorAll(".mp-overlay .mp-mod")].map(m=>m.dataset.mpModule);
+  const hit=mods.join(",")==="M4.1,M4.2,M4.3" && ov?.querySelector(".mp-next").disabled===true;
   if(ov) win.eval("closeModulePreview()");
   return hit;
 })());
@@ -198,13 +200,20 @@ ok("roadmap(r15): the preview is a swipe track with a 300ms eased transform", /\
 ok("roadmap(r15): touch handling only intercepts dominant horizontal moves", /Math\.abs\(spotDeltaX\)>Math\.abs\(spotDeltaY\)&&Math\.abs\(spotDeltaX\)>10/.test(HTML) && /\.rm-art-footer \.rm-spotlight\{[\s\S]{0,320}?touch-action:pan-y/.test(HTML));
 ok("roadmap(r15): a swipe never triggers the gallery, a tap always does", /Math\.abs\(spotDeltaX\)>=8\) return/.test(HTML) && /spotDeltaX<=-40/.test(HTML) && /spotDeltaX>=40/.test(HTML));
 ok("roadmap(r15): compact dots restyle at ≤1024px with an accent active pill", /@media\(max-width:1024px\)\{[\s\S]{0,700}?\.rm-art-footer \.rm-spotlight-dot\.active\{width:16px;height:6px;background:#E01A59\}/.test(HTML));
-ok("roadmap(r17): the accordion opens each stage on click and closes it again", (()=>{
-  const state=()=>[...doc.querySelectorAll(".rm-left [data-stage-card]")].map(c=>c.classList.contains("is-open"));
-  doc.querySelector('.rm-left [data-stage-toggle="3"]')?.click();
-  const opened=state()[2]===true && state().filter(Boolean).length===1;
-  doc.querySelector('.rm-left [data-stage-toggle="3"]')?.click();
-  return opened && state().every(v=>v===false);
+ok("roadmap(r17/r18): each Stage card opens the stage modal with its first module expanded", (()=>{
+  let allOk=true;
+  for(const si of [0,1,2,3]){
+    doc.querySelectorAll(".rm-left .rm-stage-card")[si]?.click();
+    const ov=doc.querySelector(".mp-overlay");
+    const first=`M${si+1}.1`;
+    if(!ov || !ov.querySelector(`.mp-mod.is-open[data-mp-module="${first}"]`)) allOk=false;
+    win.eval("closeModulePreview()");
+  }
+  return allOk;
 })());
+ok("roadmap(r18): nothing expands inline on the page itself",
+  !doc.querySelector(".rm-left .rm-module-list") && doc.querySelectorAll(".rm-left .rm-stage-chevron").length === 4 &&
+  [...doc.querySelectorAll(".rm-left .rm-stage-chevron")].every(c=>c.textContent === "▸"));
 ok("roadmap(r17): the artwork box cycles a shuffled pool independently of the curriculum", (()=>{
   const pool=win.eval("RM_ARTWORK_POOL.length");
   win.eval("activeArtworkIndex=1");

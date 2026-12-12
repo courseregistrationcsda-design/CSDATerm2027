@@ -1158,40 +1158,63 @@ window.addEventListener("appinstalled",function(){
     .rm-art-footer .rm-spotlight-browse{top:12px;padding:8px 14px;font-size:11px}
     .rm-art-footer .rm-spotlight-caption{left:12px;bottom:12px;font-size:10px;padding:6px 10px}
   }
+  /* Each Stage is one compact, full-width button. Nothing expands inline —
+     the whole module list lives in the 80% preview modal. */
   .rm-stage-card{
-    background:#FFFFFF;border:1px solid #DCE6EC;border-radius:16px;overflow:hidden;
-    transition:border-color .15s ease,box-shadow .15s ease;
+    display:flex;width:100%;align-items:center;gap:14px;
+    background:#FFFFFF;border:1px solid #DCE6EC;border-radius:16px;
+    padding:18px 20px;text-align:left;cursor:pointer;font:inherit;color:inherit;
+    transition:border-color 180ms ease,background-color 180ms ease;
   }
-  .rm-stage-card.is-open{border-color:#0F1C26}
-  .rm-stage-card .rm-stage-head{width:100%;display:flex;align-items:center;gap:10px;border:none;border-radius:0;background:transparent;padding:13px 15px;text-align:left;cursor:pointer}
-  .rm-stage-card .rm-stage-head .rm-stage-chevron{margin-left:auto;color:#0F1C26;font-size:13px;line-height:1;flex:0 0 auto;transition:color .15s ease}
-  /* Open caret turns ▸ into the brand accent. */
-  .rm-stage-card .rm-stage-head .rm-stage-chevron.is-open{color:#E01A59}
-  .rm-stage-card.is-open .rm-stage-head .rm-stage-chevron{color:#E01A59}
-  .rm-module-list{border-top:1px solid #DCE6EC}
-  .rm-module-row{
-    display:flex;width:100%;align-items:center;gap:10px;padding:12px 15px;
-    border:none;border-top:1px solid #DCE6EC;background:transparent;text-align:left;
-    font:inherit;cursor:pointer;transition:background .12s ease;
+  .rm-stage-copy{min-width:0;flex:1 1 auto}
+  .rm-stage-card:hover,.rm-stage-card:focus-visible{
+    border-color:#E01A59;background-color:#F7FAFC;outline:none;
   }
-  .rm-module-list .rm-module-row:first-child{border-top:none}
-  .rm-module-row:hover,.rm-module-row:focus-visible{background:#F7FAFC;outline:none}
-  .rm-module-badge{
+  .rm-stage-card:focus-visible{box-shadow:0 0 0 2px rgba(224,26,89,.28)}
+  .rm-stage-card .rm-stage-chevron{
+    margin-left:auto;color:#4A6070;font-size:15px;line-height:1;flex:0 0 auto;
+    transition:color 180ms ease,transform 180ms ease;
+  }
+  .rm-stage-card:hover .rm-stage-chevron,.rm-stage-card:focus-visible .rm-stage-chevron{
+    color:#E01A59;transform:translateX(2px);
+  }
+  /* ---- Modal body: the Stage's module accordion ---- */
+  .mp-mod-list{display:flex;flex-direction:column;gap:12px}
+  .mp-mod{
+    border:1px solid #DCE6EC;border-radius:16px;background-color:#FFFFFF;overflow:hidden;
+    transition:border-color 180ms ease;
+  }
+  .mp-mod.is-open{border-color:#E01A59}
+  .mp-mod-head{
+    display:flex;width:100%;align-items:center;justify-content:space-between;gap:14px;
+    padding:16px 20px;border:none;background:transparent;text-align:left;
+    font:inherit;color:inherit;cursor:pointer;transition:background-color 180ms ease;
+  }
+  .mp-mod-head:hover,.mp-mod-head:focus-visible{background-color:#F7FAFC;outline:none}
+  .mp-mod-id{display:flex;min-width:0;align-items:center;gap:12px}
+  .mp-mod-code{
     flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
-    min-width:44px;padding:4px 8px;border-radius:8px;
-    background:#F7FAFC;border:1px solid #DCE6EC;color:#0F1C26;
+    min-width:46px;padding:4px 9px;border-radius:8px;
+    background-color:#F7FAFC;border:1px solid #DCE6EC;color:#0F1C26;
     font-size:11px;font-weight:800;letter-spacing:.02em;
-    transition:background .12s ease,color .12s ease,border-color .12s ease;
+    transition:background-color 180ms ease,color 180ms ease,border-color 180ms ease;
   }
-  .rm-module-row:hover .rm-module-badge,.rm-module-row:focus-visible .rm-module-badge{
-    background:#E01A59;border-color:#E01A59;color:#FFFFFF;
+  .mp-mod.is-open .mp-mod-code{background-color:#E01A59;border-color:#E01A59;color:#FFFFFF}
+  .mp-mod-titles{display:flex;min-width:0;flex-direction:column;gap:2px}
+  .mp-mod-title{font-size:16px;font-weight:700;color:#0F1C26;line-height:1.35}
+  .mp-mod-span{font-size:13px;color:#4A6070;line-height:1.3}
+  .mp-mod-chev{
+    flex:0 0 auto;color:#4A6070;font-size:13px;line-height:1;
+    transition:color 180ms ease,transform 180ms ease;
   }
-  .rm-module-body{min-width:0;display:flex;flex-direction:column;gap:2px}
-  .rm-module-title{font-size:14px;font-weight:600;color:#0F1C26;line-height:1.35;transition:color .12s ease}
-  .rm-module-row:hover .rm-module-title,.rm-module-row:focus-visible .rm-module-title{color:#E01A59}
-  .rm-module-span{font-size:13px;color:#4A6070;line-height:1.3}
-  .rm-module-go{margin-left:auto;flex:0 0 auto;color:#0F1C26;font-size:15px;line-height:1;transition:color .12s ease,transform .12s ease}
-  .rm-module-row:hover .rm-module-go,.rm-module-row:focus-visible .rm-module-go{color:#E01A59;transform:translateX(2px)}
+  .mp-mod.is-open .mp-mod-chev{color:#E01A59}
+  .mp-mod-panel{
+    padding:0 20px 20px;border-top:1px solid #DCE6EC;background-color:#F7FAFC;
+    animation:mp-panel-in 180ms ease both;
+  }
+  @keyframes mp-panel-in{from{opacity:.4;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+  .mp-mod-panel .mp-sec:first-child .mp-label{margin-top:16px}
+  @media(prefers-reduced-motion:reduce){.mp-mod-panel{animation:none}}
 
   /* ---- Module Preview modal: mirror-frosted 80% overlay ---- */
   .mp-overlay{
@@ -1202,39 +1225,43 @@ window.addEventListener("appinstalled",function(){
     backdrop-filter:blur(18px) saturate(140%);
   }
   .mp-card{
-    display:flex;flex-direction:column;justify-content:space-between;
-    width:min(82vw,1040px);min-height:76vh;max-height:84vh;
+    display:flex;flex-direction:column;
+    width:min(82vw,1040px);height:80vh;
     background-color:rgba(255,255,255,.96);
     border:1px solid #DCE6EC;border-radius:24px;
     box-shadow:0 24px 60px rgba(15,28,38,.18);
-    padding:36px 44px;
+    overflow:hidden;
   }
-  .mp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid #DCE6EC}
+  .mp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:28px 36px 20px;border-bottom:1px solid #DCE6EC}
   .mp-head-id{min-width:0}
   .mp-kicker{margin:0;color:#E01A59;font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;line-height:1.5}
-  .mp-title{margin:6px 0 0;font-size:28px;font-weight:700;color:#0F1C26;line-height:1.25}
+  .mp-title{margin:4px 0 0;font-size:26px;font-weight:700;color:#0F1C26;line-height:1.25}
   .mp-close{
     flex:0 0 auto;width:36px;height:36px;display:flex;align-items:center;justify-content:center;
     border:1px solid #DCE6EC;border-radius:50%;background-color:#F7FAFC;color:#0F1C26;
     font-size:14px;line-height:1;cursor:pointer;transition:background .12s ease,border-color .12s ease;
   }
   .mp-close:hover{background:#DCE6EC;border-color:#0F1C26}
-  .mp-body{flex:1 1 auto;overflow-y:auto;padding:22px 2px 4px;display:flex;flex-direction:column;gap:22px}
-  .mp-label{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4A6070}
-  .mp-overview{margin:0;font-size:16px;line-height:1.65;color:#0F1C26}
+  .mp-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:24px 36px}
+  .mp-label{margin:14px 0 8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#4A6070}
+  .mp-overview{margin:0;font-size:15px;line-height:1.6;color:#0F1C26}
   .mp-tools{display:flex;flex-wrap:wrap;gap:8px}
+  .mp-sec{min-width:0}
   .mp-tool{
     display:inline-block;max-width:100%;
-    background-color:#F7FAFC;border:1px solid #DCE6EC;border-radius:9999px;
-    padding:6px 14px;font-size:13px;font-weight:500;color:#0F1C26;
+    background-color:#FFFFFF;border:1px solid #DCE6EC;border-radius:9999px;
+    padding:5px 12px;font-size:13px;font-weight:500;color:#0F1C26;
     word-break:break-word;
   }
   .mp-output{
-    background-color:#F7FAFC;border-left:4px solid #E01A59;
-    border-radius:0 12px 12px 0;padding:16px 20px;
-    font-size:15px;font-weight:700;color:#0F1C26;
+    background-color:#FFFFFF;border-left:4px solid #E01A59;
+    border-radius:0 10px 10px 0;padding:12px 16px;
+    font-size:14px;font-weight:700;color:#0F1C26;
   }
-  .mp-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid #DCE6EC;padding-top:20px}
+  .mp-foot{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    border-top:1px solid #DCE6EC;padding:16px 36px;background-color:#FFFFFF;
+  }
   .mp-step{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
   .mp-prev,.mp-next{border:none;background:transparent;font:inherit;font-size:14px;cursor:pointer;padding:4px 0}
   .mp-prev{color:#4A6070}
@@ -1242,19 +1269,21 @@ window.addEventListener("appinstalled",function(){
   .mp-next{color:#E01A59;font-weight:600}
   .mp-next:disabled{opacity:.42;cursor:not-allowed}
   .mp-cta{
-    border:none;border-radius:9999px;padding:12px 24px;
+    border:none;border-radius:9999px;padding:10px 22px;
     background-color:#E01A59;color:#FFFFFF;font-weight:600;font-size:14px;
     cursor:pointer;white-space:nowrap;transition:background .12s ease;
   }
   .mp-cta:hover{background-color:#C8144E}
   @media(max-width:767px){
     .mp-overlay{padding:10px}
-    .mp-card{width:92vw;min-height:0;max-height:86vh;padding:24px 20px;border-radius:20px}
-    .mp-title{font-size:22px}
-    .mp-body{overflow-y:auto}
-    .mp-overview{font-size:15px}
-    .mp-foot{flex-direction:column;align-items:stretch;gap:14px}
-    .mp-cta{width:100%;text-align:center;padding:13px 20px}
+    .mp-card{width:92vw;height:84vh;border-radius:20px}
+    .mp-head{padding:20px 20px 16px}
+    .mp-title{font-size:20px}
+    .mp-body{padding:16px 20px}
+    .mp-foot{padding:14px 20px;flex-direction:column;align-items:stretch;gap:14px}
+    .mp-mod-head{padding:14px 16px}
+    .mp-mod-panel{padding:0 16px 16px}
+    .mp-mod-title{font-size:15px}
   }
   .rm-mod{display:flex;width:100%;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;text-align:left;font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
   .rm-mod:hover,.rm-mod.active{border-color:var(--accent-line)}
@@ -3029,99 +3058,176 @@ function renderHome(app){
    on the tuition panel's enrollment action.
    ============================================================ */
 let modulePreviewPop=null, modulePreviewKeyHandler=null, modulePreviewReturnFocus=null;
+/* ---- Module Preview modal ------------------------------------------------
+   One modal, one Stage at a time. It opens on a whole Stage (its complete
+   module list) with the Stage's FIRST module already dropped down, so the
+   details are visible without an extra click. Module rows inside the modal
+   expand/collapse in place; the footer steps linearly across the four Stages
+   of the active Term. */
+let activeModalStageNumber=null;   // 1–4, the Stage the modal is showing
+let expandedModuleId=null;         // code of the module whose panel is open
 
-function modulePreviewData(term,stageId,code){
-  const flat=curriculumFlat(term);
-  let index=flat.findIndex(x=>x.module.code===code&&x.stage.id===stageId);
-  if(index<0) index=flat.findIndex(x=>x.module.code===code);
-  return {flat, index:index<0?0:index};
-}
-
-function openModulePreview(term,stageId,code,triggerEl){
-  closeModulePreview();
-  const {flat,index:startIndex}=modulePreviewData(term,stageId,code);
-  let index=startIndex;
-  const entry=flat[index]; if(!entry) return;
-  activeModalModule={stageId:entry.stage.id, code:entry.module.code};
-  modulePreviewReturnFocus=triggerEl||null;
-
+function modulePreviewElement(term,stageIndex,expandedCode){
+  const stages=curriculumFor(term);
+  const stage=stages[stageIndex];
+  if(!stage) return null;
   const ov=el("div"); ov.className="mp-overlay";
   ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true");
+  ov.dataset.stageNumber=String(stage.id);
+  const kicker=[
+    `TERM ${term.index}`,
+    `STAGE 0${stage.id}`,
+    (stage.sessionsLabel||"").toUpperCase(),
+    (stage.modalityLabel||"").toUpperCase()
+  ].filter(Boolean).join(" • ");
   ov.innerHTML=`<div class="mp-card">
       <div class="mp-head">
         <div class="mp-head-id">
           <p class="mp-kicker"></p>
           <h2 class="mp-title" id="mp-title"></h2>
         </div>
-        <button type="button" class="mp-close" aria-label="Close module preview">✕</button>
+        <button type="button" class="mp-close" aria-label="Close stage preview">✕</button>
       </div>
       <div class="mp-body">
-        <section class="mp-sec">
-          <p class="mp-label">OVERVIEW</p>
-          <p class="mp-overview"></p>
-        </section>
-        <section class="mp-sec">
-          <p class="mp-label">SOFTWARE &amp; TOOLS</p>
-          <div class="mp-tools"></div>
-        </section>
-        <section class="mp-sec">
-          <p class="mp-label">MODULE OUTPUT</p>
-          <div class="mp-output"></div>
-        </section>
+        <div class="mp-mod-list">
+          ${stage.modules.map((m)=>{
+            const open=m.code===expandedCode;
+            return `<div class="mp-mod${open?" is-open":""}" data-mp-module="${esc(m.code)}">
+              <button type="button" class="mp-mod-head" data-mp-toggle="${esc(m.code)}"
+                      aria-expanded="${open}" aria-controls="mp-panel-${esc(m.code).replace(/\./g,"-")}">
+                <span class="mp-mod-id">
+                  <span class="mp-mod-code">${esc(m.code)}</span>
+                  <span class="mp-mod-titles">
+                    <span class="mp-mod-title">${esc(m.title)}</span>
+                    <span class="mp-mod-span">${esc(sessionSpanBare(m))}</span>
+                  </span>
+                </span>
+                <span class="mp-mod-chev" aria-hidden="true">${open?"▾":"▸"}</span>
+              </button>
+              <div class="mp-mod-panel" id="mp-panel-${esc(m.code).replace(/\./g,"-")}"${open?"":" hidden"}>
+                <section class="mp-sec">
+                  <p class="mp-label">OVERVIEW</p>
+                  <p class="mp-overview">${esc(m.overview)}</p>
+                </section>
+                <section class="mp-sec">
+                  <p class="mp-label">SOFTWARE &amp; TOOLS</p>
+                  <div class="mp-tools">${m.software.map(name=>`<span class="mp-tool">${esc(name)}</span>`).join("")}</div>
+                </section>
+                <section class="mp-sec">
+                  <p class="mp-label">MODULE OUTPUT</p>
+                  <div class="mp-output">${esc(m.output)}</div>
+                </section>
+              </div>
+            </div>`;
+          }).join("")}
+        </div>
       </div>
       <div class="mp-foot">
         <div class="mp-step">
-          <button type="button" class="mp-prev">← Previous module</button>
-          <button type="button" class="mp-next">Next module →</button>
+          <button type="button" class="mp-prev"></button>
+          <button type="button" class="mp-next"></button>
         </div>
         <button type="button" class="mp-cta"></button>
       </div>
     </div>`;
-  document.body.appendChild(ov); modulePreviewPop=ov;
+  ov.querySelector(".mp-kicker").textContent=kicker;
+  ov.querySelector(".mp-title").textContent=stage.title;
   ov.setAttribute("aria-labelledby","mp-title");
 
-  const paint=()=>{
-    const e=flat[index];
-    ov.querySelector(".mp-kicker").textContent=
-      `TERM ${term.index} • STAGE ${e.stage.id}: ${e.stage.title.toUpperCase()} • ${sessionSpanBare(e.module).toUpperCase()}`;
-    ov.querySelector(".mp-title").textContent=e.module.title;
-    ov.querySelector(".mp-overview").textContent=e.module.overview;
-    const tools=ov.querySelector(".mp-tools"); tools.innerHTML="";
-    e.module.software.forEach(name=>{ const pill=el("span"); pill.className="mp-tool"; pill.textContent=name; tools.appendChild(pill); });
-    ov.querySelector(".mp-output").textContent=e.module.output;
-    ov.querySelector(".mp-cta").textContent=`Enroll in Term ${term.index} →`;
-    const prev=ov.querySelector(".mp-prev"), next=ov.querySelector(".mp-next");
-    prev.disabled=index===0;
-    next.disabled=index===flat.length-1;
-    activeModalModule={stageId:e.stage.id, code:e.module.code};
-    ov.dataset.moduleCode=e.module.code;
-    // Stepping across stages must leave the matching Stage card open and the
-    // matching artwork slide active once the modal closes.
-    const stageIndex=curriculumFor(term).findIndex(st=>st.id===e.stage.id);
-    if(stageIndex>=0){
-      if(typeof roadmapSync==="function") try{ roadmapSync(e.stage.id); }catch(err){}
-    }
+  // Stage-to-stage stepping — labels describe the Stage they will land on.
+  const prev=ov.querySelector(".mp-prev"), next=ov.querySelector(".mp-next");
+  prev.textContent=stageIndex>0?`← Stage ${stages[stageIndex-1].id}`:"← Stage 1";
+  next.textContent=stageIndex<stages.length-1?`Stage ${stages[stageIndex+1].id} →`:`Stage ${stage.id} →`;
+  prev.disabled=stageIndex===0;
+  next.disabled=stageIndex===stages.length-1;
+  const cta=ov.querySelector(".mp-cta");
+  cta.textContent=`Enroll in Term ${term.index} →`;
+  return ov;
+}
+
+function paintModulePanel(ov,code){
+  const open=ov.querySelector(`.mp-mod[data-mp-module="${code}"]`);
+  ov.querySelectorAll(".mp-mod").forEach((mod)=>{
+    const isOpen=mod.dataset.mpModule===code;
+    mod.classList.toggle("is-open",isOpen);
+    const panel=mod.querySelector(".mp-mod-panel");
+    if(panel) panel.hidden=!isOpen;
+    const head=mod.querySelector(".mp-mod-head");
+    if(head) head.setAttribute("aria-expanded",String(isOpen));
+    const chev=mod.querySelector(".mp-mod-chev");
+    if(chev) chev.textContent=isOpen?"▾":"▸";
+  });
+  return open;
+}
+
+function bindModulePreview(term,stageIndex,triggerEl){
+  const ov=modulePreviewPop;
+  if(!ov) return;
+  const stages=curriculumFor(term);
+  const stage=stages[stageIndex];
+  activeModalStageNumber=stage?stage.id:null;
+  activeModalModule={stageId:stage?stage.id:null, code:expandedModuleId};
+  ov.dataset.moduleCode=expandedModuleId||"";
+  if(typeof roadmapSync==="function") try{ roadmapSync(stage?stage.id:null); }catch(err){}
+
+  ov.querySelectorAll("[data-mp-toggle]").forEach((button)=>{
+    button.addEventListener("click",(event)=>{
+      event.stopPropagation();
+      const code=button.dataset.mpToggle;
+      expandedModuleId=expandedModuleId===code?null:code;   // prev === id ? null : id
+      paintModulePanel(ov,expandedModuleId);
+      activeModalModule={stageId:activeModalStageNumber, code:expandedModuleId};
+      ov.dataset.moduleCode=expandedModuleId||"";
+    });
+  });
+  const goToStage=(delta)=>{
+    const target=stageIndex+delta;
+    if(target<0||target>=stages.length) return;
+    openStagePreview(term,target,null,triggerEl);
   };
-  const step=(delta)=>{ const n=index+delta; if(n<0||n>=flat.length) return; index=n; paint(); };
-  paint();
-
-  ov.querySelector(".mp-prev").addEventListener("click",()=>step(-1));
-  ov.querySelector(".mp-next").addEventListener("click",()=>step(1));
+  ov.querySelector(".mp-prev").addEventListener("click",()=>goToStage(-1));
+  ov.querySelector(".mp-next").addEventListener("click",()=>goToStage(1));
   ov.querySelector(".mp-close").addEventListener("click",()=>closeModulePreview());
-  ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closeModulePreview(); });
+  ov.addEventListener("mousedown",(event)=>{ if(event.target===ov) closeModulePreview(); });
   ov.querySelector(".mp-cta").addEventListener("click",()=>{ closeModulePreview(); focusEnrollAction(); });
+}
 
-  modulePreviewKeyHandler=(e)=>{
-    if(e.key==="Escape"){ e.preventDefault(); closeModulePreview(); return; }
+/* Open the 80%-viewport modal on a Stage. `expandedCode` defaults to the
+   Stage's first module so the details show without any extra click. */
+function openStagePreview(term,stageIndex,expandedCode,triggerEl){
+  const stages=curriculumFor(term);
+  const stage=stages[stageIndex];
+  if(!stage) return;
+  const keepFocus=modulePreviewReturnFocus;
+  closeModulePreview();
+  modulePreviewReturnFocus=triggerEl||keepFocus||null;
+  expandedModuleId=expandedCode||(stage.modules[0]&&stage.modules[0].code)||null;
+  const ov=modulePreviewElement(term,stageIndex,expandedModuleId);
+  if(!ov) return;
+  document.body.appendChild(ov);
+  modulePreviewPop=ov;
+  bindModulePreview(term,stageIndex,triggerEl);
+
+  modulePreviewKeyHandler=(event)=>{
+    if(event.key==="Escape"){ event.preventDefault(); closeModulePreview(); return; }
     if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest("button")) return;
-    if(e.key==="ArrowLeft"){ e.preventDefault(); step(-1); }
-    if(e.key==="ArrowRight"){ e.preventDefault(); step(1); }
+    if(event.key==="ArrowLeft"){ event.preventDefault(); const p=ov.querySelector(".mp-prev"); if(p&&!p.disabled) p.click(); }
+    if(event.key==="ArrowRight"){ event.preventDefault(); const n=ov.querySelector(".mp-next"); if(n&&!n.disabled) n.click(); }
   };
   document.addEventListener("keydown",modulePreviewKeyHandler);
-  document.body.style.overflow="hidden";         // no background scrolling
+  document.body.style.overflow="hidden";         // no background page scrolling
   if(typeof spotLoopPause==="function") try{ spotLoopPause(); }catch(err){}
   const closeBtn=ov.querySelector(".mp-close");
   if(closeBtn&&closeBtn.focus) closeBtn.focus();
+}
+
+/* Open the modal on the Stage that owns a given module code (legacy entry). */
+function openModulePreview(term,stageId,code,triggerEl){
+  const stages=curriculumFor(term);
+  let index=stages.findIndex(st=>st.id===Number(stageId));
+  if(index<0) index=stages.findIndex(st=>st.modules.some(m=>m.code===code));
+  if(index<0) index=0;
+  openStagePreview(term,index,code||undefined,triggerEl);
 }
 
 function closeModulePreview(){
@@ -3508,7 +3614,7 @@ function renderRoadmap(app){
       // first (confirmation popup). On desktop, selecting updates the panel.
       if(isSmallScreen()){ openSyllabusConfirm(t); return; }
       rmState.termId=t.id;
-      expandedStageId=1;          // every term opens on Stage 1; artwork box untouched
+      expandedStageId=null;       // no inline drawer; artwork box untouched
       activeModalModule=null;     // and no stale preview modal
       closeModulePreview();
       render();
@@ -3545,25 +3651,13 @@ function renderRoadmap(app){
       </div>
     </div>
     <div class="rm-mods rm-stages">${curriculumFor(activeTerm).map((stage,i)=>`
-      <div class="rm-stage-card${expandedStageId===stage.id?" is-open":""}" data-stage-card="${stage.id}">
-        <button type="button" class="rm-mod rm-stage-head" data-stage-toggle="${stage.id}"
-                aria-expanded="${expandedStageId===stage.id}" aria-controls="rm-stage-modules-${stage.id}">
-          <div class="num">${i+1}</div>
-          <div style="min-width:0"><p class="name">${esc(stage.title)}</p><p class="meta">${esc(rmTermMeta(activeTerm.modules[i]||{sessions:stage.modules.reduce((a,m)=>a+(m.sessionEnd-m.sessionStart+1),0)}))}</p></div>
-          <span class="rm-stage-chevron" aria-hidden="true">${expandedStageId===stage.id?"▾":"▸"}</span>
-        </button>
-        <div class="rm-module-list" id="rm-stage-modules-${stage.id}"${expandedStageId===stage.id?"":" hidden"}>${stage.modules.map(m=>`
-          <button type="button" class="rm-module-row" data-module-code="${esc(m.code)}" data-stage-id="${stage.id}"
-                  aria-haspopup="dialog" aria-label="${esc(m.code)} — ${esc(m.title)} ${esc(sessionSpan(m))}">
-            <span class="rm-module-badge">${esc(m.code)}</span>
-            <span class="rm-module-body">
-              <span class="rm-module-title">${esc(m.title)}</span>
-              <span class="rm-module-span">${esc(sessionSpan(m))}</span>
-            </span>
-            <span class="rm-module-go" aria-hidden="true">→</span>
-          </button>`).join("")}
-        </div>
-      </div>`).join("")}
+      <button type="button" class="rm-stage-card" data-stage-card="${stage.id}" data-stage-open="${i}"
+              aria-haspopup="dialog" aria-controls="mp-modal-root"
+              aria-label="Stage ${i+1} — ${esc(stage.title)}: open the ${stage.modules.length} modules">
+        <div class="num">${i+1}</div>
+        <div class="rm-stage-copy"><p class="name">${esc(stage.title)}</p><p class="meta">${esc(rmTermMeta(activeTerm.modules[i]||{sessions:stage.modules.reduce((a,m)=>a+(m.sessionEnd-m.sessionStart+1),0)}))}</p></div>
+        <span class="rm-stage-chevron" aria-hidden="true">▸</span>
+      </button>`).join("")}
     </div>
     <div class="rm-mod-foot rm-art-footer">
       <div class="rm-art-frame">
@@ -3590,31 +3684,21 @@ function renderRoadmap(app){
   let spotTracking=false, spotSwiping=false;
 
   /* ------------------------------------------------------------
-     PROGRESSIVE STAGES ACCORDION
-     The header is the only thing that opens or closes a drawer. Exactly one
-     card is open at a time (or none), and that state is mirrored onto the
-     class, the [hidden] attribute, the caret glyph and aria-expanded so the
-     visual and the accessibility tree can never disagree.
+     PROGRESSIVE STAGES — four compact cards, one destination
+     Nothing expands inline. A Stage card is a single button that opens the
+     80%-viewport preview modal on that Stage's complete module list, with
+     the Stage's first module already dropped down.
      ------------------------------------------------------------ */
-  const setExpandedStage=(id)=>{
-    expandedStageId=id||0;
-    left.querySelectorAll("[data-stage-card]").forEach((card)=>{
-      const open=Number(card.dataset.stageCard)===expandedStageId;
-      card.classList.toggle("is-open",open);
-      const list=card.querySelector(".rm-module-list");
-      if(list) list.hidden=!open;
-      const chev=card.querySelector(".rm-stage-chevron");
-      if(chev){ chev.textContent=open?"▾":"▸"; chev.classList.toggle("is-open",open); }
-      const head=card.querySelector("[data-stage-toggle]");
-      if(head) head.setAttribute("aria-expanded",String(open));
-    });
+  expandedStageId=null;                          // no inline drawer exists any more
+  const openStageForCard=(card)=>{
+    const index=Number(card.dataset.stageOpen);
+    openStagePreview(activeTerm,index,null,card);   // module[0] expanded by default
   };
-  setExpandedStage(expandedStageId);              // Stage 1 open on mount
-  /* The Module Preview modal walks the term's flat module list; when it lands
-     on a module in another stage, that stage's drawer opens so closing the
-     modal leaves the visitor exactly where the module lives. The artwork box
-     is deliberately NOT part of this hand-off. */
-  roadmapSync=(stageId)=>{ if(document.contains(left)) setExpandedStage(stageId); };
+  left.querySelectorAll("[data-stage-card]").forEach((card)=>{
+    card.addEventListener("click",()=>openStageForCard(card));
+  });
+  // The modal's stage stepping re-marks the card whose Stage is on screen.
+  roadmapSync=(stageId)=>{ if(document.contains(left)) expandedStageId=stageId||null; };
 
   /* ------------------------------------------------------------
      ARTWORK BOX — a shuffled, self-advancing showcase loop
@@ -3693,24 +3777,6 @@ function renderRoadmap(app){
   spotLoopPause=()=>{ if(spotPaused()) stopSpotLoop(); else startSpotLoop(); };
   startSpotLoop();
 
-  // ---- Progressive Stages accordion -------------------------------------
-  // The header no longer carries data-spotlight-stage, so a stage click can
-  // never collide with the artwork box. Pure open/close semantics: clicking
-  // the open card closes it, clicking a closed one opens it.
-  left.querySelectorAll("[data-stage-toggle]").forEach((button)=>{
-    button.addEventListener("click",(event)=>{
-      event.stopPropagation();
-      const id=Number(button.dataset.stageToggle);
-      setExpandedStage(expandedStageId===id?0:id);
-    });
-  });
-  // ---- Module rows open the Module Preview modal ----
-  left.querySelectorAll(".rm-module-row").forEach((row)=>{
-    row.addEventListener("click",(event)=>{
-      event.stopPropagation();                     // mandatory: never toggles the stage
-      openModulePreview(activeTerm,Number(row.dataset.stageId),row.dataset.moduleCode,row);
-    });
-  });
   /* ------------------------------------------------------------
      Artwork track gestures (phone + tablet, ≤1024px)
      Vertical scrolling always wins: we only take over the gesture when the

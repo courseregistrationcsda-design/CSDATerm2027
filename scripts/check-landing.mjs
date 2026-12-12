@@ -373,11 +373,11 @@ ok("r12: term detail shows a full-width Enroll-now / Join-the-pool CTA anchored 
 ok("r11: .cta-box has a real base CTA-button look (accent fill, white bold text)", /\.cta-box\{[^}]*cursor:pointer[^}]*background:var\(--accent\)[^}]*color:#fff[^}]*border-radius:12px[^}]*font-weight:800/.test(HTML));
 // Round 17: the artwork box is decoupled from the curriculum, so a stage header
 // is now a pure accordion button — no artwork hook of any kind.
-ok("r11/r17: roadmap stage rows are accordion buttons, decoupled from the artwork box",
-  /class="rm-mod rm-stage-head" data-stage-toggle="\$\{stage\.id\}"/.test(HTML) &&
-  /aria-expanded="\$\{expandedStageId===stage\.id\}"/.test(HTML) &&
-  !/rm-stage-head" data-spotlight-stage/.test(HTML) &&
-  /button\.addEventListener\("click",\(event\)=>\{[\s\S]{0,200}?setExpandedStage\(expandedStageId===id\?0:id\);/.test(HTML));
+ok("r11/r17/r18: roadmap Stage cards open the stage modal and carry no artwork hook",
+  /class="rm-stage-card" data-stage-card="\$\{stage\.id\}" data-stage-open="\$\{i\}"/.test(HTML) &&
+  /aria-haspopup="dialog"/.test(HTML) &&
+  !/data-spotlight-stage/.test(HTML) && !/data-stage-toggle/.test(HTML) &&
+  /card\.addEventListener\("click",\(\)=>openStageForCard\(card\)\)/.test(HTML));
 ok("r11: the spotlight carousel supports swipe, keyboard, and arrow navigation", /rm-spotlight-prev[\s\S]*rm-spotlight-next/.test(HTML) && /event\.key==="ArrowRight"\?1:-1/.test(HTML) && /spotDeltaX<=-40/.test(HTML));
 ok("r11: spotlight keeps a single contained image and minimum usable height", /\.rm-spotlight\{[^}]*min-height:160px/.test(HTML) && /\.rm-spotlight-image\{[^}]*object-fit:contain/.test(HTML));
 // Round 13 removed the footer CTA; round 17 also removed the header link, so
@@ -436,48 +436,75 @@ ok("roadmap uses a shared compact header zone", !!doc.querySelector("#app .rm-he
 ok("roadmap estimator separates selections from checkout for tablet layout", !!doc.querySelector("#app .rm-est-options .rm-pills") && !!doc.querySelector("#app .rm-est-checkout #rm-reserve"));
 // ===== Round 17 — Stage accordion bug fix + decoupled looping artwork box =====
 {
-  const cards = () => [...doc.querySelectorAll("#app [data-stage-card]")].map(c => ({
-    id: c.dataset.stageCard,
-    open: c.classList.contains("is-open"),
-    hidden: c.querySelector(".rm-module-list").hidden,
-    caret: c.querySelector(".rm-stage-chevron").textContent,
-  }));
-  ok("r17: Stage 1 is open on mount with its module list visible",
-    cards()[0].open && !cards()[0].hidden && cards()[0].caret === "▾" &&
-    /M1\.1/.test(doc.querySelector('#app [data-stage-card="1"] .rm-module-list').textContent) &&
-    /M1\.3/.test(doc.querySelector('#app [data-stage-card="1"] .rm-module-list').textContent));
-  ok("r17: an open caret is accented, a closed one is not",
-    /\.rm-stage-card \.rm-stage-head \.rm-stage-chevron\.is-open\{color:#E01A59\}/.test(HTML));
+  // Round 18: the four Stages are compact, click-through cards. No drawer on
+  // the page — the whole module list lives in the 80% preview modal.
+  const stageCards = () => [...doc.querySelectorAll("#app .rm-stage-card")];
+  ok("r18: four compact Stage cards, all plain buttons",
+    stageCards().length === 4 && stageCards().every(c => c.tagName === "BUTTON"));
+  ok("r18: nothing expands inline on the Progressive Stages panel",
+    !doc.querySelector("#app .rm-module-list") && !doc.querySelector("#app .rm-module-row") &&
+    stageCards().every(c => c.querySelector(".rm-stage-chevron").textContent === "▸"));
+  ok("r18: the cards carry the pinned hover/focus transition and accent state",
+    /\.rm-stage-card\{[\s\S]{0,260}?transition:border-color 180ms ease,background-color 180ms ease/.test(HTML) &&
+    /\.rm-stage-card:hover,\.rm-stage-card:focus-visible\{[\s\S]{0,90}?border-color:#E01A59;background-color:#F7FAFC/.test(HTML) &&
+    /\.rm-stage-card:hover \.rm-stage-chevron[^{]*\{[\s\S]{0,70}?color:#E01A59;transform:translateX\(2px\)/.test(HTML));
+  ok("r18: 'Full syllabus →' is gone from the Progressive Stages header",
+    !doc.querySelector("#rm-syllabus-link") && !/<a[^>]*>\s*Full syllabus/.test(HTML));
 
-  // every stage toggles, one at a time, and its exact modules render
-  const expectations = { 2: "M2.3", 3: "M3.3", 4: "M4.4" };
-  let allOpen = true;
-  for (const id of ["2", "3", "4"]) {
-    doc.querySelector(`#app [data-stage-toggle="${id}"]`).click();
-    const c = cards().find(x => x.id === id);
-    const list = doc.querySelector(`#app [data-stage-card="${id}"] .rm-module-list`);
-    if (!(c.open && !c.hidden && c.caret === "▾" && list.textContent.includes(expectations[id]))) allOpen = false;
-    if (cards().filter(x => x.open).length !== 1) allOpen = false;
-  }
-  ok("r17: clicking Stage 2/3/4 opens that drawer with its exact TERM_CURRICULUM modules", allOpen);
-  doc.querySelector('#app [data-stage-toggle="4"]').click();
-  ok("r17: clicking the open Stage closes it", cards().every(x => !x.open && x.hidden));
+  // Stage 1 opens the modal with its first module already expanded.
+  stageCards()[0].click(); await sleep(60);
+  let ov = doc.querySelector(".mp-overlay");
+  ok("r18: clicking Stage 1 opens the mirror-frosted modal", !!ov);
+  ok("r18: the modal is the exact 80%-viewport shell",
+    /\.mp-card\{[\s\S]{0,120}?width:min\(82vw,1040px\);height:80vh/.test(HTML) &&
+    /\.mp-overlay\{[\s\S]{0,220}?background:rgba\(15,28,38,\.28\)/.test(HTML) &&
+    /\.mp-overlay\{[\s\S]{0,320}?backdrop-filter:blur\(18px\) saturate\(140%\)/.test(HTML));
+  ok("r18: the kicker is TERM • STAGE • sessions • modality in accent",
+    /^TERM 1 • STAGE 01 • 7 SESSIONS • ONLINE 5:00 – 7:00 PM$/.test(doc.querySelector(".mp-kicker").textContent) &&
+    /\.mp-kicker\{[^}]*color:#E01A59[^}]*font-weight:700[^}]*font-size:12px/.test(HTML));
+  ok("r18: every module of the Stage is listed with its code and session span",
+    doc.querySelectorAll(".mp-mod").length === 3 &&
+    /M1\.1/.test(ov.textContent) && /Sessions 1–2/.test(ov.textContent) && /M1\.3/.test(ov.textContent));
+  ok("r18: M1.1 is expanded on open with OVERVIEW / TOOLS / OUTPUT visible",
+    !!doc.querySelector('.mp-mod.is-open[data-mp-module="M1.1"]') &&
+    !doc.querySelector('[data-mp-module="M1.1"] .mp-mod-panel').hidden &&
+    /OVERVIEW/.test(ov.textContent) && /SOFTWARE & TOOLS/.test(ov.textContent) && /MODULE OUTPUT/.test(ov.textContent));
+  ok("r18: the expanded code pill is accent-filled, collapsed ones are neutral",
+    /\.mp-mod\.is-open \.mp-mod-code\{background-color:#E01A59;border-color:#E01A59;color:#FFFFFF\}/.test(HTML) &&
+    /\.mp-mod-code\{[\s\S]{0,180}?background-color:#F7FAFC;border:1px solid #DCE6EC;color:#0F1C26/.test(HTML));
+  ok("r18: background scrolling is locked while the modal is open", win.document.body.style.overflow === "hidden");
 
-  // a module row opens the modal and must never toggle its parent stage
-  doc.querySelector('#app [data-stage-toggle="2"]').click();
-  const row = doc.querySelector('#app [data-stage-card="2"] .rm-module-row');
-  row.click(); await sleep(60);
-  ok("r17: clicking a module row opens the 80% mirror-frosted preview", !!doc.querySelector(".mp-overlay"));
-  ok("r17: the module click does not bubble into the Stage toggle", cards().find(x => x.id === "2").open);
-  ok("r17: the module button stops propagation explicitly", /event\.stopPropagation\(\);\s+\/\/ mandatory: never toggles the stage/.test(HTML));
-  win.eval("closeModulePreview()");
+  // module accordion toggling inside the modal
+  doc.querySelector('[data-mp-toggle="M1.2"]').click(); await sleep(20);
+  ok("r18: clicking another module drops its panel down and closes the first",
+    !!doc.querySelector('.mp-mod.is-open[data-mp-module="M1.2"]') &&
+    doc.querySelector('[data-mp-module="M1.1"] .mp-mod-panel').hidden);
+  doc.querySelector('[data-mp-toggle="M1.2"]').click(); await sleep(20);
+  ok("r18: clicking the open module collapses it", doc.querySelectorAll(".mp-mod.is-open").length === 0);
+
+  // linear Stage stepping
+  ok("r18: the footer steps linearly across the four Stages",
+    doc.querySelector(".mp-prev").disabled === true && doc.querySelector(".mp-next").textContent === "Stage 2 →");
+  doc.querySelector(".mp-next").click(); await sleep(60);
+  ok("r18: Stage 2 → advances and auto-expands M2.1",
+    doc.querySelector(".mp-title").textContent === "Concept Art for Character Design" &&
+    !!doc.querySelector('.mp-mod.is-open[data-mp-module="M2.1"]'));
+  doc.querySelector(".mp-prev").click(); await sleep(60);
+  ok("r18: ← Stage 1 steps back", doc.querySelector(".mp-title").textContent === "Character Design Fundamentals");
+  ok("r18: the CTA is the accent Enroll pill",
+    doc.querySelector(".mp-cta").textContent === "Enroll in Term 1 →" &&
+    /\.mp-cta\{[\s\S]{0,120}?background-color:#E01A59;color:#FFFFFF;font-weight:600/.test(HTML));
+  doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await sleep(40);
+  ok("r18: Escape closes the modal and restores scrolling",
+    !doc.querySelector(".mp-overlay") && win.document.body.style.overflow === "");
 
   // the artwork box is independent of everything on the curriculum side
   const pool = win.eval("RM_ARTWORK_POOL.length");
   const idx = () => win.eval("activeArtworkIndex");
   win.eval("activeArtworkIndex=2");
-  doc.querySelector('#app [data-stage-toggle="3"]').click();
+  doc.querySelectorAll("#app .rm-stage-card")[2]?.click();
   ok("r17: clicking Stages cannot move the artwork index", idx() === 2);
+  win.eval("closeModulePreview()");
   win.eval("rmState.termId='term-2'; render();");
   await sleep(80);
   ok("r17: switching Terms cannot reset the artwork index", idx() === 2);
@@ -497,32 +524,37 @@ ok("roadmap estimator separates selections from checkout for tablet layout", !!d
     !/\.rm-art-footer[^}]*object-fit:(cover|fill)/.test(HTML));
 }
 
-// ===== Round 15 — locked 36-module curriculum + mobile artwork swipe track =====
+// ===== Round 15 — locked 36-module curriculum (now read through the modal) =====
 {
   const docMod = doc.querySelector("#app");
-  const stageCards = docMod.querySelectorAll("[data-stage-card]");
-  const moduleRows = docMod.querySelectorAll(".rm-module-row");
-  ok("r15(T1): 4 stage cards hold 13 real modules (3+3+3+4)", stageCards.length === 4 && moduleRows.length === 13);
-  ok("r15(T1): zero placeholder modules in the rendered curriculum", !/Placeholder|Coming soon|dummy/i.test(docMod.innerHTML));
-  ok("r15(T1): module rows carry a code, title and a session span",
-    /M1\.1/.test(moduleRows[0].textContent) && /Shape Language & Silhouette Exploration/.test(moduleRows[0].textContent) && /Sessions 1–2/.test(moduleRows[0].textContent));
-  moduleRows[0].click(); await sleep(60);
+  ok("r15(T1): 4 compact Stage cards hold 13 real modules (3+3+3+4)", (()=>{
+    const cards = docMod.querySelectorAll(".rm-stage-card");
+    let total = 0;
+    for (const card of cards) {
+      card.click();
+      total += doc.querySelectorAll(".mp-overlay .mp-mod").length;
+      if (doc.querySelector(".mp-overlay")) win.eval("closeModulePreview()");
+    }
+    return cards.length === 4 && total === 13;
+  })());
+  ok("r15(T1): zero placeholder modules across the Stage modals", (()=>{
+    docMod.querySelectorAll(".rm-stage-card")[0].click();
+    const html = doc.querySelector(".mp-overlay").innerHTML;
+    win.eval("closeModulePreview()");
+    return !/Placeholder|Coming soon|dummy/i.test(html);
+  })());
+  docMod.querySelectorAll(".rm-stage-card")[0].click(); await sleep(60);
   const mp = doc.querySelector(".mp-overlay");
+  ok("r15(T1): module rows carry a code, title and a session span",
+    /M1\.1/.test(mp.textContent) && /Shape Language & Silhouette Exploration/.test(mp.textContent) && /Sessions 1–2/.test(mp.textContent));
   ok("r15: module preview shows OVERVIEW / SOFTWARE & TOOLS / MODULE OUTPUT",
-    !!mp && /OVERVIEW/.test(mp.textContent) && /SOFTWARE & TOOLS/.test(mp.textContent) && /MODULE OUTPUT/.test(mp.textContent));
+    /OVERVIEW/.test(mp.textContent) && /SOFTWARE & TOOLS/.test(mp.textContent) && /MODULE OUTPUT/.test(mp.textContent));
   ok("r15: 2D concept modules keep Krita + MediBang Paint in the tool pills",
-    Array.from(mp?.querySelectorAll(".mp-tool") || []).some(t => t.textContent === "Krita") &&
-    Array.from(mp?.querySelectorAll(".mp-tool") || []).some(t => t.textContent === "MediBang Paint"));
-  ok("r15: Previous is disabled only on the first module of the term", mp?.querySelector(".mp-prev").disabled === true && mp?.querySelector(".mp-next").disabled === false);
-  let nextSteps = 0;
-  while (mp && !mp.querySelector(".mp-next").disabled && nextSteps < 40) { mp.querySelector(".mp-next").click(); nextSteps++; }
-  ok("r15: Next crosses all stages and stops on the final module (M4.4, 12 steps)", nextSteps === 12 && /STAGE 4/.test(doc.querySelector(".mp-kicker").textContent));
-  ok("r15: Next is disabled only on the last module of Stage 4", mp?.querySelector(".mp-next").disabled === true);
-  ok("r15/r17: stepping opens the matching Stage accordion and leaves the artwork box alone",
-    win.eval('expandedStageId')===4);
+    Array.from(mp.querySelectorAll(".mp-tool")).some(t => t.textContent === "Krita") &&
+    Array.from(mp.querySelectorAll(".mp-tool")).some(t => t.textContent === "MediBang Paint"));
+  ok("r15: the Stage stepper starts on Stage 1 with previous disabled",
+    mp.querySelector(".mp-prev").disabled === true && mp.querySelector(".mp-next").disabled === false);
   win.eval("closeModulePreview()");
-  ok("r15/r17: closing the modal leaves the matching Stage card open",
-    win.eval('expandedStageId')===4);
 }
 
 ok("tuition summary helper is one quiet line (round-5 declutter)", doc.querySelector("#app .rm-est-helper")?.textContent==="Pick a bundle and a delivery track. The total updates as you go.");
@@ -545,9 +577,11 @@ ok("roadmap artwork box is a shuffled showcase pool with one dot per artwork", (
 const spotlight=doc.querySelector("#app .rm-spotlight");
 const artIndex=()=>win.eval("activeArtworkIndex");
 const poolSize=win.eval("RM_ARTWORK_POOL.length");
-const idxAt=artIndex();
-doc.querySelectorAll("#app [data-stage-toggle]")[1]?.click();
-ok("clicking a Stage opens its drawer and never moves the artwork", !doc.querySelector('#app [data-stage-card="2"] .rm-module-list').hidden && artIndex()===idxAt);
+const idxAt=artIndex(); const artIndexKeep=()=>artIndex();
+artIndexKeep();
+doc.querySelectorAll("#app .rm-stage-card")[1]?.click();
+ok("clicking a Stage opens its modal and never moves the artwork", !!doc.querySelector(".mp-overlay") && artIndex()===idxAt);
+win.eval("closeModulePreview()");
 spotlight?.querySelector(".rm-spotlight-next")?.click();
 ok("the next arrow advances the artwork box", artIndex()===((idxAt+1)%poolSize));
 spotlight?.querySelector('.rm-spotlight-dots [data-artwork-dot="3"]')?.click();
