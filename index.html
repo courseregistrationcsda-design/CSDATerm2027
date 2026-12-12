@@ -115,7 +115,7 @@ window.addEventListener("appinstalled",function(){
      Dark Mode — the hero landing page, the Masterclass Roadmap dark shell,
      modals and the lightbox. Abyssal Midnight canvas, Stormy Slate surfaces,
      Glacial Mist type, magenta + cyan accents. */
-  [data-theme="dark"], body.screen-home, body.screen-roadmap{
+  [data-theme="dark"]{
     --bg:var(--cord-midnight); --paper:var(--cord-slate);
     --paper-2:var(--cord-midnight-lift); --surface:var(--cord-slate);
     --ink:var(--cord-mist); --ink-strong:#FFFFFF;
@@ -244,15 +244,10 @@ window.addEventListener("appinstalled",function(){
      transparent full-bleed layer above it (no scrolling, no padding box). */
   body.screen-home #app{
     position:fixed;inset:0;z-index:3;
-    display:grid;
-    grid-template-columns:var(--hero-logo-left,9%) var(--hero-logo-w,38%) 1fr;
-    grid-template-rows:var(--hero-logo-top,24%) max-content max-content 1fr;
-    align-content:start;justify-items:start;
+    display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
     gap:0;padding:0;margin:0;max-width:none;width:100%;height:100dvh;
     overflow:hidden;background:none;
   }
-  /* Phones: the UI stack is a centred column pinned above the bottom edge. */
-  body.screen-home .hero-text{grid-area:3 / 1 / 4 / -1;width:100%;max-width:460px;margin:0 auto;align-self:end}
   @media(max-width:767px){
   }
   /* Hero images stick on the landing page only — hidden on terms/enroll/FAQ */
@@ -267,7 +262,7 @@ window.addEventListener("appinstalled",function(){
     .hero-text p{font-size:clamp(13px,2.4vw,18px);line-height:1.5}
     .hero-text .cd-big .u b{font:800 clamp(18px,3.4vw,30px)/1 ui-monospace,SFMono-Regular,Menlo,monospace}
     .hero-text .eb-text{font-size:clamp(11px,1.8vw,15px)}
-    .hero-text .cta-row,.hero-text .cd-label,.hero-text .cd-big{max-width:100%}
+    .hero-text .cta-row,.hero-text .cd-big{max-width:100%}
     .rm-stage{padding:clamp(16px,1.6vw,22px)}
   }
 
@@ -309,15 +304,32 @@ window.addEventListener("appinstalled",function(){
   .home-icon{position:fixed;top:16px;left:16px;z-index:40;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px var(--shadow);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s ease,transform .2s ease,visibility .2s ease}
   .home-icon.show{opacity:1;visibility:visible;transform:translateY(0)}
   .home-icon:hover{border-color:var(--brand)}
-  .corner-btn{position:fixed;right:20px;z-index:40;width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--paper);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px var(--shadow);transition:background .15s,border-color .15s,transform .08s}
-  .corner-btn:hover{border-color:var(--brand);transform:translateY(-2px)}
+  /* Bottom-right utility stack: Install · Theme · Fullscreen, stacked in that
+     reading order in one fixed column. */
+  .util-stack{
+    position:fixed;bottom:20px;right:20px;z-index:50;
+    display:flex;flex-direction:column;align-items:center;gap:10px;
+  }
+  .corner-btn{
+    position:relative;width:42px;height:42px;border-radius:13px;
+    border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 18px var(--shadow);
+    transition:background .16s,border-color .16s,box-shadow .2s,color .16s;
+  }
+  .corner-btn:hover{border-color:var(--cord-magenta);color:var(--cord-magenta);box-shadow:0 10px 26px var(--glow-magenta)}
   .corner-btn:active{transform:scale(.94)}
-  #fs-btn{bottom:72px}
-  #theme-btn{bottom:20px}
-  /* PWA install control — third corner button, above fullscreen + theme. */
-  #install-btn{bottom:124px;color:var(--accent-ink)}
-  #install-btn svg{color:var(--accent)}
-  #install-btn.install-ready{border-color:var(--accent)}
+  /* Light Mode (default): Glacial Mist surface, midnight glyph. */
+  .util-btn{background:rgba(220,230,236,.90);border-color:rgba(37,61,77,.26);color:var(--cord-midnight);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .util-btn:hover{border-color:var(--cord-magenta);color:var(--cord-magenta)}
+  [data-theme="dark"] .util-btn{background:rgba(37,61,77,.86);border-color:rgba(220,230,236,.20);color:var(--cord-mist)}
+  [data-theme="dark"] .util-btn:hover{border-color:var(--cord-cyan);color:var(--cord-cyan);box-shadow:0 10px 26px var(--glow-cyan)}
+  #install-btn.util-btn.install-ready{border-color:var(--cord-cyan);color:var(--cord-cyan)}
+  @media(max-width:767px){
+    .util-stack{bottom:calc(14px + env(safe-area-inset-bottom));right:14px;gap:8px}
+    .corner-btn{width:38px;height:38px;border-radius:12px}
+  }
   .install-nudge{position:fixed;left:clamp(16px,4vw,48px);bottom:calc(var(--footer-height,72px) + var(--safe-buffer) + env(safe-area-inset-bottom) + 10px);z-index:45;display:flex;align-items:center;gap:12px;width:min(360px,calc(100vw - 32px));padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);box-shadow:0 12px 32px var(--shadow);opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .2s ease,transform .2s ease,visibility .2s ease}
   .install-nudge.show{opacity:1;visibility:visible;transform:translateY(0)}
   .install-nudge-copy{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
@@ -372,12 +384,10 @@ window.addEventListener("appinstalled",function(){
     width:max(100vw,177.78dvh);height:max(100dvh,56.25vw);
     transform:translate(-50%,-50%);
     z-index:0;pointer-events:none;
-    /* Desktop: rows sized for the wordmark, the UI stack, and breathing room,
-       so the UI can never overflow the viewport bottom. Overridden on phones. */
-    display:grid;
-    grid-template-columns:var(--hero-logo-left,9%) var(--hero-logo-w,38%) 1fr;
-    grid-template-rows:var(--hero-logo-top,24%) max-content max-content 1fr;
-    align-content:start;
+    /* The stage is only the artwork now. The wordmark and the UI stack live in
+       the in-flow .hero-text column (see below), which is what guarantees the
+       logo can never be overlapped. */
+    display:block;
   }
   .hero-plate{
     position:absolute;inset:0;width:100%;height:100%;
@@ -386,17 +396,17 @@ window.addEventListener("appinstalled",function(){
   }
   .layer-bg{
     z-index:1;object-fit:cover;
-    grid-area:1 / 1 / -1 / -1;
     transform:scale(1.06);
     animation:heroBgDepth 14s ease-in-out infinite alternate;
   }
-  /* Wordmark: upper-left block, ~38% of the artboard wide, placed to match the
-     reference artboard (left 10%, top 29%). It sits in its own box rather than
-     spanning the full plate, so the creature can take the right half. */
-  .layer-logo{
-    z-index:2;object-fit:contain;object-position:center;
-    grid-area:2 / 2 / 3 / 3;
-    width:100%;height:auto;align-self:start;
+  /* Wordmark: part of the in-flow hero column, not an artboard layer. Because
+     it is a normal block sibling of the content stack, the stack always begins
+     below its bottom edge — there is no positioning mode in which they can
+     overlap. */
+  .hero-logo{
+    display:block;position:relative;z-index:2;
+    width:100%;max-width:var(--hero-logo-w,38vw);height:auto;
+    margin:0 0 18px;flex:0 0 auto;
     filter:drop-shadow(0 8px 24px rgba(10,12,20,.28));
   }
   /* Foreground creature. The plate is pushed well to the right and its own
@@ -406,8 +416,6 @@ window.addEventListener("appinstalled",function(){
      a single letter of the logo. */
   .layer-front{
     z-index:3;object-fit:cover;object-position:left center;
-    grid-area:1 / 1 / -1 / -1;
-    justify-self:start;align-self:stretch;
     width:var(--hero-front-w,142%);height:100%;inset:0;
     translate:var(--hero-front-push,0px) 0;
     animation:heroCreatureDrift 21.25s cubic-bezier(.45,.05,.55,.95) infinite;
@@ -429,7 +437,12 @@ window.addEventListener("appinstalled",function(){
   .hero-scrim{
     position:absolute;inset:0;z-index:10;pointer-events:none;
     background:
-      /* A wider left wash keeps the wordmark crisp without eating the art. */
+      /* Light Mode (default): a Glacial Mist wash that keeps dark copy crisp
+         over the forest without hiding the artwork. */
+      radial-gradient(86% 96% at 0% 62%, rgba(220,230,236,.86) 0%, rgba(220,230,236,.66) 32%, rgba(220,230,236,.26) 62%, rgba(220,230,236,0) 84%);
+  }
+  [data-theme="dark"] .hero-scrim{
+    background:
       radial-gradient(86% 96% at 0% 66%, rgba(15,28,38,.78) 0%, rgba(15,28,38,.52) 32%, rgba(15,28,38,.20) 62%, rgba(15,28,38,0) 84%);
   }
   /* The lower-left backdrop the stack sits on. The spec's 180deg wash is
@@ -437,9 +450,12 @@ window.addEventListener("appinstalled",function(){
      under the copy without dimming the creature on the right. */
   .hero-scrim::after{
     content:"";position:absolute;inset:0;pointer-events:none;
-    background:linear-gradient(180deg, rgba(15,28,38,.10) 0%, rgba(15,28,38,.85) 50%, rgba(15,28,38,.96) 100%);
+    background:linear-gradient(180deg, rgba(220,230,236,.08) 0%, rgba(220,230,236,.62) 50%, rgba(220,230,236,.88) 100%);
     -webkit-mask-image:linear-gradient(to right, #000 0%, #000 42%, rgba(0,0,0,.45) 60%, transparent 76%);
     mask-image:linear-gradient(to right, #000 0%, #000 42%, rgba(0,0,0,.45) 60%, transparent 76%);
+  }
+  [data-theme="dark"] .hero-scrim::after{
+    background:linear-gradient(180deg, rgba(15,28,38,.10) 0%, rgba(15,28,38,.85) 50%, rgba(15,28,38,.96) 100%);
   }
   /* iOS-only fallback: a quiet control that unlocks tilt parallax when the
      automatic first-tap permission prompt was not enough. */
@@ -456,17 +472,7 @@ window.addEventListener("appinstalled",function(){
   @media(min-width:1024px){ .motion-pill{display:none} }
   /* Phones: the overlay is a centred column, so weigh the scrim to the bottom. */
   @media(max-width:767px){
-    /* The start-date pill is nowrap on desktop so it reads as one announcement;
-       on a phone it has to wrap inside the column instead of overflowing. */
-    .hero-panel .hero-start{white-space:normal;font-size:.6875rem;letter-spacing:.1em;line-height:1.35;align-items:flex-start}
-    .hero-panel .hero-start .dot{margin-top:4px}
     .hero-panel .hero-description{font-size:clamp(.875rem,.8rem + .6vw,1rem);line-height:1.5}
-    /* Two half-width pills cannot hold "NAVIGATE MASTERCLASS ROADMAP" at phone
-       widths, so the labels wrap at WORD boundaries only — word-break:keep-all
-       keeps MASTERCLASS intact (the hard requirement) while letting the two
-       long words stack. */
-    .hero-panel .cta-row .cta-box{padding:11px 12px;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:normal;text-align:center}
-    .hero-panel .cta-row .cta-box .btn-label{text-align:center}
   }
   @media(max-width:400px){
     .hero-panel .cta-row{gap:8px}
@@ -478,84 +484,100 @@ window.addEventListener("appinstalled",function(){
         linear-gradient(to top, rgba(15,28,38,.96) 0%, rgba(15,28,38,.82) 30%, rgba(15,28,38,.34) 58%, rgba(15,28,38,0) 82%);
     }
   }
-  .hero-text{position:relative;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;width:100%;max-width:460px;margin:0 auto;padding:0 18px calc(24px + env(safe-area-inset-bottom));color:var(--cord-mist);hyphens:none;height:100%}
-  .hero-panel{width:100%;max-width:460px;margin:0 auto;padding:0;text-align:left}
-  .hero-panel .hero-logo{display:block;width:100%;max-width:none;height:auto;margin:0 0 12px;padding:0;border-radius:0;background:transparent;filter:none}
-  .hero-panel .hero-logo-fallback{display:flex;align-items:center;justify-content:center;aspect-ratio:1471/459;width:100%;max-width:none;margin:0 0 12px;padding:0 4px;color:var(--cord-mist);font-size:clamp(1.35rem,5vw,2rem);font-weight:900;letter-spacing:.04em;line-height:1.05;text-align:center;text-wrap:balance}
-
-  /* ---- 1. Start-date announcement callout -------------------------------- */
-  .hero-panel .hero-start{
-    display:inline-flex;align-items:center;gap:10px;
-    margin:0 0 clamp(9px,1.2vh,14px);padding:7px 14px 7px 12px;
-    border:1px solid rgba(224,26,89,.55);border-radius:999px;
-    background:rgba(224,26,89,.14);
-    font-size:clamp(.6875rem,.62rem + .34vw,.84375rem);font-weight:800;
-    letter-spacing:.14em;text-transform:uppercase;line-height:1.2;
-    color:var(--cord-cyan);white-space:nowrap;
-    text-shadow:0 0 18px rgba(92,225,230,.45);
-    box-shadow:0 0 0 1px rgba(15,28,38,.35),0 6px 20px rgba(15,28,38,.42);
+  /* ==========================================================================
+     HERO COLUMN — NORMAL DOCUMENT FLOW.
+     logo → subtext → CTA pair → countdown → early-bird. One left-aligned flex
+     column with an 18px gap, so the content is always physically below the
+     wordmark and can never be positioned on top of it.
+     ========================================================================== */
+  .hero-text{
+    position:relative;z-index:20;
+    display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+    gap:18px;
+    width:min(92vw,var(--hero-logo-w,38vw));
+    max-width:none;margin:0;height:auto;
+    padding:clamp(12px,2.2vh,28px) 0 clamp(12px,2.2vh,28px) var(--hero-logo-left,9%);
+    box-sizing:border-box;color:var(--ink);hyphens:none;
   }
-  .hero-panel .hero-start .dot{
-    flex:0 0 auto;width:8px;height:8px;border-radius:999px;
-    background:var(--cord-magenta);box-shadow:0 0 0 3px rgba(224,26,89,.22),0 0 12px var(--cord-magenta);
-    animation:heroStartPulse 2.4s ease-in-out infinite;
+  .hero-panel{
+    display:flex;flex-direction:column;align-items:flex-start;gap:18px;
+    width:100%;max-width:100%;margin:0;padding:0;text-align:left;
   }
-  @keyframes heroStartPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.82)}}
-  @media(prefers-reduced-motion:reduce){.hero-panel .hero-start .dot{animation:none}}
+  .hero-panel .hero-footer{margin:0;width:100%;font-size:.65rem;font-weight:500;line-height:1.3;color:var(--ink6)}
 
-  /* ---- 2. Emphasized program subtext ------------------------------------- */
+  /* ---- 1. Program subtext — the first element below the logo ------------- */
   .hero-panel .hero-description{
-    width:100%;max-width:100%;margin:0 0 clamp(11px,1.4vh,16px);
-    padding:clamp(9px,1.1vh,14px) clamp(12px,1vw,16px);
+    width:100%;max-width:100%;margin:0;
+    padding:clamp(11px,1.3vh,15px) clamp(13px,1.05vw,18px);
     border-left:3px solid var(--cord-cyan);
     border-radius:0 12px 12px 0;
-    background:rgba(37,61,77,.72);
-    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
-    font-size:clamp(.95rem,1.12vw,1.12rem);line-height:1.55;font-weight:500;
+    font-size:clamp(.9rem,1.05vw,1.05rem);line-height:1.55;font-weight:500;
     overflow-wrap:break-word;text-align:left;
+    color:var(--ink);
+  }
+  .hero-panel .hero-description strong{font-weight:800;color:var(--ink-strong)}
+  /* Light Mode (default): Glacial Mist glass card, Abyssal Midnight copy. */
+  .hero-panel .hero-description{
+    background:rgba(220,230,236,.88);
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    border-top:1px solid rgba(15,28,38,.10);
+    border-right:1px solid rgba(15,28,38,.10);
+    border-bottom:1px solid rgba(15,28,38,.10);
+    box-shadow:0 10px 30px rgba(15,28,38,.14);
+  }
+  /* Dark Mode: Stormy Slate at ~72% with Glacial Mist copy. */
+  [data-theme="dark"] .hero-panel .hero-description{
+    background:rgba(37,61,77,.72);
+    border-top:1px solid rgba(220,230,236,.14);
+    border-right:1px solid rgba(220,230,236,.14);
+    border-bottom:1px solid rgba(220,230,236,.14);
     color:var(--cord-mist);
-    text-shadow:0 1px 10px rgba(15,28,38,.55);
     box-shadow:inset 0 1px 0 rgba(220,230,236,.10),0 10px 26px rgba(15,28,38,.28);
   }
-  .hero-panel .hero-description strong{color:#FFFFFF;font-weight:800}
 
-  /* ---- 3. CTA row — side by side across the wordmark width --------------- */
-  .hero-panel .cta-row{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1vw,16px);width:100%;max-width:100%;margin:0 0 clamp(12px,1.6vh,18px)}
+  /* ---- 2 & 3. CTA pair — both adapt Electric Magenta --------------------- */
+  .hero-panel .cta-row{
+    display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1vw,16px);
+    width:100%;max-width:100%;margin:0;
+  }
   .hero-panel .cta-row .cta-box{
     position:relative;overflow:hidden;
     margin:0;display:flex;width:100%;max-width:none;min-width:0;align-items:center;justify-content:center;
     border-radius:999px;
-    padding:clamp(11px,.9vw,16px) 26px;
+    padding:clamp(11px,.9vw,16px) 24px;
     font-size:clamp(.58rem,.72vw,.82rem);font-weight:700;letter-spacing:.1em;text-transform:uppercase;
     white-space:nowrap;word-break:keep-all;overflow-wrap:normal;
     touch-action:manipulation;-webkit-tap-highlight-color:transparent;
     will-change:transform,box-shadow,background-color;
     transition:transform .32s cubic-bezier(.22,1,.36,1),background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .32s cubic-bezier(.22,1,.36,1);
   }
-  /* Primary — solid Electric Magenta */
+  /* Both CTAs adapt Electric Magenta: the primary is a solid fill, the second
+     carries the same magenta as a tinted surface with a magenta rim, so the
+     pair reads as one system while ENROLL NOW stays dominant. */
   .hero-panel .cta-box--primary{
     background:var(--cord-magenta);color:#FFFFFF;border:1.5px solid var(--cord-magenta-soft);
     box-shadow:0 8px 24px var(--glow-magenta),inset 0 1px 0 rgba(255,255,255,.30);
+  }
+  .hero-panel .cta-box--secondary{
+    background:rgba(224,26,89,.13);color:var(--cord-magenta);border:1.5px solid var(--cord-magenta);
+    box-shadow:0 8px 24px rgba(224,26,89,.18),inset 0 1px 0 rgba(255,255,255,.20);
+  }
+  [data-theme="dark"] .hero-panel .cta-box--secondary{
+    background:rgba(224,26,89,.20);color:#FFFFFF;
   }
   .hero-panel .cta-box--primary:hover,.hero-panel .cta-box--primary:focus-visible{
     background:var(--cord-magenta-deep);border-color:var(--cord-magenta);color:#FFFFFF;
     box-shadow:0 14px 34px var(--glow-magenta),0 0 0 4px rgba(224,26,89,.18),0 8px 20px rgba(15,28,38,.32);
   }
-  .hero-panel .cta-box--primary:active,.hero-panel .cta-box--primary.is-pressed{
-    background:var(--cord-magenta-deep);
-    box-shadow:0 4px 14px var(--glow-magenta),0 0 0 2px rgba(224,26,89,.45);
-  }
-  /* Secondary — Stormy Slate with a Spirit Cyan rim */
-  .hero-panel .cta-box--secondary{
-    background:rgba(37,61,77,.88);color:var(--cord-mist);border:1.5px solid var(--cord-cyan);
-    box-shadow:0 8px 24px rgba(15,28,38,.34),inset 0 1px 0 rgba(220,230,236,.12);
-  }
   .hero-panel .cta-box--secondary:hover,.hero-panel .cta-box--secondary:focus-visible{
-    background:var(--cord-slate-hi);border-color:var(--cord-cyan);color:#FFFFFF;
-    box-shadow:0 14px 34px var(--glow-cyan),0 0 0 4px rgba(92,225,230,.16),0 8px 20px rgba(15,28,38,.32);
+    background:var(--cord-magenta);border-color:var(--cord-magenta);color:#FFFFFF;
+    box-shadow:0 14px 34px var(--glow-magenta),0 0 0 4px rgba(224,26,89,.18),0 8px 20px rgba(15,28,38,.32);
+  }
+  .hero-panel .cta-box--primary:active,.hero-panel .cta-box--primary.is-pressed{
+    background:var(--cord-magenta-deep);box-shadow:0 4px 14px var(--glow-magenta),0 0 0 2px rgba(224,26,89,.45);
   }
   .hero-panel .cta-box--secondary:active,.hero-panel .cta-box--secondary.is-pressed{
-    background:var(--cord-slate);box-shadow:0 4px 14px var(--glow-cyan);
+    background:var(--cord-magenta-deep);color:#FFFFFF;box-shadow:0 4px 14px var(--glow-magenta);
   }
   /* Shared tactile mechanics (see the global .btn-fx block for the rest) */
   .hero-panel .cta-box::before{
@@ -570,69 +592,67 @@ window.addEventListener("appinstalled",function(){
   .hero-panel .cta-box:hover .btn-label{gap:10px}
   .hero-panel .cta-box:hover .btn-arrow{width:16px;opacity:1;transform:translateX(0)}
   .hero-panel .cta-box:active,.hero-panel .cta-box.is-pressed{transform:translateY(1px) scale(.965);transition-duration:.09s}
-  .hero-panel .cta-box:focus-visible{outline:none;box-shadow:0 0 0 3px var(--cord-midnight),0 0 0 6px var(--cord-cyan)}
+  .hero-panel .cta-box:focus-visible{outline:none;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--cord-cyan)}
   .hero-panel .btn-ripple{position:absolute;border-radius:50%;transform:scale(0);pointer-events:none;z-index:1;background:radial-gradient(circle,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 70%);animation:ctaRipple .65s cubic-bezier(.22,1,.36,1) forwards}
   @keyframes ctaRipple{to{transform:scale(2.8);opacity:0}}
 
-  /* ---- 4. Compact countdown + early-bird line --------------------------- */
-  .hero-panel .cd-label{margin:0 0 6px;width:100%;max-width:100%;font-size:clamp(.6875rem,.64rem + .3vw,.875rem);font-weight:700;letter-spacing:.14em;text-transform:uppercase;overflow-wrap:break-word;text-align:center;color:var(--cord-mist-60);text-shadow:0 1px 12px rgba(15,28,38,.6)}
-  .hero-panel .cd-big{display:block;margin:0 0 clamp(9px,1.2vh,14px);width:100%;max-width:100%}
-  .hero-panel .cd-big .cd-units{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,.9vw,16px);width:100%}
+  /* ---- 4. Countdown (no header) + single-line early-bird note ------------ */
+  .hero-panel .cd-big{display:block;margin:0;width:100%;max-width:100%}
+  .hero-panel .cd-big .cd-units{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,.7vw,12px);width:100%}
   .hero-panel .cd-big .u{
     display:flex;flex-direction:column;align-items:center;justify-content:center;
-    width:100%;min-width:0;padding:10px 6px;
-    background:rgba(37,61,77,.78);border:1px solid rgba(220,230,236,.16);border-radius:12px;
-    box-shadow:0 4px 16px rgba(15,28,38,.34);color:var(--cord-mist);
-    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    width:100%;min-width:0;padding:9px 6px;
+    border-radius:11px;color:var(--ink);
   }
-  .hero-panel .cd-big .u b{display:block;width:100%;min-width:0;padding:0;background:transparent;border-radius:0;color:var(--cord-mist);box-shadow:none;font-size:clamp(16px,2.4vw,24px)}
-  .hero-panel .cd-big .u span{margin-top:2px;color:var(--cord-cyan);opacity:1;font-weight:800;letter-spacing:.1em}
+  .hero-panel .cd-big .u b{display:block;width:100%;min-width:0;padding:0;background:transparent;border-radius:0;color:inherit;box-shadow:none;font-size:clamp(16px,2.2vw,22px)}
+  .hero-panel .cd-big .u span{margin-top:2px;opacity:1;font-weight:800;letter-spacing:.1em}
+  /* Light Mode (default): Glacial Mist boxes with a Stormy Slate rim. */
+  .hero-panel .cd-big .u{
+    background:rgba(220,230,236,.88);
+    border:1px solid rgba(37,61,77,.28);
+    box-shadow:0 4px 14px rgba(15,28,38,.12);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  }
+  .hero-panel .cd-big .u span{color:var(--cord-slate)}
+  /* Dark Mode: Stormy Slate boxes with a cyan unit label. */
+  [data-theme="dark"] .hero-panel .cd-big .u{
+    background:rgba(37,61,77,.78);
+    border:1px solid rgba(220,230,236,.16);
+    box-shadow:0 4px 16px rgba(15,28,38,.34);
+    color:var(--cord-mist);
+  }
+  [data-theme="dark"] .hero-panel .cd-big .u span{color:var(--cord-cyan)}
   .hero-panel .eb-text{
     margin:0;width:100%;max-width:100%;
     font-size:clamp(.625rem,.58rem + .3vw,.85rem);font-weight:800;
-    letter-spacing:.1em;text-transform:uppercase;opacity:1;text-align:center;
-    color:var(--cord-mist);text-shadow:0 1px 12px rgba(15,28,38,.6);
-    white-space:normal;overflow-wrap:break-word;hyphens:none;
+    letter-spacing:.09em;text-transform:uppercase;text-align:left;
+    color:var(--ink);hyphens:none;
+    white-space:nowrap;
   }
-  .hero-panel .eb-text .eb-off{color:var(--cord-magenta-soft)}
-  .hero-panel .eb-text .eb-hi{color:var(--cord-cyan)}
-  .hero-panel .eb-text .eb-sep{color:rgba(220,230,236,.42);padding:0 .18em}
-  .hero-panel .hero-footer{margin:0;width:100%;font-size:.65rem;font-weight:500;line-height:1.3;color:rgba(220,230,236,.62);text-shadow:0 1px 10px rgba(15,28,38,.6)}
+  .hero-panel .eb-text .eb-off{color:var(--cord-magenta)}
+  .hero-panel .eb-text .eb-hi{color:var(--cord-cyan-deep)}
+  .hero-panel .eb-text .eb-sep{color:var(--ink5);padding:0 .3em}
+  [data-theme="dark"] .hero-panel .eb-text{color:var(--cord-mist)}
+  [data-theme="dark"] .hero-panel .eb-text .eb-off{color:var(--cord-magenta-soft)}
+  [data-theme="dark"] .hero-panel .eb-text .eb-hi{color:var(--cord-cyan)}
 
-  /* Tablet & Desktop (768px+): the UI stack is pushed BELOW the wordmark's
-     bottom edge by a 18–24px breathing gap and matches its full width, so no
-     text, button or timer ever sits on the logo artwork. */
-  @media(min-width:768px){
-    body.screen-home #app{align-items:flex-start}
-    .layer-front{object-position:center}
-    body.screen-home .hero-text{
-      grid-area:3 / 2 / 4 / 3;
-      align-items:flex-start;justify-content:flex-start;text-align:left;
-      width:100%;max-width:900px;margin:0;align-self:start;
-      padding:clamp(18px,2.2vh,24px) 0 0 0;
-      height:auto;box-sizing:border-box;
-    }
-    body.screen-home .hero-panel{width:100%;max-width:100%;margin:0;text-align:left}
-    body.screen-home .hero-panel .hero-description{text-align:left;margin:0 0 clamp(10px,1.3vh,15px)}
-    body.screen-home .hero-panel .cta-row{margin:0 0 clamp(11px,1.5vh,16px)}
-    body.screen-home .hero-panel .cd-label{text-align:left;margin:0 0 6px}
-    body.screen-home .hero-panel .eb-text{text-align:left}
+  /* Phones: the column goes full width and sits above the bottom edge. */
+  @media(max-width:767px){
+    body.screen-home #app{justify-content:flex-end}
+    .hero-text{width:100%;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+    .hero-panel{gap:14px}
+    .hero-logo{max-width:min(100%,420px);margin-bottom:14px}
+    .hero-panel .cta-row{gap:9px}
+    .hero-panel .cta-row .cta-box{padding:11px 10px;font-size:.5625rem;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:normal;text-align:center}
+    .hero-panel .eb-text{white-space:normal;text-align:center;overflow-wrap:break-word}
   }
-  /* Short landscape viewports (common laptops, phones on their side): lift the
-     wordmark a little and compress the stack so logo + copy + both CTAs +
-     countdown + promo still clear the bottom edge inside 100vh. */
+  /* Short landscape viewports (laptops, phones on their side). */
   @media(min-width:768px) and (max-height:820px){
-    .hero-stage,body.screen-home #app{--hero-logo-top:17%}
-    body.screen-home .hero-text{padding-top:18px}
-    body.screen-home .hero-panel .hero-description{
-      font-size:clamp(.9rem,.95vw,1rem);line-height:1.45;padding:8px 12px;margin-bottom:10px;
-    }
-    body.screen-home .hero-panel .hero-start{margin-bottom:8px;padding:5px 12px 5px 10px;font-size:.65625rem}
-    body.screen-home .hero-panel .cta-row{margin-bottom:10px}
-    body.screen-home .hero-panel .cta-row .cta-box{padding:10px 20px}
-    body.screen-home .hero-panel .cd-big{margin-bottom:9px}
-    body.screen-home .hero-panel .cd-big .u{padding:7px 6px}
-    body.screen-home .hero-panel .cd-label{margin-bottom:5px}
+    .hero-panel{gap:12px}
+    .hero-logo{margin-bottom:12px}
+    .hero-panel .hero-description{font-size:clamp(.85rem,.9vw,.95rem);line-height:1.45;padding:8px 12px}
+    .hero-panel .cta-row .cta-box{padding:10px 20px}
+    .hero-panel .cd-big .u{padding:7px 6px}
   }
 
 /* Course-workflow + module-selection modals */
@@ -1874,26 +1894,57 @@ function homeIcon(){
 }
 function buildChrome(){
   if(document.getElementById("home-btn")) return;
-  // Wrap the chrome in a single .chrome cluster: a floating bottom-right cluster
-  // on phones, and a top navigation bar on tablet/desktop (see CSS).
+  // The home affordance stays separate; the three UTILITY controls are stacked
+  // in one fixed bottom-right column (.util-stack).
   const chrome=el("div"); chrome.className="chrome";
 
   const home=el("button"); home.className="home-icon"; home.id="home-btn"; home.title="Go to home";
   home.innerHTML=homeIcon();
   home.onclick=()=>{ screen="home"; openTermId=null; render(); scrollTop(); };
   chrome.appendChild(home);
+  document.body.appendChild(chrome);
 
-  const fsBtn=el("button"); fsBtn.className="corner-btn"; fsBtn.id="fs-btn"; fsBtn.title="Toggle fullscreen";
+  if(document.querySelector(".util-stack")) return;
+  const stack=el("div"); stack.className="util-stack";
+  stack.setAttribute("role","group");
+  stack.setAttribute("aria-label","App controls");
+
+  // 1. Install App — shows the PWA prompt or the manual install sheet.
+  const installBtn=el("button"); installBtn.className="corner-btn util-btn"; installBtn.id="install-btn";
+  installBtn.type="button";
+  installBtn.title="Install app";
+  installBtn.setAttribute("aria-label","Install app");
+  installBtn.innerHTML=installIcon(18);
+  installBtn.onclick=()=>{ installApp(); };
+  stack.appendChild(installBtn);
+
+  // 2. Theme Changer — Light (default) ↔ Dark.
+  const themeBtn=el("button"); themeBtn.className="corner-btn util-btn"; themeBtn.id="theme-btn";
+  themeBtn.type="button";
+  themeBtn.title="Toggle light / dark";
+  themeBtn.setAttribute("aria-label","Toggle light or dark theme");
+  themeBtn.innerHTML=themeIcon(theme());
+  themeBtn.onclick=()=>{ setTheme(theme()==="dark"?"light":"dark"); syncChrome(); };
+  stack.appendChild(themeBtn);
+
+  // 3. Fullscreen — the ONLY way fullscreen is ever entered.
+  const fsBtn=el("button"); fsBtn.className="corner-btn util-btn"; fsBtn.id="fs-btn";
+  fsBtn.type="button";
+  fsBtn.title="Toggle fullscreen";
+  fsBtn.setAttribute("aria-label","Toggle fullscreen");
   fsBtn.innerHTML=fsIcon(isFullscreen());
   fsBtn.onclick=()=>{ toggleFullscreen(); };
-  chrome.appendChild(fsBtn);
+  stack.appendChild(fsBtn);
 
-  const themeBtn=el("button"); themeBtn.className="corner-btn"; themeBtn.id="theme-btn"; themeBtn.title="Toggle light / dark";
-  themeBtn.textContent=theme()==="dark"?"\u2600":"\u25CF";
-  themeBtn.onclick=()=>{ setTheme(theme()==="dark"?"light":"dark"); };
-  chrome.appendChild(themeBtn);
-
-  document.body.appendChild(chrome);
+  document.body.appendChild(stack);
+  if(window.btnFxEnhance) [installBtn,themeBtn,fsBtn].forEach(btnFxEnhance);
+}
+/* Sun for light mode, moon for dark. */
+function themeIcon(mode){
+  const p="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round";
+  return mode==="dark"
+    ? `<svg viewBox="0 0 24 24" width="18" height="18" style="${p}" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z"/></svg>`
+    : `<svg viewBox="0 0 24 24" width="18" height="18" style="${p}" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4"/><path d="M12 19.6V22"/><path d="M2 12h2.4"/><path d="M19.6 12H22"/><path d="M4.9 4.9l1.7 1.7"/><path d="M17.4 17.4l1.7 1.7"/><path d="M19.1 4.9l-1.7 1.7"/><path d="M6.6 17.4l-1.7 1.7"/></svg>`;
 }
 /* ---- Safe-zone measurement (rule 1) ----
    Measure the bottom chrome (the page footer and, when present, the enroll
@@ -1925,7 +1976,7 @@ function scrollTop(){
 function syncChrome(){
   const home=$("home-btn"); if(home) home.classList.toggle("show", screen!=="home");
   const fs=$("fs-btn"); if(fs) fs.innerHTML=fsIcon(isFullscreen());
-  const th=$("theme-btn"); if(th) th.textContent=theme()==="dark"?"\u2600":"\u25CF";
+  const th=$("theme-btn"); if(th) th.innerHTML=themeIcon(theme());
 }
 
 /* ---- Theme ---- */
@@ -1934,7 +1985,13 @@ const THEME_KEY="csda.theme";
 // initTheme forces light on every load (the toggle still works during a session).
 function theme(){ return document.documentElement.getAttribute("data-theme")||"light"; }
 function setTheme(t){ try{ localStorage.setItem(THEME_KEY,t); }catch(e){} document.documentElement.setAttribute("data-theme",t); syncChrome(); }
-function initTheme(){ document.documentElement.setAttribute("data-theme","light"); }
+/* Default theme is LIGHT (Light Editorial Mode). Only a deliberate choice the
+   user made through the Theme Changer is honoured across reloads. */
+function initTheme(){
+  let saved=null;
+  try{ saved=localStorage.getItem("csda.theme"); }catch(e){}
+  document.documentElement.setAttribute("data-theme", saved==="dark"?"dark":"light");
+}
 
 /* ---- Fullscreen ---- */
 function isFullscreen(){ return !!(document.fullscreenElement||document.webkitFullscreenElement); }
@@ -1955,24 +2012,6 @@ function toggleFullscreen(){
 function onFsChange(){ const b=$("fs-btn"); if(b) b.innerHTML=fsIcon(isFullscreen()); measureSafeZone(); }
 document.addEventListener("fullscreenchange",onFsChange);
 document.addEventListener("webkitfullscreenchange",onFsChange);
-
-/* ---- Auto fullscreen: enter fullscreen every time the app launches ---- */
-function tryAutoFullscreen(){
-  const root=document.documentElement;
-  const req=root.requestFullscreen||root.webkitRequestFullscreen||root.msRequestFullscreen;
-  if(!req) return; // unsupported (e.g. iOS Safari) — graceful no-op
-  if(isFullscreen()) return;
-  try{ const p=req.call(root); if(p&&p.catch) p.catch(()=>{}); }catch(e){}
-  // Browsers block fullscreen on load without a user gesture; retry once on
-  // the first real interaction so it still engages at launch.
-  if(!window.__csdaFsRetried){
-    window.__csdaFsRetried=true;
-    const retry=()=>{ if(!isFullscreen()){ try{ (root.requestFullscreen||root.webkitRequestFullscreen||function(){}).call(root); }catch(_){} } };
-    window.addEventListener("pointerdown",retry,{once:true});
-    window.addEventListener("keydown",retry,{once:true});
-    window.addEventListener("touchstart",retry,{once:true});
-  }
-}
 
 function render(){
   syncChrome();
@@ -2013,23 +2052,30 @@ function renderHome(app){
   const activeEbTerm=activeEarlyBirdTerm(now);
   const nextEbWindow=activeEbTerm?null:nextEarlyBirdWindow(now);
   const ebTerm=activeEbTerm||nextEbWindow?.term||TERMS[0];
-  // Hero overlay — the artboard supplies the artwork and the wordmark; this
-  // panel carries only the retained live content: description, the two CTAs,
-  // the countdown, and the early-bird line.
+  // Hero column — NORMAL DOCUMENT FLOW. The wordmark and the content stack are
+  // siblings in one left-aligned flex column, so the stack sits physically
+  // below the logo and can never overlap it at any viewport size.
+  // Reading order: logo → program subtext → ENROLL NOW / NAVIGATE → countdown
+  // → early-bird line. No start-date banner above the subtext, and no label
+  // above the countdown.
   const ht=el("div"); ht.className="hero-text";
   const panel=el("div"); panel.className="hero-panel";
-  // Hero stack, top to bottom: start-date callout → emphasized program
-  // subtext → CTA pair → compact countdown → early-bird line. The whole block
-  // is lowered beneath the wordmark by the grid (see .hero-text), never on it.
+  // A visually hidden but readable title keeps the hero's accessible name.
+  const srTitle=el("h1"); srTitle.className="sr-only"; srTitle.textContent="CSDA 2027 Term Classes — Cordillera School of Digital Arts";
+  panel.appendChild(srTitle);
+  const wordmark=el("img");
+  wordmark.className="hero-logo";
+  wordmark.src="/art/hero-wordmark.webp";
+  wordmark.alt="Cordillera School of Digital Arts — 2027 Term Classes";
+  wordmark.width=1056; wordmark.height=330;
+  wordmark.decoding="eager";
+  wordmark.setAttribute("fetchpriority","high");
+  panel.appendChild(wordmark);
   const nxtTerm=nextTermStart(now)||TERMS[0];
   const schedulePhrase=`${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio`;
-  panel.innerHTML=
-    `<p class="hero-start"><span class="dot" aria-hidden="true"></span><span>Term ${nxtTerm.index} starts ${fmtDate(nxtTerm.startDate)}!</span></p>`+
-    `<p class="hero-description">Three 14-week terms of creative digital arts — <strong>${schedulePhrase}</strong>. <strong>One seat at a time.</strong></p>`;
-  // A visually hidden but readable title keeps the hero's accessible name
-  // even though the wordmark now lives in the artboard image layer.
-  const srTitle=el("h1"); srTitle.className="sr-only"; srTitle.textContent="CSDA 2027 Term Classes — Cordillera School of Digital Arts";
-  panel.insertBefore(srTitle, panel.firstChild);
+  const desc=el("p"); desc.className="hero-description";
+  desc.innerHTML=`Three 14-week terms of creative digital arts — <strong>${schedulePhrase}</strong>. <strong>One seat at a time.</strong>`;
+  panel.appendChild(desc);
   const ctaRow=el("div"); ctaRow.className="cta-row";
   const cta=el("button"); cta.className="cta-box cta-box--primary"; cta.setAttribute("data-interactive-btn","primary");
   cta.innerHTML='<span class="btn-label">Enroll now<span class="btn-arrow" aria-hidden="true">→</span></span>';
@@ -2044,8 +2090,6 @@ function renderHome(app){
   // Tactile CTA wiring (magnetic pull, ripple, press spring).
   initHeroCtas(ctaRow);
   const nxt=nxtTerm;
-  const cdLabel=el("div"); cdLabel.className="cd-label"; cdLabel.textContent=`Term ${nxt.index} starts in`;
-  panel.appendChild(cdLabel);
   const cd=el("div"); cd.className="cd-big"; cd.dataset.cdBig=nxt.startDate;
   cd.appendChild(cdUnitsBig(countdownParts(nxt.startDate,now)));
   panel.appendChild(cd);
@@ -2684,7 +2728,8 @@ function startHeroParallax(){
   }
 
   const bg=stage.querySelector(".layer-bg");
-  const logo=stage.querySelector(".layer-logo");
+  // The wordmark now lives in the in-flow hero column, not the artboard stage.
+  const logo=document.querySelector(".hero-text .hero-logo")||stage.querySelector(".layer-logo");
   const front=stage.querySelector(".layer-front");
   const ui=document.querySelector(".hero-text");
   /* Push the foreground plate clear of the wordmark.
@@ -2736,6 +2781,10 @@ function buildHero(){
   const hero=el("section"); hero.className="hero";
   const stage=el("div"); stage.className="hero-stage"; stage.setAttribute("aria-hidden","false");
   HERO_PLATES.forEach(function(plate){
+    // The wordmark is NOT an absolutely-positioned plate any more: it is a
+    // real, in-flow element inside the hero column (see renderHome), which is
+    // what makes it structurally impossible for the UI to overlap it.
+    if(plate.cls==="layer-logo") return;
     const img=el("img");
     img.className="hero-plate "+plate.cls;
     img.src=plate.src;
@@ -4292,7 +4341,6 @@ initPWA();
 initButtonPhysics();
 render();
 startHeroParallax();
-tryAutoFullscreen();
 window.addEventListener("resize",measureSafeZone);
 measureSafeZone();
 setInterval(()=>{ tickCountdowns(); },1000);

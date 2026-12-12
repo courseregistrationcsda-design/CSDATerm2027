@@ -89,48 +89,50 @@ const EXISTING_HERO_ART = [
   "sea-slugs-character-sheet-csda-png.webp",
 ];
 // ======================= HOME — artboard hero =======================
-ok("hero artboard supplies the three registered plates",
+ok("hero artboard supplies the two decorative plates; the wordmark is in the flow column",
   doc.querySelector(".hero .hero-stage .layer-bg")?.getAttribute("src") === "/art/hero-forest.webp" &&
-  doc.querySelector(".hero .hero-stage .layer-logo")?.getAttribute("src") === "/art/hero-wordmark.webp" &&
-  doc.querySelector(".hero .hero-stage .layer-front")?.getAttribute("src") === "/art/hero-creature.webp");
+  doc.querySelector(".hero .hero-stage .layer-front")?.getAttribute("src") === "/art/hero-creature.webp" &&
+  !doc.querySelector(".hero .hero-stage .layer-logo") &&
+  doc.querySelector(".hero-text .hero-logo")?.getAttribute("src") === "/art/hero-wordmark.webp");
 ok("hero stage keeps exact 16:9 registration while covering the viewport",
   /\.hero-stage\{[^}]*width:max\(100vw,177\.78dvh\);height:max\(100dvh,56\.25vw\)/.test(HTML));
-ok("hero wordmark layer carries the accessible school name",
-  doc.querySelector(".hero .hero-stage .layer-logo")?.getAttribute("alt") === "Cordillera School of Digital Arts 2027 Term Classes");
+ok("hero wordmark carries the accessible school name",
+  doc.querySelector(".hero-text .hero-logo")?.getAttribute("alt") === "Cordillera School of Digital Arts — 2027 Term Classes");
 ok("hero background plate drifts on a slow depth loop",
   /\.layer-bg\{[^}]*animation:heroBgDepth 14s/.test(HTML) && /@keyframes heroBgDepth/.test(HTML));
 ok("hero creature plate drifts on a slowed 21.25s parallax loop",
   /\.layer-front\{[\s\S]*?animation:heroCreatureDrift 21\.25s/.test(HTML) &&
   /@keyframes heroCreatureDrift\{[\s\S]*?50%\{transform:translate3d\(2\.4%,-\.4%,0\)\}/.test(HTML));
-ok("hero artboard plates are decorative except the wordmark",
+ok("hero artboard plates are decorative; the in-flow wordmark is not hidden",
   doc.querySelector(".hero .layer-bg")?.getAttribute("aria-hidden") === "true" &&
   doc.querySelector(".hero .layer-front")?.getAttribute("aria-hidden") === "true" &&
-  !doc.querySelector(".hero .layer-logo")?.hasAttribute("aria-hidden"));
+  !doc.querySelector(".hero-text .hero-logo")?.hasAttribute("aria-hidden"));
 ok("hero overlay sits above the artboard and is viewport-bleed",
   /body\.screen-home #app\{[^}]*position:fixed;inset:0;z-index:3/.test(HTML));
 ok("hero dark artboard keeps a screen-reader heading for the landing",
   doc.querySelector(".hero-text .sr-only")?.tagName === "H1");
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
 ok("CTA is 'Enroll now'", /^Enroll now/.test((doc.querySelector(".hero-text .cta-box")?.textContent || "").trim()) && !!doc.querySelector(".hero-text .cta-box .btn-label"));
-ok("CTA pair sits side-by-side with no mid-word break: magenta primary + cyan-rimmed slate secondary", /\.hero-panel \.cta-row\{display:grid;grid-template-columns:1fr 1fr/.test(HTML) && /\.hero-panel \.cta-box--primary\{[^}]*background:var\(--cord-magenta\)/.test(HTML) && /\.hero-panel \.cta-box--secondary\{[^}]*background:rgba\(37,61,77,\.88\)[^}]*border:1\.5px solid var\(--cord-cyan\)/.test(HTML) && /\.hero-panel .cta-row \.cta-box\{[^}]*white-space:nowrap;word-break:keep-all/.test(HTML) && /\.hero-panel \.cta-box:hover \.btn-arrow/.test(HTML));
+ok("CTA pair sits side-by-side, both adapting Electric Magenta, no mid-word break", /\.hero-panel \.cta-row\{[\s\S]{0,200}?display:grid;grid-template-columns:1fr 1fr/.test(HTML) && /\.hero-panel \.cta-box--primary\{[^}]*background:var\(--cord-magenta\)/.test(HTML) && /\.hero-panel \.cta-box--secondary\{[^}]*background:rgba\(224,26,89,\.13\)/.test(HTML) && /\.hero-panel .cta-row \.cta-box\{[^}]*white-space:nowrap;word-break:keep-all/.test(HTML) && /\.hero-panel \.cta-box:hover \.btn-arrow/.test(HTML));
 
 // Ordered block under the CTA: label -> countdown -> early bird
-ok("countdown label text 'Term N starts in' under CTA (next upcoming term)", /Term \d+ starts in/.test(doc.querySelector(".hero-text .cd-label")?.textContent || ""));
+ok("the 'Term N starts in' label is gone from above the countdown", !doc.querySelector(".hero-text .cd-label"));
 ok("countdown present (.cd-big)", !!doc.querySelector(".hero-text .cd-big"));
 ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero-text .cd-big .u").length === 4);
-ok("hero countdown fills the shared width with four equal columns", /\.hero-panel \.cd-big\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-panel \.cd-big \.cd-units\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:clamp\(10px,\.9vw,16px\);width:100%\}/.test(HTML));
-ok("countdown uses Stormy Slate cards with mist digits and cyan unit labels", /\.hero-panel .cd-big .u\{[^}]*background:rgba\(37,61,77,\.78\)/.test(HTML) && /\.hero-panel .cd-big .u b\{[^}]*color:var\(--cord-mist\)/.test(HTML) && /\.hero-panel .cd-big .u span\{[^}]*color:var\(--cord-cyan\)/.test(HTML));
-ok("promo footer line is centered across the shared width", /.hero-panel .eb-text{[^}]*width:100%[^}]*text-align:center/.test(HTML));
+ok("hero countdown fills the shared width with four equal columns", /\.hero-panel \.cd-big\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-panel \.cd-big \.cd-units\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:clamp\(8px,\.7vw,12px\);width:100%\}/.test(HTML));
+ok("countdown boxes are Glacial Mist in Light Mode and Stormy Slate in Dark Mode", /\.hero-panel .cd-big .u\{[^}]*background:rgba\(220,230,236,\.88\)/.test(HTML) && /\[data-theme="dark"\] \.hero-panel \.cd-big \.u\{[^}]*background:rgba\(37,61,77,\.78\)/.test(HTML) && /\.hero-panel \.cd-big \.u span\{[^}]*color:var\(--cord-slate\)/.test(HTML));
+ok("promo line spans the column width, left-aligned above the CTA measure", /.hero-panel .eb-text{[^}]*width:100%[^}]*text-align:left/.test(HTML));
 ok("countdown locked to next upcoming term start (Term 1 = 2027-01-11 on pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11");
-ok("label sits directly below CTA", (() => {
+ok("countdown sits directly below the CTA pair (no label between)", (() => {
   const cta = doc.querySelector(".hero-text .cta-box");
-  const lbl = doc.querySelector(".hero-text .cd-label");
-  return cta && lbl && (cta.compareDocumentPosition(lbl) & win.Node.DOCUMENT_POSITION_FOLLOWING);
-})());
-ok("countdown sits below the label", (() => {
-  const lbl = doc.querySelector(".hero-text .cd-label");
   const cd = doc.querySelector(".hero-text .cd-big");
-  return lbl && cd && (lbl.compareDocumentPosition(cd) & win.Node.DOCUMENT_POSITION_FOLLOWING);
+  return cta && cd && (cta.compareDocumentPosition(cd) & win.Node.DOCUMENT_POSITION_FOLLOWING)
+    && !doc.querySelector(".hero-text .cd-label");
+})());
+ok("early-bird note follows the countdown", (() => {
+  const cd = doc.querySelector(".hero-text .cd-big");
+  const eb = doc.querySelector(".hero-text .eb-text");
+  return cd && eb && (cd.compareDocumentPosition(eb) & win.Node.DOCUMENT_POSITION_FOLLOWING);
 })());
 
 // Plain-text early-bird line (NOT in a box), below the countdown
@@ -187,19 +189,19 @@ ok("hero scrim combines subtle linear and center radial gradients", /\.hero::bef
 ok("r8: hero scrim flips to vertical 180deg on small/portrait screens", /@media\(max-width:720px\){[\s\S]*?\.hero::before\{[^}]*linear-gradient\(180deg/.test(HTML));
 */
 ok("hero lower-left scrim is the Abyssal Midnight 10/85/96 vertical wash", /\.hero-scrim\{[\s\S]*?linear-gradient\(180deg, rgba\(15,28,38,\.10\) 0%, rgba\(15,28,38,\.85\) 50%, rgba\(15,28,38,\.96\) 100%\)/.test(HTML) && /radial-gradient\(86% 96% at 0% 66%/.test(HTML) && /hero\.appendChild\(stage\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
-ok("mobile keeps a single centred overlay column (no split panel)", /body\.screen-home \.hero-text\{[^}]*max-width:460px;margin:0 auto/.test(HTML) && !/hero-panel\{background:transparent/.test(HTML));
-ok("desktop anchors the overlay directly beneath the wordmark grid column", /@media\(min-width:768px\)\{[\s\S]*?body\.screen-home \.hero-text\{[\s\S]*?grid-area:3 \/ 2 \/ 4 \/ 3[\s\S]*?align-items:flex-start/.test(HTML) && /\.hero-stage\{[\s\S]*?grid-template-columns:var\(--hero-logo-left,9%\) var\(--hero-logo-w,38%\)/.test(HTML));
-ok("r8: hero overlay text is high-contrast Glacial Mist over the dark artboard", /\.hero-text\{[^}]*color:var\(--cord-mist\)/.test(HTML));
+ok("mobile keeps one full-width overlay column (no split panel)", /\.hero-text\{width:100%;padding:18px 18px/.test(HTML) && !/hero-panel\{background:transparent/.test(HTML));
+ok("the hero column stacks the wordmark above the copy in normal flow", /\.hero-text\{[\s\S]{0,300}?display:flex;flex-direction:column;align-items:flex-start/.test(HTML) && /\.hero-panel\{[\s\S]{0,200}?display:flex;flex-direction:column;align-items:flex-start;gap:18px/.test(HTML));
+ok("r8: hero overlay copy uses the theme ink over the artboard", /\.hero-text\{[\s\S]{0,400}?color:var\(--ink\)/.test(HTML));
 ok("hero-specific title styling is removed", !/\.hero-text h1\{/.test(HTML));
-ok("r8: hero description is a mist-on-slate callout with a cyan left rule and fluid type", /.hero-panel .hero-description{[\s\S]{0,600}?border-left:3px solid var\(--cord-cyan\)/.test(HTML) && /.hero-panel .hero-description{[\s\S]{0,600}?background:rgba\(37,61,77,\.72\)/.test(HTML) && /.hero-panel .hero-description{[\s\S]{0,600}?font-size:clamp\(\.95rem,1\.12vw,1\.12rem\)/.test(HTML) && /.hero-panel .hero-description{[\s\S]{0,600}?max-width:100%/.test(HTML));
-ok("r8: hero countdown label fluid clamp()", /.hero-panel .cd-label{[^}]*clamp\(/.test(HTML));
+ok("r8: hero description is a glass card with a 3px cyan left rule and fluid type", /\.hero-panel .hero-description\{[\s\S]{0,500}?border-left:3px solid var\(--cord-cyan\)/.test(HTML) && /\.hero-panel .hero-description\{[\s\S]{0,500}?background:rgba\(220,230,236,\.88\)/.test(HTML) && /\.hero-panel .hero-description\{[\s\S]{0,500}?backdrop-filter:blur\(12px\)/.test(HTML) && /\.hero-panel .hero-description\{[\s\S]{0,500}?font-size:clamp\(\.9rem,1\.05vw,1\.05rem\)/.test(HTML));
+ok("r8: the countdown has no text label above it", !/hero-panel \.cd-label\{/.test(HTML));
 ok("r8: hero early-bird text fluid clamp()", /.hero-panel .eb-text{[^}]*clamp\(/.test(HTML));
 ok("r8: hero CTA fluid clamp()", /\.hero-text \.cta-box\{[^}]*clamp\(/.test(HTML));
 ok("r8: hero countdown numbers fluid clamp()", /\.cd-big \.u b\{[^}]*clamp\(/.test(HTML) && /\.cd-big \.u\{[^}]*min-width:clamp\(/.test(HTML));
-ok("r8: hero text block sits in the wordmark grid column", /body\.screen-home \.hero-text\{[\s\S]{0,400}?grid-area:3 \/ 2 \/ 4 \/ 3/.test(HTML) && /body\.screen-home \.hero-text\{[\s\S]{0,400}?max-width:900px/.test(HTML));
-ok("r8: hero landing container is a full-bleed grid that fits 100vh", /body\.screen-home #app\{[^}]*position:fixed;inset:0[^}]*grid-template-rows:var\(--hero-logo-top,24%\) max-content max-content 1fr/.test(HTML));
-ok("hero wordmark plate is contained and drop-shadowed", /\.layer-logo\{[^}]*object-fit:contain/.test(HTML) && /\.layer-logo\{[^}]*drop-shadow/.test(HTML));
-ok("r8: desktop hero caps the widened column at 900px", /body\.screen-home \.hero-text\{[\s\S]{0,400}?max-width:900px/.test(HTML));
+ok("r8: hero text block matches the wordmark measure in a flow column", /\.hero-text\{[\s\S]{0,400}?width:min\(92vw,var\(--hero-logo-w,38vw\)\)/.test(HTML) && /\.hero-logo\{[\s\S]{0,300}?max-width:var\(--hero-logo-w,38vw\)/.test(HTML));
+ok("r8: hero landing container is a full-bleed flow column that fits 100vh", /body\.screen-home #app\{[^}]*position:fixed;inset:0[^}]*display:flex;flex-direction:column[^}]*height:100dvh/.test(HTML));
+ok("hero wordmark is an in-flow block image, contained and drop-shadowed", /\.hero-logo\{[^}]*display:block[^}]*width:100%;max-width:var\(--hero-logo-w,38vw\)/.test(HTML) && /\.hero-logo\{[^}]*drop-shadow/.test(HTML));
+ok("r8: desktop hero column is capped by the viewport, not a 900px box", /\.hero-text\{[\s\S]{0,400}?width:min\(92vw,var\(--hero-logo-w,38vw\)\)/.test(HTML) && !/max-width:900px/.test(HTML));
 // Landing "Enroll now" leads to the full syllabus page of the current active
 // term (early-bird term), not straight into enroll. The syllabus page carries
 // its own "Enroll now" CTA that starts the enrollment flow for that term.
@@ -216,19 +218,19 @@ ok("palette: the five Cordillera swatches are declared as tokens", /--cord-midni
 ok("palette: light editorial surface is Glacial Mist / #F4F8FA", /--cord-editorial:#F4F8FA/.test(HTML) && /--bg:var\(--cord-editorial\)/.test(HTML));
 ok("palette: light mode ink is Abyssal Midnight with Stormy Slate body copy", /--ink:var\(--cord-midnight\)/.test(HTML) && /--ink6:var\(--cord-slate\)/.test(HTML));
 ok("palette: light mode primary accent is Electric Magenta, focus is Spirit Cyan", /--accent:var\(--cord-magenta\)/.test(HTML) && /--focus:var\(--cord-cyan\)/.test(HTML));
-ok("palette: dark mode (hero + roadmap shell) inverts onto Abyssal Midnight", /\[data-theme="dark"\], body\.screen-home, body\.screen-roadmap\{[^}]*--bg:var\(--cord-midnight\)/.test(HTML));
+ok("palette: dark mode inverts onto Abyssal Midnight via the theme attribute", /\[data-theme="dark"\]\{[^}]*--bg:var\(--cord-midnight\)/.test(HTML) && /--paper:var\(--cord-slate\)/.test(HTML));
 ok("palette: dark mode surfaces are Stormy Slate with 16% mist borders", /--paper:var\(--cord-slate\)/.test(HTML) && /--line:var\(--cord-mist-16\)/.test(HTML));
 ok("palette: dark mode type is Glacial Mist brightened to white for emphasis", /--ink:var\(--cord-mist\)/.test(HTML) && /--ink-strong:#FFFFFF/.test(HTML));
 ok("palette: legacy ochre/pink tokens alias the new magenta", /--brand-pink:var\(--cord-magenta\)/.test(HTML) && /--brand-pink-deep:var\(--cord-magenta-deep\)/.test(HTML));
-ok("palette: hero overlay text uses Glacial Mist over the dark artboard", /\.hero-text\{[^}]*color:var\(--cord-mist\)/.test(HTML));
+ok("palette: hero overlay copy follows the theme ink token", /\.hero-text\{[\s\S]{0,400}?color:var\(--ink\)/.test(HTML));
 
 // ======================= CORE FEATURES — live countdown, readable dates, fullscreen, responsive =======================
 ok("countdown: counts against REAL current time (live d/h/m/s ticking)", /target\.getTime\(\)-now\.getTime\(\)/.test(HTML));
 ok("countdown: no midnight-of-today reference (would freeze h/m/s at 00)", !/midnight=new Date\(now\.getFullYear/.test(HTML));
 ok("dates: fmtDate readable-format helper present", /function fmtDate\(iso\)/.test(HTML));
 ok("dates: helper produces 'Month D, YYYY' (en-US long month)", /month:"long",day:"numeric",year:"numeric"/.test(HTML));
-ok("fullscreen: auto-fullscreen function defined", /function tryAutoFullscreen/.test(HTML));
-ok("fullscreen: auto-fullscreen called on launch", /render\(\);[\s\S]{0,80}?tryAutoFullscreen\(\);/.test(HTML));
+ok("fullscreen: no auto-fullscreen helper exists any more", !/tryAutoFullscreen/.test(HTML));
+ok("fullscreen: fullscreen is only ever entered from the utility button", !/requestFullscreen[\s\S]{0,80}addEventListener\(\"pointerdown\"/.test(HTML) && /fsBtn\.onclick=\(\)=>\{ toggleFullscreen\(\); \}/.test(HTML));
 ok("responsive: body fills viewport with viewport-locked flex column", /body\{[^}]*height:100dvh;display:flex;flex-direction:column;overflow:hidden/.test(HTML));
 ok("responsive: footer pinned to bottom on every screen", /^\s*\.footer\{border-top:1px solid var\(--line\);background:var\(--footer-bg\);margin-top:0/.test(HTML) || /\.footer\{margin-top:0;flex:0 0 auto\}/.test(HTML));
 ok("scrollbars are hidden without disabling scrolling", /html,body,\*\{scrollbar-width:none;-ms-overflow-style:none\}/.test(HTML) && /::-webkit-scrollbar\{display:none;width:0;height:0\}/.test(HTML));
@@ -238,8 +240,8 @@ ok("tablet roadmap scrolls naturally and uses a 2×2 module grid", /@media\(min-
 ok("mobile roadmap restores normal document scrolling", /@media\(max-width:767px\)\{[\s\S]*?body\.screen-roadmap\{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto\}/.test(HTML));
 ok("responsive: hero is fixed full-bleed background", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML));
 // Landing: logo/countdown column centered vertically and horizontally.
-ok("landing: logo and UI share one grid column, aligned left", /grid-template-columns:var\(--hero-logo-left,9%\) var\(--hero-logo-w,38%\)/.test(HTML) && /\.layer-logo\{[\s\S]*?grid-area:2 \/ 2 \/ 3 \/ 3/.test(HTML));
-ok("landing: hero grid starts at the top and fills the viewport", /body\.screen-home #app\{[^}]*align-content:start[^}]*height:100dvh/.test(HTML));
+ok("landing: logo and UI are siblings in one left-aligned flow column", /\.hero-panel\{[\s\S]{0,220}?align-items:flex-start;gap:18px/.test(HTML) && doc.querySelector(".hero-text .hero-logo") && doc.querySelector(".hero-text .hero-description"));
+ok("landing: hero column is centred and fills the viewport", /body\.screen-home #app\{[^}]*justify-content:center[^}]*height:100dvh/.test(HTML));
 
 // ======================= ROUND-12 — TABLET SAFE-ZONE LAYOUT =======================
 // Rule 1: safe-zone custom properties (--footer-height, --safe-buffer 24-32px,
@@ -260,7 +262,7 @@ ok("r12: measureSafeZone publishes --footer-height from bottom chrome", /functio
 ok("r12: measureSafeZone only counts .foot when it is fixed", /getComputedStyle\(enrollBar\)\.position==="fixed"/.test(HTML));
 ok("roadmap navigation resets document scrolling and app-shell scrolling", /function scrollTop\(\)\{[\s\S]*?window\.scrollTo\(0,0\)[\s\S]*?getElementById\("app"\)/.test(HTML));
 ok("r12: measureSafeZone re-runs on resize and fullscreen change", /addEventListener\("resize",measureSafeZone\)/.test(HTML) && /onFsChange\(\)\{[^}]*measureSafeZone\(\)/.test(HTML));
-ok("responsive: mobile landing hero keeps the 460px column, background only on home", /body\.screen-home \.hero-text\{[^}]*max-width:460px;margin:0 auto/.test(HTML) && /body:not\(\.screen-home\) \.hero\{display:none\}/.test(HTML));
+ok("responsive: mobile landing hero goes full width, background only on home", /\.hero-text\{width:100%;padding:18px 18px/.test(HTML) && /body:not\(\.screen-home\) \.hero\{display:none\}/.test(HTML));
 
 // Round-13: cross icon replaced by an explicit "Navigate Masterclass Roadmap"
 // button beside "Enroll now" — to stop users confusing navigation with enrollment.
@@ -270,11 +272,11 @@ ok("r13: 'Navigate Masterclass Roadmap' button is styled identically to 'Enroll 
 ok("r13: 'Navigate Masterclass Roadmap' button routes to the roadmap", /navCta\.onclick=\(\)=>\{[^}]*screen="roadmap"/.test(HTML));
 ok("r13: no duplicate school-name eyebrow in the overlay", !doc.querySelector(".hero-text .kicker"));
 ok("r13: early-bird announcement (.eb-text) wraps + no ellipsis cut-off + hyphens prevented", /.hero-panel .eb-text{[^}]*white-space:normal/.test(HTML) && !/.hero-panel .eb-text{[^}]*text-overflow:ellipsis/.test(HTML) && /.hero-panel .eb-text{[^}]*hyphens:none/.test(HTML));
-ok("r13: tablet hero keeps the centered 460px cap", /body\.screen-home \.hero-text\{[^}]*max-width:460px;margin:0 auto/.test(HTML));
+ok("r13: tablet hero uses the shared fluid column", /width:min\(92vw,var\(--hero-logo-w,38vw\)\)/.test(HTML));
 ok("r13: content-gap defined 16-24px (mobile/tablet clamp)", /--content-gap:clamp\(18px,1rem \+ 1vw,24px\)/.test(HTML));
 ok("r13: desktop content-gap 24-40px", /@media\(min-width:1024px\)\{[^}]*--content-gap:clamp\(28px,1\.4rem \+ 1\.4vw,40px\)/.test(HTML));
 ok("r13: .section spacing uses the fixed content-gap", /\.section\{margin-top:var\(--content-gap\)\}/.test(HTML));
-ok("r13: home #app stacks the hero grid from the top edge", /body\.screen-home #app\{[^}]*align-content:start[^}]*gap:0/.test(HTML));
+ok("r13: home #app is a flow column with an 18px rhythm", /body\.screen-home #app\{[^}]*display:flex;flex-direction:column/.test(HTML) && /\.hero-text\{[\s\S]{0,200}?gap:18px/.test(HTML));
 
 // ======================= ROUND-7 RESPONSIVE / A11Y FOUNDATION =======================
 ok("r7: fluid type scale defined with clamp() (--fs-*)", /--fs-xs:clamp\(/.test(HTML) && /--fs-3xl:clamp\(/.test(HTML));
@@ -287,8 +289,8 @@ ok("r7: fluid container max-width ramp (.wrap)", /--container:min\(560px,100% - 
 ok("r7: container ramp applies at desktop (1200/1600)", /@media\(min-width:1200px\)\{ \.wrap\{max-width:var\(--container-lg\)/.test(HTML) && /@media\(min-width:1600px\)\{ \.wrap\{max-width:var\(--container-xl\)/.test(HTML));
 ok("r7: navigation adapts — .chrome cluster exists", /\.chrome\{display:contents\}/.test(HTML));
 ok("r8: chrome reverted — no desktop top nav bar", !/@media\(min-width:880px\)\{[\s\S]*?\.chrome\{[^}]*position:fixed;top:0/.test(HTML));
-ok("r8: chrome reverted — corner buttons stay floating (position:fixed)", /\.corner-btn\{[^}]*position:fixed/.test(HTML) && /\.home-icon\{[^}]*position:fixed/.test(HTML));
-ok("r8: chrome reverted — fullscreen/theme are floating corner buttons", /#fs-btn\{bottom:72px\}/.test(HTML) && /#theme-btn\{bottom:20px\}/.test(HTML));
+ok("r8: chrome — the utility stack floats bottom-right", /\.util-stack\{[^}]*position:fixed;bottom:20px;right:20px;z-index:50/.test(HTML) && /\.home-icon\{[^}]*position:fixed/.test(HTML));
+ok("r8: chrome — Install, Theme and Fullscreen live in one bottom-right stack", /\.util-stack\{[^}]*bottom:20px;right:20px/.test(HTML) && /stack\.appendChild\(installBtn\)[\s\S]{0,900}?stack\.appendChild\(themeBtn\)[\s\S]{0,900}?stack\.appendChild\(fsBtn\)/.test(HTML));
 
 // ===== Round 9 — countdown compact, dark readability, explore FAB, tablet scale =====
 ok("r9: countdown fits one line (no flex-wrap)", !/\.cd-big\{[^}]*flex-wrap:wrap/.test(HTML));
@@ -325,7 +327,7 @@ ok("r7: fluid spacing scale defined (--sp-*)", /--sp-1:clamp\(/.test(HTML) && /-
 ok("fullscreen: square corner-bracket icon SVG (fsIcon, not the old corner glyphs)", /function fsIcon/.test(HTML) && /viewBox="0 0 24 24"/.test(HTML) && !/textContent="?\\u2921/.test(HTML));
 ok("fullscreen: fs-btn uses innerHTML (fsIcon) not textContent glyph", /fsBtn\.innerHTML=fsIcon/.test(HTML));
 ok("fullscreen: onFsChange also swaps innerHTML", /onFsChange\(\)\{[^}]*fsIcon/.test(HTML));
-ok("theme: starts in the warm clay LIGHT theme — initTheme forces light", /function initTheme\(\)\{[^}]*setAttribute\("data-theme","light"\)/.test(HTML));
+ok("theme: LIGHT is the default and only a saved dark choice overrides it", /function initTheme\(\)\{[\s\S]{0,260}?saved==="dark"\?"dark":"light"/.test(HTML));
 ok("theme: no hardcoded 'light' default fallback in theme()", !/localStorage\.getItem\(THEME_KEY\)\|\|"light"/.test(HTML));
 ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.wrap\{[^}]*padding:18px 16px calc\(var\(--footer-height/.test(HTML));
 
@@ -333,8 +335,8 @@ ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.w
 ok("header bar removed (no .tabbar)", !doc.querySelector(".tabbar"));
 ok("chrome: home icon present", !!doc.querySelector("#home-btn"));
 ok("chrome: fullscreen + theme buttons present", !!doc.querySelector("#fs-btn") && !!doc.querySelector("#theme-btn"));
-ok("chrome: fullscreen + theme are floating corner buttons (bottom-right)", /\.corner-btn\{[^}]*position:fixed/.test(HTML) && /#fs-btn\{bottom:72px\}/.test(HTML) && /#theme-btn\{bottom:20px\}/.test(HTML));
-ok("chrome: corner buttons aligned to right:20px", /\.corner-btn\{[^}]*right:20px/.test(HTML));
+ok("chrome: the utility stack holds Install · Theme · Fullscreen in that order", /stack\.appendChild\(installBtn\)[\s\S]{0,900}?stack\.appendChild\(themeBtn\)[\s\S]{0,900}?stack\.appendChild\(fsBtn\)/.test(HTML));
+ok("chrome: the utility stack is pinned bottom-right", /\.util-stack\{[^}]*position:fixed;bottom:20px;right:20px/.test(HTML));
 ok("chrome: home icon hidden on the landing (shows beyond it)", !doc.querySelector("#home-btn")?.classList.contains("show"));
 ok("landing: explore fab/popup removed (no plus-icon affordance)", !doc.querySelector(".explore-pop") && !/\.explore-fab:hover ~ \.explore-pop/.test(HTML));
 
@@ -641,9 +643,9 @@ ok("home icon: returns to the landing from a term screen", !!doc.querySelector("
 ok("hover: global subtle hover transition defined for interactive elements", /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn)\b[^}]*transition:transform .15s/.test(HTML) && /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn):hover\{[^}]*translateY\(-2px\)/.test(HTML));
 
 // ======================= LANDING — logo-width alignment =======================
-ok("landing: CTA row and countdown span the shared overlay measure", (() => {
+ok("landing: CTA row and countdown span the shared column measure", (() => {
   const cta = [...doc.querySelectorAll("style")].map((s) => s.textContent).join("");
-  return /\.hero-text\{[^}]*max-width:460px/.test(cta) && /.hero-panel .cta-row{[^}]*width:100%;max-width:100%/.test(cta) && /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(cta);
+  return /\.hero-text\{[^}]*width:min\(92vw,var\(--hero-logo-w,38vw\)\)/.test(cta) && /.hero-panel .cta-row{[^}]*width:100%;max-width:100%/.test(cta) && /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(cta);
 })());
 
 // ======================= PAGE ENGINE vs SERVER ENGINE =======================

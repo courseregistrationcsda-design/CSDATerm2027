@@ -382,8 +382,9 @@ ok(
   /Install page as app/.test(HTML),
 );
 ok(
-  "the install control is its own corner button, clear of fullscreen + theme",
-  /#install-btn\{bottom:124px/.test(HTML),
+  "the install control is its own corner button in the utility stack",
+  /\.util-stack\{[^}]*display:flex;flex-direction:column/.test(HTML) &&
+    /stack\.appendChild\(installBtn\)/.test(HTML),
 );
 ok(
   "the install button is hidden until the app can offer an install",
@@ -403,10 +404,9 @@ ok(
 
 // The install control must not disturb the existing chrome contracts.
 ok(
-  "the existing corner-button contracts are untouched",
-  /#fs-btn\{bottom:72px\}/.test(HTML) &&
-    /#theme-btn\{bottom:20px\}/.test(HTML) &&
-    /\.corner-btn\{[^}]*right:20px/.test(HTML),
+  "the utility stack pins Install, Theme and Fullscreen bottom-right",
+  /\.util-stack\{[^}]*bottom:20px;right:20px/.test(HTML) &&
+    /stack\.appendChild\(installBtn\)[\s\S]{0,900}?stack\.appendChild\(themeBtn\)[\s\S]{0,900}?stack\.appendChild\(fsBtn\)/.test(HTML),
 );
 
 // ============================================================
