@@ -87,8 +87,8 @@ ok("roadmap: module names rendered (fundamentals + 3D)", /Character Design Funda
 ok("roadmap: module meta shows sessions + mode", /7 sessions · Online/.test(text()));
 ok("roadmap: the redundant off-peak chip is gone from the left card head (it lives on the term detail)", !doc.querySelector(".rm-chip"));
 ok("roadmap: end-of-term milestone is still surfaced (as the portfolio deliverable)", /Portfolio Deliverable/.test(text()) && /End-of-Term Milestone|Portfolio Deliverable/.test(HTML));
-ok("roadmap: 'View full syllabus' button present", !!doc.querySelector("#rm-syllabus"));
-ok("roadmap(r8/r5): 'View full syllabus' is a solid #E01A59 button with white bold copy", /\.rm-syllabus\{[^}]*background:var\(--ed-accent\);color:#FFFFFF/.test(HTML) && /\.rm-syllabus\{[^}]*font-size:14px;font-weight:700/.test(HTML) && /\.rm-syllabus\{[^}]*padding:13px 22px/.test(HTML) && !/\.rm-syllabus\{[^}]*font-size:12px/.test(HTML));
+ok("roadmap(r13): footer CTA removed, header 'Full syllabus' link is the entry point", !doc.querySelector("#rm-syllabus") && !!doc.querySelector("#rm-syllabus-link"));
+ok("roadmap(r13): the artwork frame is uncropped and clickable", /\.rm-art-footer \.rm-spotlight-image\{[\s\S]{0,160}?object-fit:contain/.test(HTML) && /\.rm-art-frame\{[\s\S]{0,120}?border-radius:16px/.test(HTML));
 
 // ---- Estimator (right) ----
 ok("roadmap: estimator panel present", !!doc.querySelector(".rm-est"));
@@ -190,7 +190,7 @@ if(!doc.querySelector(".hero-text")){ win.eval('enroll=null; screen="home"; open
 // back to roadmap
 const navBtn2 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
 navBtn2?.click(); await sleep(120);
-doc.querySelector("#rm-syllabus")?.click();
+doc.querySelector("#rm-syllabus-link")?.click();
 await sleep(120);
 ok("roadmap: View full syllabus opens term detail (term-main)", !!doc.querySelector(".term-main"));
 ok("roadmap: syllabus window has no Tuition Summary (redundant)", !doc.querySelector(".term-side") && !/Tuition Summary/.test(doc.querySelector(".term-layout")?.textContent || ""));

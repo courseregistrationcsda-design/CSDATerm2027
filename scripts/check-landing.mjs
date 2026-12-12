@@ -340,7 +340,10 @@ ok("r11: roadmap stage rows are buttons linked to the active spotlight stage",
   /data-stage-toggle="\$\{stage\.id\}"/.test(HTML));
 ok("r11: the spotlight carousel supports swipe, keyboard, and arrow navigation", /rm-spotlight-prev[\s\S]*rm-spotlight-next/.test(HTML) && /event\.key==="ArrowRight"\?1:-1/.test(HTML) && /Math\.abs\(delta\)>=40/.test(HTML));
 ok("r11: spotlight keeps a single contained image and minimum usable height", /\.rm-spotlight\{[^}]*min-height:160px/.test(HTML) && /\.rm-spotlight-image\{[^}]*object-fit:contain/.test(HTML));
-ok("r11: only the explicit syllabus button opens the full syllabus", /left\.querySelector\("#rm-syllabus"\)\.onclick=/.test(HTML) && !/modsEl\.addEventListener\("click"/.test(HTML));
+// Round 13: the footer CTA was removed; the header link is the only syllabus entry.
+ok("r13: the footer 'View full syllabus' CTA is gone and the header link is the only syllabus entry",
+  !/id="rm-syllabus"/.test(HTML) && !/\.rm-syllabus\{/.test(HTML) &&
+  /left\.querySelector\("#rm-syllabus-link"\)/.test(HTML) && !/modsEl\.addEventListener\("click"/.test(HTML));
 ok("tuition summary uses compact vertical spacing without auto-pushing checkout", /\.rm-est\{[^}]*display:flex;flex-direction:column;gap:12px/.test(HTML) && !/rm-est-checkout\{margin-top:auto/.test(HTML));
 ok("promo pills expose detail strips and deep-midnight hover/focus tooltips", /\.rm-promo-detail\{[^}]*background:#EFECE6;color:#5C554C/.test(HTML) && /\.rm-pill-tooltip\{[^}]*background:var\(--cord-midnight-sink\);color:var\(--cord-mist\)/.test(HTML) && /\.rm-pill:hover \.rm-pill-tooltip,\.rm-pill:focus-visible \.rm-pill-tooltip\{opacity:1;visibility:visible\}/.test(HTML));
 ok("test drive is grouped and savings are emphasized beside the total", /\.rm-testdrive\{[^}]*justify-content:space-between[^}]*background:rgba\(239,236,230,\.7\)/.test(HTML) && /\.rm-price-total\{[^}]*justify-content:space-between/.test(HTML) && /\.rm-savings-pill\{[^}]*background:rgba\(92,225,230,\.16\);color:var\(--cord-cyan\)/.test(HTML));
@@ -371,8 +374,17 @@ ok("landing: explore fab/popup removed (no plus-icon affordance)", !doc.querySel
 
 // ======================= ROADMAP HUB (terms list folded in) + syllabus window =======================
 // Round 8: "View full syllabus" must be easily seen for navigation/discovery.
-ok("r8/r5: 'View full syllabus' is a solid #E01A59 button in every breakpoint", /\.rm-syllabus\{[^}]*background:var\(--ed-accent\)/.test(HTML) && /\.rm-syllabus\{[^}]*background:var\(--ed-accent\);color:#FFFFFF/.test(HTML) && /\.rm-syllabus\{[^}]*padding:13px 22px/.test(HTML) && /\.rm-syllabus\{[^}]*border-radius:10px/.test(HTML) && /body\.screen-roadmap \.rm-syllabus\{padding:11px 16px;font-size:13px\}/.test(HTML));
-ok("r8: 'View full syllabus' has hover affordance", /\.rm-syllabus:hover\{[^}]*translateY/.test(HTML));
+ok("r13: the artwork footer fills 100% width and the remaining card height",
+  /\.rm-mod-foot\.rm-art-footer\{[\s\S]{0,140}?width:100%;flex:1;display:flex;flex-direction:column/.test(HTML) &&
+  /\.rm-art-footer \.rm-spotlight\{[\s\S]{0,220}?min-height:240px/.test(HTML));
+ok("r13: artwork is uncropped (object-contain) on a #050507 studio canvas with concentric radii",
+  /\.rm-art-footer \.rm-spotlight-image\{[\s\S]{0,160}?object-fit:contain;object-position:center/.test(HTML) &&
+  /\.rm-art-frame\{[\s\S]{0,160}?border-radius:16px/.test(HTML) &&
+  /\.rm-art-footer \.rm-spotlight\{[\s\S]{0,240}?border-radius:12px[\s\S]{0,80}?background-color:#050507/.test(HTML) &&
+  !/\.rm-art-footer[^{]*\{[^}]*object-fit:cover/.test(HTML));
+ok("r13: the whole artwork frame is clickable and opens the artwork gallery",
+  /role="button" tabindex="0" aria-haspopup="dialog" aria-label="View Stage 0\$\{spotlightIndex\+1\} artworks/.test(HTML) &&
+  /artFrame\.addEventListener\("click"/.test(HTML) && /openArtworkBrowser\(\)/.test(HTML));
 const navBtn = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
 navBtn?.click(); await sleep(120);   // hero Navigate button → roadmap (hub)
 ok("r13: clicking the hero 'Navigate Masterclass Roadmap' button opens the masterclass roadmap", !!doc.querySelector("#app .rm-head, #app .rm-track, #app .rm-topbar"));
@@ -498,7 +510,7 @@ doc.querySelector(".artwork-browser-close")?.click(); await sleep(40);
 ok("roadmap artwork browser closes without leaving the roadmap", !doc.querySelector(".artwork-browser") && !!doc.querySelector(".rm-track"));
 ok("mobile milestone labels wrap into separate halves", /@media\(max-width:520px\)\{[\s\S]*?\.tl-lbl\{width:50%;white-space:normal;transform:none/.test(HTML));
 
-doc.querySelector("#rm-syllabus")?.click(); await sleep(120);            // → term detail
+doc.querySelector("#rm-syllabus-link")?.click(); await sleep(120);            // → term detail
 ok("term detail: 2/3 syllabus card + 1/3 gallery rail (.term-main / .term-rail)", !!doc.querySelector("#app .term-layout") && !!doc.querySelector("#app .term-main") && !!doc.querySelector("#app .term-rail") && !doc.querySelector("#app .term-side"));
 ok("term detail gallery is the clipped drag filmstrip, not a grid wall", !doc.querySelector("#app .home-gallery-grid") && !!doc.querySelector("#app .td-strip"));
 ok("term detail: NO Tuition Summary in this window (redundant)", !/Tuition Summary/.test(doc.querySelector("#app .term-layout")?.textContent || ""));
@@ -544,7 +556,7 @@ ok("term detail: no account number shown in app", !/0000007820893/.test(doc.quer
 
 // ======================= ENROLL — reached via roadmap "Reserve Seat" CTA (no bank) =======================
 // Back to the roadmap hub, then Reserve Seat on the active term → enroll wizard.
-doc.querySelector("#rm-syllabus")?.click(); await sleep(140);   // roadmap → term detail
+doc.querySelector("#rm-syllabus-link")?.click(); await sleep(140);   // roadmap → term detail
 doc.querySelector("#app .td-enroll")?.click(); await sleep(140); // term detail → enroll
 await sleep(100);
 const setVal = (id, v) => { const n = doc.getElementById(id); if (!n) return; n.value = v; n.dispatchEvent(new win.Event("input", { bubbles: true })); };
@@ -744,7 +756,7 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
   // Pick Term 1 (the term that is open for enrollment) before opening its
   // syllabus — earlier checks left the roadmap on Term 2.
   doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(140);
-  doc.querySelector("#rm-syllabus")?.click(); await sleep(160);
+  doc.querySelector("#rm-syllabus-link")?.click(); await sleep(160);
   Array.from(doc.querySelectorAll("#app .td-enroll, #app .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
   await sleep(160);
 
@@ -827,7 +839,7 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
     const nav4 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
     nav4?.click(); await sleep(140);
     doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(140);
-    doc.querySelector("#rm-syllabus")?.click(); await sleep(160);
+    doc.querySelector("#rm-syllabus-link")?.click(); await sleep(160);
     Array.from(doc.querySelectorAll("#app .td-enroll, #app .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
     await sleep(160);
     setVal("e-student", "No Mail Student");

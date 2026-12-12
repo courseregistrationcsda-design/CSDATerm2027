@@ -1054,12 +1054,75 @@ window.addEventListener("appinstalled",function(){
   @media(min-width:980px){ .rm-panel{grid-template-columns:7fr 5fr;gap:var(--sp-4);padding:var(--sp-4)} }
   .rm-left,.rm-est{min-width:0}
   .rm-left{display:flex;flex-direction:column}
+  .rm-left .rm-mod-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .rm-syllabus-link{
+    flex:0 0 auto;margin-top:2px;
+    font-size:12px;font-weight:700;color:#E01A59;text-decoration:none;
+    white-space:nowrap;border-radius:8px;padding:4px 2px;
+  }
+  .rm-syllabus-link:hover{text-decoration:underline}
+  .rm-syllabus-link:focus-visible{outline:2px solid #E01A59;outline-offset:2px}
+  @media(max-width:767px){ .rm-syllabus-link{font-size:11px} }
   .rm-mod-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line)}
   .rm-mod-head h4{font-size:var(--fs-md);font-weight:800;margin:4px 0 0}
   .rm-chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:10px;font-weight:700;background:var(--accent-bg);color:var(--accent-ink);border:1px solid var(--accent-line)}
   .rm-mods{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-3);border-radius:12px}
   /* ---- Progressive Stages: accordion cards + module sub-list ---- */
+  .rm-left{display:flex;flex-direction:column}
   .rm-stages{display:flex;flex-direction:column;gap:12px}
+  /* ---- Bottom artwork footer: the CTA is gone, so the artwork owns the space ---- */
+  .rm-mod-foot.rm-art-footer{
+    width:100%;flex:1;display:flex;flex-direction:column;
+    margin-top:14px;padding:0;border:none;background:transparent;gap:0;
+  }
+  .rm-art-frame{
+    width:100%;flex:1;display:flex;flex-direction:column;
+    border-radius:16px;border:1px solid #DCE6EC;background-color:#FFFFFF;
+    padding:8px;overflow:hidden;
+    transition:border-color .25s ease,box-shadow .25s ease;
+  }
+  .rm-art-frame:hover{border-color:#E01A59;box-shadow:0 6px 20px rgba(224,26,89,.16)}
+  .rm-art-frame:focus-within{border-color:#E01A59}
+  .rm-art-footer .rm-spotlight{
+    position:relative;flex:1 1 auto;width:100%;min-height:240px;
+    margin:0;padding:0;display:flex;align-items:center;justify-content:center;
+    border:1px solid transparent;border-radius:12px;overflow:hidden;
+    background-color:#050507;cursor:pointer;touch-action:pan-y;user-select:none;
+    outline:none;
+  }
+  .rm-art-footer .rm-spotlight:focus-visible{outline:2px solid #E01A59;outline-offset:2px}
+  /* Zero cropping: the full render stays visible against the studio black. */
+  .rm-art-footer .rm-spotlight-image{
+    display:block;width:100%;height:100%;min-height:0;
+    object-fit:contain;object-position:center;
+    border-radius:12px;overflow:hidden;background-color:#050507;
+    padding:0;transition:transform 250ms ease;
+  }
+  .rm-art-footer .rm-spotlight:hover .rm-spotlight-image{transform:scale(1.02)}
+  .rm-art-footer .rm-spotlight.dragging{cursor:grabbing}
+  /* Overlay badges: white pill top-centre, frosted stage tag bottom-left. */
+  .rm-art-footer .rm-spotlight-browse{
+    top:12px;left:50%;transform:translateX(-50%);
+    border:none;border-radius:9999px;padding:9px 16px;
+    background-color:#FFFFFF;color:#0F1C26;
+    font-size:12px;font-weight:600;white-space:nowrap;
+    box-shadow:0 4px 12px rgba(15,28,38,.16);
+    backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
+  .rm-art-footer .rm-spotlight-browse:hover{background-color:#F7FAFC}
+  .rm-art-footer .rm-spotlight-caption{
+    bottom:12px;left:12px;max-width:calc(100% - 24px);
+    background:rgba(15,28,38,.78);color:#FFFFFF;
+    font-size:11px;font-weight:700;letter-spacing:.05em;
+    border-radius:9999px;padding:6px 12px;
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  }
+  .rm-art-footer .rm-spotlight-dots{right:12px;bottom:12px}
+  @media(max-width:767px){
+    .rm-art-footer .rm-spotlight{min-height:200px;max-height:280px}
+    .rm-art-footer .rm-spotlight-browse{top:12px;padding:8px 14px;font-size:11px}
+    .rm-art-footer .rm-spotlight-caption{left:12px;bottom:12px;font-size:10px;padding:6px 10px}
+  }
   .rm-stage-card{
     background:#FFFFFF;border:1px solid #DCE6EC;border-radius:16px;overflow:hidden;
     transition:border-color .15s ease,box-shadow .15s ease;
@@ -1182,9 +1245,6 @@ window.addEventListener("appinstalled",function(){
   .rm-mod-foot{margin-top:14px;padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
   .rm-mod-foot .lbl{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ink5);margin:0}
   .rm-mod-foot .val{font-size:12px;font-weight:700;color:var(--ink-strong);margin:2px 0 0}
-  .rm-syllabus{font-size:clamp(13px,.9vw,16px);font-weight:800;color:var(--on-accent);background:var(--accent);cursor:pointer;border:none;border-radius:11px;padding:clamp(10px,.9vw,14px) clamp(14px,1.2vw,20px);box-shadow:0 2px 10px var(--shadow);transition:transform .12s,box-shadow .12s,filter .12s;white-space:nowrap;line-height:1.1}
-  .rm-syllabus:hover{transform:translateY(-1px);box-shadow:0 6px 16px var(--shadow);filter:brightness(1.05)}
-  .rm-syllabus:active{transform:translateY(0)}
   .rm-mod-foot{flex-wrap:wrap}
   .rm-est{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:var(--sp-3);display:flex;flex-direction:column;gap:12px}
   .rm-est-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
@@ -1430,7 +1490,6 @@ window.addEventListener("appinstalled",function(){
   .rm-mod-foot .rm-foot-right{display:flex;flex-direction:column;justify-content:center;gap:10px;flex:0 0 auto}
   .rm-mod-foot .lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ed-slate);margin:0}
   .rm-mod-foot .val{font-size:13px;font-weight:600;color:var(--ed-ink);margin:3px 0 0}
-  .rm-syllabus{
     display:inline-flex;align-items:center;gap:8px;
     border:none;border-radius:10px;padding:13px 22px;
     background:var(--ed-accent);color:#FFFFFF;
@@ -1438,10 +1497,6 @@ window.addEventListener("appinstalled",function(){
     box-shadow:0 2px 12px var(--ed-accent-glow);
     transition:background-color .18s ease,box-shadow .18s ease,transform .18s ease;
   }
-  .rm-syllabus:hover{background:#C8154F;box-shadow:0 6px 20px var(--ed-accent-glow)}
-  .rm-syllabus:active{transform:scale(.985)}
-  .rm-syllabus:focus-visible{outline:2px solid var(--ed-accent);outline-offset:3px}
-  @media(max-width:767px){ body.screen-roadmap .rm-syllabus{padding:11px 16px;font-size:13px} }
 
   /* ---- right card — Tuition Summary -------------------------------------- */
   .rm-est{display:flex;flex-direction:column;gap:0}
@@ -3246,6 +3301,7 @@ function renderRoadmap(app){
         <span class="rm-badge ${badgeOpenL?"open":"soon"}">${badgeOpenL?(ph.phase==="earlyBird"?`TERM ${activeTerm.index} · EARLY BIRD LIVE`:`TERM ${activeTerm.index} · ${ph.phase==="open"?"OPEN NOW":"IN PROGRESS"}`):ph.phase==="closed"?`TERM ${activeTerm.index} · CLOSED`:`TERM ${activeTerm.index} · OPENS ${rmShortDate(activeTerm.openingDate||activeTerm.startDate)}`}</span>
         <h4>${esc(activeTerm.name)} — 4 Progressive Stages</h4>
       </div>
+      <a class="rm-syllabus-link" href="#" id="rm-syllabus-link">Full syllabus →</a>
     </div>
     <div class="rm-mods rm-stages">${curriculumFor(activeTerm).map((stage,i)=>`
       <div class="rm-stage-card${expandedStageId===stage.id?" is-open":""}" data-stage-card="${stage.id}">
@@ -3268,8 +3324,9 @@ function renderRoadmap(app){
         </div>
       </div>`).join("")}
     </div>
-    <div class="rm-mod-foot">
-      <div class="rm-spotlight" role="region" tabindex="0" aria-label="${esc(activeTerm.name)}, Stage ${spotlightIndex+1}: ${esc(activeTerm.modules[spotlightIndex].name)}">
+    <div class="rm-mod-foot rm-art-footer">
+      <div class="rm-art-frame">
+      <div class="rm-spotlight" role="button" tabindex="0" aria-haspopup="dialog" aria-label="View Stage 0${spotlightIndex+1} artworks — ${esc(activeTerm.name)}, ${esc(activeTerm.modules[spotlightIndex].name)}">
         <img class="rm-spotlight-image is-entering" src="${spotlightSlide.src}" alt="${esc(spotlightSlide.alt)}" draggable="false">
         <button type="button" class="rm-spotlight-nav rm-spotlight-prev" aria-label="Previous artwork">‹</button>
         <button type="button" class="rm-spotlight-nav rm-spotlight-next" aria-label="Next artwork">›</button>
@@ -3279,11 +3336,8 @@ function renderRoadmap(app){
           ${activeTerm.modules.map((m,i)=>`<button type="button" class="rm-spotlight-dot${i===spotlightIndex?" active":""}" data-spotlight-stage="${i}" aria-label="Show Stage ${i+1} artwork" aria-pressed="${i===spotlightIndex}"></button>`).join("")}
         </div>
       </div>
-      <div class="rm-foot-right">
-        <button type="button" class="rm-syllabus" id="rm-syllabus">View full syllabus →</button>
       </div>
     </div>`;
-  left.querySelector("#rm-syllabus").onclick=()=>{ openTermId=activeTerm.id; screen="terms"; render(); scrollTop(); };
   const spotlight=left.querySelector(".rm-spotlight");
   const updateSpotlight=(stageIndex)=>{
     const index=(stageIndex+spotlightSlides.length)%spotlightSlides.length;
@@ -3300,7 +3354,7 @@ function renderRoadmap(app){
     void image.offsetWidth;
     image.classList.add("is-entering");
     spotlight.setAttribute("aria-label",`${activeTerm.name}, Stage ${index+1}: ${activeTerm.modules[index].name}`);
-    spotlight.querySelector(".rm-spotlight-caption").textContent=`STAGE 0${index+1} · ${activeTerm.modules[index].name}`;
+    spotlight.querySelector(".rm-spotlight-caption").textContent=`STAGE 0${index+1} • ${activeTerm.modules[index].name.toUpperCase()}`;
     spotlight.querySelectorAll(".rm-spotlight-dot").forEach((dot,i)=>{
       dot.classList.toggle("active",i===index);
       dot.setAttribute("aria-pressed",String(i===index));
@@ -3334,6 +3388,26 @@ function renderRoadmap(app){
   left.querySelectorAll(".rm-module-row").forEach((row)=>{
     row.addEventListener("click",()=>openModulePreview(activeTerm,Number(row.dataset.stageId),row.dataset.moduleCode,row));
   });
+  // Compact entry to the full syllabus window — the big footer button is gone,
+  // so term detail stays reachable from this header link.
+  const sylLink=left.querySelector("#rm-syllabus-link");
+  if(sylLink) sylLink.onclick=(e)=>{ e.preventDefault(); openTermId=activeTerm.id; screen="terms"; render(); scrollTop(); };
+  // The artwork frame is one big button: click / Enter / Space opens the same
+  // "View all artworks" gallery the pill opens. Inner controls stop propagation.
+  const artFrame=left.querySelector(".rm-spotlight");
+  if(artFrame){
+    artFrame.addEventListener("click",(event)=>{
+      if(event.target.closest&&event.target.closest("button")) return;   // pill/dots/arrows own their clicks
+      openArtworkBrowser();
+    });
+    artFrame.addEventListener("keydown",(event)=>{
+      if(event.target!==artFrame) return;
+      if(event.key==="Enter"||event.key===" "||event.key==="Spacebar"){
+        event.preventDefault();
+        openArtworkBrowser();
+      }
+    });
+  }
   spotlight.addEventListener("keydown",(event)=>{
     if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
     event.preventDefault();
