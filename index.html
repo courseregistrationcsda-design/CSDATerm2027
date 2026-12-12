@@ -1238,7 +1238,11 @@ window.addEventListener("appinstalled",function(){
      ========================================================================== */
   /* Roadmap: the shell scrolls as one document so the in-flow footer lands
      BELOW the cards instead of being pinned over them. */
-  body.screen-roadmap{background:var(--ed-canvas);height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
+  /* The pipeline panels drift ±4px on the micro-parallax engine. `clip` is the
+     primary guard (it cannot create a scroll container, so a drifting panel can
+     never open a horizontal bar); overflow-x:hidden is the fallback for engines
+     without `clip`. Same idiom as the hero shell. */
+  body.screen-roadmap{background:var(--ed-canvas);height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto;overflow-x:clip}
   body.screen-roadmap .wrap{flex:0 0 auto}
   body.screen-roadmap .footer{position:static;left:auto;right:auto;bottom:auto;z-index:auto}
   /* Dark mode is an opt-in reading theme for the HERO; the inner views of
@@ -1336,6 +1340,34 @@ window.addEventListener("appinstalled",function(){
   @media(min-width:980px){ .rm-panel{grid-template-columns:1.35fr 1fr;gap:20px} }
   .rm-left,.rm-est{min-width:0;background:var(--ed-card);border:1px solid var(--ed-hair);border-radius:16px;padding:clamp(24px,2vw,32px);box-shadow:var(--ed-card-shadow)}
   .rm-left{display:flex;flex-direction:column}
+  /* ---- Whisper-light 2.5D micro-parallax (Studio Pipeline + Stage modal) ----
+     Five outer shells drift on a flat X/Y translate (the same planes as
+     translate3d(x,y,0), just written to the independent `translate` property)
+     driven by pointer on desktop and the existing gyro engine on mobile.
+     Nothing inside them is ever transformed, so buttons, stage rows,
+     accordions and the artwork carousel keep their own transforms — hover
+     lift, focus ring, swipe track — exactly as they were.
+     Budget: term cards ±3/±2, studio panels ±4/±3, modal window ±5/±4. */
+  .rm-stage[data-micro-parallax],.rm-left[data-micro-parallax],
+  .rm-est[data-micro-parallax],.mp-card[data-micro-parallax]{
+    will-change:translate;
+    backface-visibility:hidden;
+  }
+  /* The drift is written to the independent `translate` property, NOT to
+     `transform`. The term cards already lift on :hover via
+     transform:translateY(-1px/-2px), and an inline transform would outrank
+     both. `translate` composes on top of `transform`, so the hover lift and
+     the ±3px drift coexist without the engine ever clobbering a focus state. */
+  /* Paused while the frosted modal is up: the background cards stop being
+     touched at all, so no GPU work is spent behind the glass. */
+  .micro-parallax-paused .rm-stage[data-micro-parallax],
+  .micro-parallax-paused .rm-left[data-micro-parallax],
+  .micro-parallax-paused .rm-est[data-micro-parallax]{
+    will-change:auto;
+  }
+  /* Text inside the drifting shells may never hyphenate into a fragment: at
+     360px the ±4px panel budget must not create a mid-word break. */
+  .rm-left[data-micro-parallax],.rm-est[data-micro-parallax]{hyphens:none;overflow-wrap:normal;word-break:normal}
 
   /* left card — header ------------------------------------------------------ */
   .rm-mod-head{
@@ -2647,6 +2679,9 @@ function render(){
   document.body.classList.toggle("screen-roadmap", screen==="roadmap");
   if(screen==="home"){ renderHome(app); startHeroParallax(); }
   else if(screen==="roadmap") renderRoadmap(app);
+  // The pipeline shells are fresh nodes after every render, so re-collect and
+  // (re)start; on any other screen this pins flat and stops the loop.
+  startMicroParallax();
   tickCountdowns();
 }
 
@@ -2869,6 +2904,9 @@ function bindModulePreview(term,stageIndex,triggerEl){
   const stage=stages[stageIndex];
   activeModalStageNumber=stage?stage.id:null;
   activeModalModule={stageId:stage?stage.id:null, code:expandedModuleId};
+  // The stage window is now on screen: the pipeline behind it stops drifting
+  // and the window itself takes the ±5/±4 budget.
+  startMicroParallax();
   ov.dataset.moduleCode=expandedModuleId||"";
   if(typeof roadmapSync==="function") try{ roadmapSync(stage?stage.id:null); }catch(err){}
 
@@ -2970,6 +3008,9 @@ function closeModulePreview(){
   if(modulePreviewKeyHandler){ document.removeEventListener("keydown",modulePreviewKeyHandler); modulePreviewKeyHandler=null; }
   document.body.style.overflow="";               // restore scrolling
   activeModalModule=null;
+  activeModalStageNumber=null;
+  document.body.classList.remove("micro-parallax-paused");
+  startMicroParallax();
   if(typeof spotLoopPause==="function") try{ spotLoopPause(); }catch(err){}
   if(modulePreviewReturnFocus&&modulePreviewReturnFocus.focus) modulePreviewReturnFocus.focus();
   modulePreviewReturnFocus=null;
@@ -4194,6 +4235,172 @@ function startHeroParallax(){
   }
   p.step=step;
   step();
+}
+
+/* ============================================================================
+   WHISPER-LIGHT 2.5D MICRO-PARALLAX — Studio Pipeline + Stage & Module Modal
+   ----------------------------------------------------------------------------
+   A second, entirely separate engine from the hero artboard. It transforms
+   only OUTER SHELLS, never inner content:
+
+     .rm-stage            Term 1-3 selector cards        ±3px X / ±2px Y
+     .rm-left             Progressive Stages panel       ±4px X / ±3px Y
+     .rm-est              Tuition Summary panel          ±4px X / ±3px Y
+     .mp-card             the 80% mirror-frosted window  ±5px X / ±4px Y
+
+   Translation only on X and Y — no rotateX/rotateY, no skew, no perspective —
+   so type and form controls can never distort. The offsets ride the
+   independent `translate` property rather than `transform`, which is what lets
+   the term cards keep their own :hover translateY lift (an inline transform
+   would have outranked it and frozen the lift).
+
+   Motion input is the normalised [-1,1] pair the hero engine already tracks
+   (mouse position, gyro tilt), so there is one source of truth and the two
+   engines can never disagree about where "the pointer" is. While a touch
+   gesture is in progress the shells hold still: a swipe inside the product
+   carousel must not also drag the panel it lives in.
+
+   The .mp-overlay backdrop is deliberately never touched: it stays fixed at
+   0px with its blur(18px) intact. While the modal is open
+   (activeModalStageNumber !== null) the background pipeline shells are parked
+   at the origin and dropped out of the target list, so no GPU work is spent on
+   cards behind the glass. */
+const MICRO_PARALLAX = {
+  lerp: 0.08,
+  // Rounding to 0.1px keeps subpixel text crisp instead of shimmering.
+  round: (v)=>Math.round(v*10)/10,
+  shells: [
+    { sel:".rm-stage",   maxX:3, maxY:2 },
+    { sel:".rm-left",    maxX:4, maxY:3 },
+    { sel:".rm-est",     maxX:4, maxY:3 },
+    { sel:".mp-card",    maxX:5, maxY:4 }
+  ]
+};
+const microParallax = { running:false, raf:0, cx:0, cy:0, nodes:[], step:null };
+const MICRO_REDUCED_MOTION = (typeof window!=="undefined" && window.matchMedia)
+  ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
+
+/* The 80% Stage modal owns the screen while it is up. */
+function microParallaxModalOpen(){
+  return activeModalStageNumber!==null || document.querySelector(".mp-overlay")!==null;
+}
+/* The two screens this effect belongs to, and nothing else. */
+function microParallaxOnScreen(){
+  return document.body.classList.contains("screen-roadmap");
+}
+function microParallaxPaused(){
+  return MICRO_REDUCED_MOTION || document.visibilityState==="hidden";
+}
+/* A finger on the glass is panning or swiping, not tilting. Hold the shells
+   dead still for the duration of the gesture so the product carousel's own
+   horizontal swipe never fights a drifting panel underneath it. */
+function microParallaxGestureHeld(){
+  return Boolean(heroParallax && heroParallax.touching);
+}
+
+/* Collect the shells that exist right now. Called after each render and each
+   modal open/close — never inside the frame loop, so layout is never read
+   while animating. */
+function microParallaxCollect(){
+  microParallax.nodes=[];
+  if(!microParallaxOnScreen()) return;
+  const modalOpen=microParallaxModalOpen();
+  document.body.classList.toggle("micro-parallax-paused", modalOpen);
+  MICRO_PARALLAX.shells.forEach((shell)=>{
+    // Modal open → the background pipeline shells sit out this pass entirely,
+    // and they are parked back at the origin on the way out so nothing behind
+    // the glass is left holding a stale offset.
+    if(modalOpen && shell.sel!==".mp-card"){
+      document.querySelectorAll(shell.sel).forEach((node)=>{
+        node.removeAttribute("data-micro-parallax");
+        node.style.translate="0px 0px";
+      });
+      return;
+    }
+    document.querySelectorAll(shell.sel).forEach((node)=>{
+      // The enrollment / pool / gallery shells borrow .mp-card; this effect is
+      // scoped to the Stage & Module modal only.
+      if(shell.sel===".mp-card" && !node.closest(".mp-overlay")) return;
+      if(shell.sel===".mp-card" && node.classList.contains("ep-card")) return;
+      node.setAttribute("data-micro-parallax","");
+      microParallax.nodes.push({ node, maxX:shell.maxX, maxY:shell.maxY });
+    });
+  });
+}
+
+function microParallaxPaint(){
+  const targets=microParallax.nodes;
+  // Normalised pointer / tilt, shared with the hero engine so both views
+  // respond to the same gesture with the same sign.
+  const t=heroParallax;
+  // Held during a touch gesture: ease toward the origin and stay there.
+  const held=microParallaxGestureHeld();
+  const tx=held ? 0 : ((t && typeof t.tx==="number") ? t.tx : 0);
+  const ty=held ? 0 : ((t && typeof t.ty==="number") ? t.ty : 0);
+  microParallax.cx+=(tx-microParallax.cx)*MICRO_PARALLAX.lerp;
+  microParallax.cy+=(ty-microParallax.cy)*MICRO_PARALLAX.lerp;
+  const cx=microParallax.cx, cy=microParallax.cy;
+  for(const t2 of targets){
+    const x=MICRO_PARALLAX.round(cx*t2.maxX);
+    const y=MICRO_PARALLAX.round(cy*t2.maxY);
+    // Independent `translate` property: flat X/Y only (zero rotation, zero
+    // perspective), GPU-composited, and it leaves each shell's own `transform`
+    // — hover lift, focus ring, modal animation — completely intact.
+    t2.node.style.translate=x+"px "+y+"px";
+  }
+}
+
+function microParallaxStop(){
+  if(microParallax.raf) cancelAnimationFrame(microParallax.raf);
+  microParallax.raf=0;
+  microParallax.running=false;
+}
+
+function microParallaxReset(){
+  microParallaxStop();
+  microParallax.cx=0; microParallax.cy=0;
+  document.documentElement.classList.remove("micro-parallax-live");
+  microParallax.nodes.forEach((t2)=>{ if(t2.node) t2.node.style.translate=""; });
+  document.querySelectorAll('[data-micro-parallax]').forEach((node)=>{
+    node.removeAttribute("data-micro-parallax");
+    node.style.translate="";
+  });
+}
+
+function startMicroParallax(){
+  microParallaxCollect();
+  if(microParallaxPaused() || !microParallaxOnScreen()){
+    microParallaxReset();
+    return;
+  }
+  if(microParallax.running) return;
+  microParallax.running=true;
+  document.documentElement.classList.add("micro-parallax-live");
+  const step=function(){
+    if(microParallaxPaused() || !microParallaxOnScreen()){
+      microParallaxReset();
+      return;
+    }
+    microParallaxPaint();
+    microParallax.raf=requestAnimationFrame(step);
+  };
+  microParallax.step=step;
+  step();
+}
+
+/* Reduced motion / hidden tab / leaving the screen: pin everything flat. */
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden"){
+    microParallaxReset();
+  }else if(!microParallax.running && !microParallaxPaused() && microParallaxOnScreen()){
+    startMicroParallax();
+  }
+});
+if(window.matchMedia){
+  const mq=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const onChange=function(){ if(mq.matches) microParallaxReset(); else startMicroParallax(); };
+  if(mq.addEventListener) mq.addEventListener("change",onChange);
+  else if(mq.addListener) mq.addListener(onChange);
 }
 
 function buildHero(){
