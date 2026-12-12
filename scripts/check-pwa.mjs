@@ -388,7 +388,7 @@ ok(
 );
 ok(
   "the install button is hidden until the app can offer an install",
-  /btn\.className="corner-btn hidden"/.test(HTML),
+  /className="corner-btn util-btn hidden"; installBtn\.id="install-btn"/.test(HTML),
 );
 ok(
   "the install nudge recurs every three minutes and auto-hides",

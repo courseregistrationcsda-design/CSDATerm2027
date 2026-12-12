@@ -75,7 +75,7 @@ ok("roadmap: header description mentions 14-week terms", /14-week term/.test(tex
 // ---- Pipeline track ----
 ok("roadmap: 3 stage cards rendered", doc.querySelectorAll(".rm-stage").length === 3);
 ok("roadmap: Term 1 stage is selected by default", doc.querySelectorAll(".rm-stage.selected").length === 1);
-ok("roadmap: stage shows Stage 01/02/03 labels", /Stage 01/.test(text()) && /Stage 02/.test(text()) && /Stage 03/.test(text()));
+ok("roadmap: stage selector drops the Stage 0N ornament (round-5 declutter)", !/Stage 01 →/.test(text()) && doc.querySelectorAll(".rm-stage").length === 3);
 ok("roadmap: term names rendered", /Character Concept Design to 3D/.test(text()) && /Original Content Production and Worldbuilding/.test(text()) && /Animation Production: 2D to 3D/.test(text()));
 ok("roadmap: term dates rendered", /January 11, 2027/.test(text()));
 ok("roadmap: portfolio deliverable shown per stage", doc.querySelectorAll(".rm-milestone").length === 3);
@@ -85,10 +85,10 @@ ok("roadmap: curriculum breakdown panel present", !!doc.querySelector(".rm-left"
 ok("roadmap: active term has 4 module rows", doc.querySelectorAll(".rm-left .rm-mod").length === 4);
 ok("roadmap: module names rendered (fundamentals + 3D)", /Character Design Fundamentals/.test(text()) && /3D Character Build and Rig/.test(text()));
 ok("roadmap: module meta shows sessions + mode", /7 sessions · Online/.test(text()));
-ok("roadmap: free off-peak lab chip shown", /Free Off-Peak Studio Lab Access/.test(text()));
+ok("roadmap: the redundant off-peak chip is gone from the left card head (it lives on the term detail)", !doc.querySelector(".rm-chip"));
 ok("roadmap: end-of-term milestone shown", /End-of-Term Milestone/.test(text()));
 ok("roadmap: 'View full syllabus' button present", !!doc.querySelector("#rm-syllabus"));
-ok("roadmap(r8): 'View full syllabus' is a prominent chip button (accent bg, bold, padded, not a 12px underline)", /\.rm-syllabus\{[^}]*background:var\(--accent\)/.test(HTML) && /\.rm-syllabus\{[^}]*font-weight:800/.test(HTML) && /\.rm-syllabus\{[^}]*padding:clamp\(/.test(HTML) && !/\.rm-syllabus\{[^}]*font-size:12px/.test(HTML));
+ok("roadmap(r8/r5): 'View full syllabus' is a solid #E01A59 button with white bold copy", /\.rm-syllabus\{[^}]*background:var\(--ed-accent\);color:#FFFFFF/.test(HTML) && /\.rm-syllabus\{[^}]*font-size:14px;font-weight:700/.test(HTML) && /\.rm-syllabus\{[^}]*padding:13px 22px/.test(HTML) && !/\.rm-syllabus\{[^}]*font-size:12px/.test(HTML));
 
 // ---- Estimator (right) ----
 ok("roadmap: estimator panel present", !!doc.querySelector(".rm-est"));
@@ -100,7 +100,7 @@ ok("roadmap: test-drive toggle rendered", !!doc.querySelector("[data-rmt]"));
 ok("roadmap: price total rendered with ₱", /₱/.test(doc.querySelector(".rm-price")?.textContent || ""));
 ok("roadmap: regular price shown for discounted plan", /Regular/.test(text()));
 ok("roadmap: save badge shown for early bird", /Save ₱/.test(text()));
-ok("roadmap: reserve CTA rendered", /Reserve Seat with/.test(doc.querySelector("#rm-reserve")?.textContent || ""));
+ok("roadmap: reserve CTA rendered", /Join the pool with/.test(doc.querySelector("#rm-reserve")?.textContent || ""));
 
 // ---- Interaction: switch delivery to online -> price updates ----
 const onlineBtn = Array.from(doc.querySelectorAll("[data-rmd]")).find(b => b.dataset.rmd === "online");
@@ -194,8 +194,8 @@ await sleep(120);
 ok("roadmap: View full syllabus opens term detail (term-main)", !!doc.querySelector(".term-main"));
 ok("roadmap: syllabus window has no Tuition Summary (redundant)", !doc.querySelector(".term-side") && !/Tuition Summary/.test(doc.querySelector(".term-layout")?.textContent || ""));
 ok("roadmap: syllabus window has NO 'Build course workflow' button", !doc.querySelector(".term-layout .btn-wf"));
-ok("roadmap(r9): 'View full syllabus' shows an Enroll now CTA below the syllabus list", (() => {
-  const btns = [...doc.querySelectorAll(".term-layout .cta-box")];
+ok("roadmap(r9/r5): the term detail anchors a full-width Enroll now CTA below the tabs", (() => {
+  const btns = [...doc.querySelectorAll(".term-layout .td-enroll")];
   return btns.some(b => /Enroll now/.test(b.textContent || ""));
 })());
 ok("roadmap: back button jumps to masterclass roadmap", /← Back to masterclass roadmap/.test(doc.querySelector(".back-btn")?.textContent || ""));

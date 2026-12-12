@@ -82,25 +82,41 @@ window.addEventListener("appinstalled",function(){
     --accent-cyan:var(--cord-cyan);
     --glow-magenta:rgba(224,26,89,.42);
     --glow-cyan:rgba(92,225,230,.42);
+
+    /* --- Round 5: Light Editorial Mode (Glacial Mist + Electric Magenta) --
+       The inner views are a flat editorial surface. These are the only
+       surface / type / accent values the roadmap, the term detail and every
+       modal may use. #E01A59 is the single chromatic accent. */
+    --ed-canvas:#DCE6EC;          /* whole-view canvas */
+    --ed-card:#F7FAFC;            /* elevated card */
+    --ed-nest:#EDF2F6;            /* nested surface, inactive pill, input */
+    --ed-nest-45:rgba(220,230,236,.45);
+    --ed-ink:#0F1C26;             /* headings, active labels */
+    --ed-slate:#4A6070;           /* secondary metadata */
+    --ed-accent:#E01A59;
+    --ed-hair:rgba(15,28,38,.08); /* 1px hairline */
+    --ed-edge:rgba(15,28,38,.10); /* card + pill border */
+    --ed-card-shadow:0 2px 12px rgba(15,28,38,.04);
+    --ed-accent-glow:rgba(224,26,89,.28);
   }
   /* ---------------------------------------------------------------- LIGHT
      Light Editorial Mode — inner syllabus / curriculum reading cards and
      information tabs: Glacial Mist reading surface, Abyssal Midnight headers,
      Stormy Slate body copy, cyan + magenta for active/interactive state. */
   :root{
-    --bg:var(--cord-editorial); --paper:#FFFFFF; --paper-2:var(--cord-editorial);
-    --surface:var(--cord-editorial-2);
-    --ink:var(--cord-midnight); --ink-strong:var(--cord-midnight);
-    --ink6:var(--cord-slate); --ink5:#4A6478;
-    --line:rgba(37,61,77,.16); --line2:rgba(37,61,77,.28);
+    --bg:var(--ed-canvas); --paper:var(--ed-card); --paper-2:var(--ed-canvas);
+    --surface:var(--ed-nest);
+    --ink:var(--ed-ink); --ink-strong:var(--ed-ink);
+    --ink6:var(--ed-slate); --ink5:var(--ed-slate);
+    --line:var(--ed-hair); --line2:rgba(15,28,38,.14);
     --charcoal:var(--cord-midnight); --charcoal-2:#0B1620; --charcoal-soft:var(--cord-slate);
     --brand:var(--cord-midnight); --on-brand:var(--cord-mist); --on-dark:#FFFFFF;
     --accent:var(--cord-magenta); --accent-ink:var(--cord-magenta-deep);
     --accent-on-dark:var(--cord-cyan); --accent-bg:rgba(224,26,89,.09);
     --accent-line:rgba(224,26,89,.30);
-    --link:var(--cord-cyan-deep); --error:var(--cord-magenta-deep);
-    --focus:var(--cord-cyan);
-    --tab-bg:rgba(255,255,255,.96);
+    --link:var(--ed-accent); --error:var(--cord-magenta-deep);
+    --focus:var(--ed-accent);   /* round 5: one accent in every inner view */
+    --tab-bg:rgba(247,250,252,.96);
     --shadow:rgba(15,28,38,.10); --shadow-lg:rgba(15,28,38,.22);
     --emerald:#0F766E; --emerald-bg:#ECFDF5; --emerald-line:#A7F3D0;
     --emerald-ink:#064E3B; --emerald-soft:#065F46;
@@ -108,7 +124,7 @@ window.addEventListener("appinstalled",function(){
     --sky-ink:var(--cord-slate);
     --amber:var(--cord-magenta-deep); --amber-bg:rgba(224,26,89,.08);
     --amber-line:rgba(224,26,89,.24); --amber-ink:#8E0F3C;
-    --t1:var(--cord-magenta); --t2:var(--cord-cyan-deep); --t3:var(--cord-slate);
+    --t1:var(--ed-accent); --t2:var(--ed-accent); --t3:var(--ed-accent);
     --r:16px;
   }
   /* ----------------------------------------------------------------- DARK
@@ -320,12 +336,12 @@ window.addEventListener("appinstalled",function(){
   .corner-btn:hover{border-color:var(--cord-magenta);color:var(--cord-magenta);box-shadow:0 10px 26px var(--glow-magenta)}
   .corner-btn:active{transform:scale(.94)}
   /* Light Mode (default): Glacial Mist surface, midnight glyph. */
-  .util-btn{background:rgba(220,230,236,.90);border-color:rgba(37,61,77,.26);color:var(--cord-midnight);
+  .util-stack .util-btn{background:rgba(220,230,236,.90);border-color:rgba(37,61,77,.26);color:var(--cord-midnight);
     -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-  .util-btn:hover{border-color:var(--cord-magenta);color:var(--cord-magenta)}
-  [data-theme="dark"] .util-btn{background:rgba(37,61,77,.86);border-color:rgba(220,230,236,.20);color:var(--cord-mist)}
-  [data-theme="dark"] .util-btn:hover{border-color:var(--cord-cyan);color:var(--cord-cyan);box-shadow:0 10px 26px var(--glow-cyan)}
-  #install-btn.util-btn.install-ready{border-color:var(--cord-cyan);color:var(--cord-cyan)}
+  .util-stack .util-btn:hover{border-color:var(--cord-magenta);color:var(--cord-magenta)}
+  [data-theme="dark"] .util-stack .util-btn{background:rgba(37,61,77,.86);border-color:rgba(220,230,236,.20);color:var(--cord-mist)}
+  [data-theme="dark"] .util-stack .util-btn:hover{border-color:var(--cord-cyan);color:var(--cord-cyan);box-shadow:0 10px 26px var(--glow-cyan)}
+  #install-btn.util-btn.install-ready{border-color:var(--ed-accent);color:var(--ed-accent)}
   @media(max-width:767px){
     .util-stack{bottom:calc(14px + env(safe-area-inset-bottom));right:14px;gap:8px}
     .corner-btn{width:38px;height:38px;border-radius:12px}
@@ -434,28 +450,22 @@ window.addEventListener("appinstalled",function(){
   /* Legibility scrim — darkens only the lower-left corner where the overlay
      lives, so the live CTAs and countdown stay readable over the bright "20"
      numerals while the rest of the artwork (creature, sky, trees) is untouched. */
+  /* Legibility ONLY where the copy actually sits. There is no full-screen
+     light wash any more: the forest, wordmark and creature render at full
+     contrast, and this dark wash is confined to the lower-left text zone so
+     the early-bird line stays readable on the dark forest floor. */
   .hero-scrim{
     position:absolute;inset:0;z-index:10;pointer-events:none;
     background:
-      /* Light Mode (default): a Glacial Mist wash that keeps dark copy crisp
-         over the forest without hiding the artwork. */
-      radial-gradient(86% 96% at 0% 62%, rgba(220,230,236,.86) 0%, rgba(220,230,236,.66) 32%, rgba(220,230,236,.26) 62%, rgba(220,230,236,0) 84%);
+      radial-gradient(72% 78% at 0% 74%, rgba(15,28,38,.82) 0%, rgba(15,28,38,.60) 34%, rgba(15,28,38,.22) 62%, rgba(15,28,38,0) 82%);
   }
-  [data-theme="dark"] .hero-scrim{
-    background:
-      radial-gradient(86% 96% at 0% 66%, rgba(15,28,38,.78) 0%, rgba(15,28,38,.52) 32%, rgba(15,28,38,.20) 62%, rgba(15,28,38,0) 84%);
-  }
-  /* The lower-left backdrop the stack sits on. The spec's 180deg wash is
-     applied here and horizontally masked, so it deepens the forest floor
-     under the copy without dimming the creature on the right. */
+  /* The 180deg floor wash, horizontally masked so it deepens only the strip
+     under the stack and never dims the creature on the right. */
   .hero-scrim::after{
     content:"";position:absolute;inset:0;pointer-events:none;
-    background:linear-gradient(180deg, rgba(220,230,236,.08) 0%, rgba(220,230,236,.62) 50%, rgba(220,230,236,.88) 100%);
-    -webkit-mask-image:linear-gradient(to right, #000 0%, #000 42%, rgba(0,0,0,.45) 60%, transparent 76%);
-    mask-image:linear-gradient(to right, #000 0%, #000 42%, rgba(0,0,0,.45) 60%, transparent 76%);
-  }
-  [data-theme="dark"] .hero-scrim::after{
-    background:linear-gradient(180deg, rgba(15,28,38,.10) 0%, rgba(15,28,38,.85) 50%, rgba(15,28,38,.96) 100%);
+    background:linear-gradient(180deg, rgba(15,28,38,0) 0%, rgba(15,28,38,.42) 46%, rgba(15,28,38,.80) 100%);
+    -webkit-mask-image:linear-gradient(to right, #000 0%, #000 40%, rgba(0,0,0,.42) 58%, transparent 74%);
+    mask-image:linear-gradient(to right, #000 0%, #000 40%, rgba(0,0,0,.42) 58%, transparent 74%);
   }
   /* iOS-only fallback: a quiet control that unlocks tilt parallax when the
      automatic first-tap permission prompt was not enough. */
@@ -559,18 +569,18 @@ window.addEventListener("appinstalled",function(){
     box-shadow:0 8px 24px var(--glow-magenta),inset 0 1px 0 rgba(255,255,255,.30);
   }
   .hero-panel .cta-box--secondary{
-    background:rgba(224,26,89,.13);color:var(--cord-magenta);border:1.5px solid var(--cord-magenta);
+    background:var(--cord-magenta);color:#FFFFFF;border:1.5px solid var(--cord-magenta-soft);
     box-shadow:0 8px 24px rgba(224,26,89,.18),inset 0 1px 0 rgba(255,255,255,.20);
   }
   [data-theme="dark"] .hero-panel .cta-box--secondary{
-    background:rgba(224,26,89,.20);color:#FFFFFF;
+    background:var(--cord-magenta);color:#FFFFFF;border-color:var(--cord-magenta-soft);
   }
   .hero-panel .cta-box--primary:hover,.hero-panel .cta-box--primary:focus-visible{
     background:var(--cord-magenta-deep);border-color:var(--cord-magenta);color:#FFFFFF;
     box-shadow:0 14px 34px var(--glow-magenta),0 0 0 4px rgba(224,26,89,.18),0 8px 20px rgba(15,28,38,.32);
   }
   .hero-panel .cta-box--secondary:hover,.hero-panel .cta-box--secondary:focus-visible{
-    background:var(--cord-magenta);border-color:var(--cord-magenta);color:#FFFFFF;
+    background:var(--cord-magenta-deep);border-color:var(--cord-magenta);color:#FFFFFF;
     box-shadow:0 14px 34px var(--glow-magenta),0 0 0 4px rgba(224,26,89,.18),0 8px 20px rgba(15,28,38,.32);
   }
   .hero-panel .cta-box--primary:active,.hero-panel .cta-box--primary.is-pressed{
@@ -622,16 +632,20 @@ window.addEventListener("appinstalled",function(){
     color:var(--cord-mist);
   }
   [data-theme="dark"] .hero-panel .cd-big .u span{color:var(--cord-cyan)}
+  /* The hero sits on the dark forest floor in BOTH themes, so the early-bird
+     line is Glacial Mist for readable contrast — legibility comes from the
+     local bottom-anchored wash, not from a full-screen light gradient. */
   .hero-panel .eb-text{
     margin:0;width:100%;max-width:100%;
     font-size:clamp(.625rem,.58rem + .3vw,.85rem);font-weight:800;
     letter-spacing:.09em;text-transform:uppercase;text-align:left;
-    color:var(--ink);hyphens:none;
+    color:var(--cord-mist);hyphens:none;
+    text-shadow:0 1px 8px rgba(15,28,38,.55);
     white-space:nowrap;
   }
-  .hero-panel .eb-text .eb-off{color:var(--cord-magenta)}
-  .hero-panel .eb-text .eb-hi{color:var(--cord-cyan-deep)}
-  .hero-panel .eb-text .eb-sep{color:var(--ink5);padding:0 .3em}
+  .hero-panel .eb-text .eb-off{color:var(--cord-magenta-soft)}
+  .hero-panel .eb-text .eb-hi{color:var(--cord-cyan)}
+  .hero-panel .eb-text .eb-sep{color:rgba(220,230,236,.62);padding:0 .3em}
   [data-theme="dark"] .hero-panel .eb-text{color:var(--cord-mist)}
   [data-theme="dark"] .hero-panel .eb-text .eb-off{color:var(--cord-magenta-soft)}
   [data-theme="dark"] .hero-panel .eb-text .eb-hi{color:var(--cord-cyan)}
@@ -702,16 +716,18 @@ window.addEventListener("appinstalled",function(){
   .btn-fx:active{transition-duration:.09s}
   .btn-fx[data-btn-fx="primary"]:hover,
   .btn-fx[data-btn-fx="primary"]:focus-visible{
-    box-shadow:0 0 0 1px rgba(224,26,89,.45),0 10px 28px var(--glow-magenta),0 0 22px rgba(224,26,89,.30)}
+    box-shadow:0 0 0 1px rgba(224,26,89,.28),0 10px 28px var(--ed-accent-glow)}
+  /* Round 5: primary gets the soft magenta glow; every secondary/neutral pill
+     gets a clean, quiet mist elevation — no cyan in the editorial shell. */
   .btn-fx[data-btn-fx="secondary"]:hover,
   .btn-fx[data-btn-fx="secondary"]:focus-visible,
   .btn-fx[data-btn-fx="neutral"]:hover,
   .btn-fx[data-btn-fx="neutral"]:focus-visible{
-    box-shadow:0 0 0 1px rgba(92,225,230,.42),0 10px 28px var(--glow-cyan),0 0 22px rgba(92,225,230,.26)}
-  .btn-fx:focus-visible{outline:2px solid var(--cord-cyan);outline-offset:2px}
+    box-shadow:0 0 0 1px rgba(15,28,38,.10),0 6px 18px rgba(15,28,38,.08)}
+  .btn-fx:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
   .btn-fx.is-pressed{transform:scale(.965)!important;transition-duration:.09s}
   .btn-fx-ripple{position:absolute;z-index:1;border-radius:50%;pointer-events:none;transform:scale(0);
-    background:radial-gradient(circle,rgba(92,225,230,.55) 0%,rgba(92,225,230,.18) 52%,rgba(92,225,230,0) 72%);
+    background:radial-gradient(circle,rgba(15,28,38,.16) 0%,rgba(15,28,38,.06) 52%,rgba(15,28,38,0) 72%);
     animation:btnFxRipple .62s cubic-bezier(.22,1,.36,1) forwards}
   .btn-fx[data-btn-fx="primary"] .btn-fx-ripple,
   .cta-box--primary .btn-fx-ripple{
@@ -1104,6 +1120,540 @@ window.addEventListener("appinstalled",function(){
   .rm-cta:disabled{opacity:.45;cursor:not-allowed}
   .rm-pool-form{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 
+  /* ============================================================================
+     ROUND 5 — LIGHT EDITORIAL MODE: MASTERCLASS ROADMAP & TUITION SUMMARY.
+     Flat #DCE6EC canvas, Frost White cards, hairline dividers, one accent.
+     No gradients, glows, icon squares or multi-colour badges inside this shell.
+     ========================================================================== */
+  body.screen-roadmap{background:var(--ed-canvas)}
+  /* Dark mode is an opt-in reading theme for the HERO; the inner views of
+     round 5 stay Light Editorial in both themes by design (Glacial Mist
+     canvas, Frost White cards, one magenta accent). */
+  [data-theme="dark"] body.screen-roadmap{background:var(--ed-canvas);color:var(--ed-ink)}
+  [data-theme="dark"] .rm-left,[data-theme="dark"] .rm-est,[data-theme="dark"] .term-main,
+  [data-theme="dark"] .rm-back,[data-theme="dark"] .rm-faq-link,[data-theme="dark"] .back-btn{
+    background:var(--ed-card);border-color:var(--ed-hair);color:var(--ed-ink);
+  }
+  [data-theme="dark"] .rm-stage{background:var(--ed-nest);border-color:var(--ed-hair)}
+  [data-theme="dark"] .rm-stage.selected{background:var(--ed-card);border-color:var(--ed-accent)}
+  [data-theme="dark"] .rm-stage h3,[data-theme="dark"] .rm-stage .rm-dates,
+  [data-theme="dark"] .rm-stage .rm-sessions,[data-theme="dark"] .rm-stage .rm-opens{color:var(--ed-ink)}
+  [data-theme="dark"] .rm-stage .rm-milestone .val{color:var(--ed-ink)}
+  [data-theme="dark"] .rm-head h2,[data-theme="dark"] .tld-title,[data-theme="dark"] .rm-mod .name,
+  [data-theme="dark"] .rm-est-head h4,[data-theme="dark"] .rm-price .total,
+  [data-theme="dark"] .curr-name,[data-theme="dark"] .td-note-row b{color:var(--ed-ink)}
+  [data-theme="dark"] .rm-head p,[data-theme="dark"] .rm-kicker,[data-theme="dark"] .tld-eyebrow,
+  [data-theme="dark"] .tld-meta,[data-theme="dark"] .rm-mod .meta,[data-theme="dark"] .curr-sub{color:var(--ed-slate)}
+  [data-theme="dark"] .rm-pill{background:var(--ed-nest);border-color:var(--ed-hair)}
+  [data-theme="dark"] .rm-pill.active{background:var(--ed-card);border-color:var(--ed-accent)}
+  [data-theme="dark"] .rm-pill .lbl,[data-theme="dark"] .rm-testdrive-title{color:var(--ed-ink)}
+  [data-theme="dark"] .rm-toggles,[data-theme="dark"] .rm-toggle{background:var(--ed-nest);color:var(--ed-slate)}
+  [data-theme="dark"] .rm-toggle.active{background:var(--ed-card);color:var(--ed-ink)}
+  [data-theme="dark"] .rm-promo-detail{background:var(--ed-nest);color:var(--ed-slate)}
+  [data-theme="dark"] .td-tab{color:var(--ed-slate)}
+  [data-theme="dark"] .td-tab.is-active{color:var(--ed-ink)}
+  [data-theme="dark"] .tld-pill{background:var(--ed-nest);border-color:var(--ed-hair);color:var(--ed-slate)}
+  body.screen-roadmap .wrap{padding:24px clamp(20px,3vw,48px) 96px}
+  body.screen-roadmap #app{display:block;height:auto;min-height:0}
+
+  /* ---- top bar ------------------------------------------------------------ */
+  .rm-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 34px;padding-left:54px}
+  .rm-back,.rm-faq-link{
+    display:inline-flex;align-items:center;gap:6px;
+    border:1px solid var(--ed-edge);border-radius:999px;
+    background:var(--ed-card);color:var(--ed-slate);
+    padding:9px 16px;font-size:13px;font-weight:600;
+    box-shadow:var(--ed-card-shadow);
+    transition:border-color .18s ease,color .18s ease,box-shadow .18s ease;
+  }
+  .rm-back:hover,.rm-faq-link:hover{border-color:var(--ed-accent);color:var(--ed-ink);box-shadow:0 2px 12px var(--ed-accent-glow)}
+  .rm-back:focus-visible,.rm-faq-link:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
+
+  /* ---- centred editorial header ------------------------------------------- */
+  .rm-head.section{margin:0 auto 40px;padding:0;max-width:720px;text-align:center}
+  .rm-head .rm-kicker{
+    font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ed-slate);margin:0;
+  }
+  .rm-head h2{
+    font-size:clamp(1.75rem,2.8vw,2.5rem);font-weight:800;line-height:1.14;
+    letter-spacing:-.022em;color:var(--ed-ink);margin:14px 0 0;
+  }
+  .rm-head p{font-size:15px;line-height:1.55;color:var(--ed-slate);margin:14px auto 0;max-width:600px}
+
+  /* ---- 3-column term selector --------------------------------------------- */
+  .rm-track{display:grid;grid-template-columns:1fr;gap:16px;margin:0 0 24px}
+  @media(min-width:880px){ .rm-track{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px} }
+  .rm-stage{
+    text-align:left;display:block;
+    border:1px solid var(--ed-hair);border-radius:14px;
+    background:var(--ed-nest);padding:22px;
+    box-shadow:none;
+    transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease,transform .18s ease;
+  }
+  .rm-stage:hover{background:var(--ed-card);border-color:var(--ed-edge);transform:translateY(-1px)}
+  .rm-stage.selected{
+    background:var(--ed-card);border:1.5px solid var(--ed-accent);
+    box-shadow:var(--ed-card-shadow);
+  }
+  .rm-stage:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
+  .rm-stage-no{display:none}
+  .rm-badge{
+    display:inline-block;border:1px solid transparent;border-radius:999px;
+    padding:4px 10px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  }
+  .rm-badge.open{background:var(--ed-accent);border-color:var(--ed-accent);color:#FFFFFF}
+  .rm-stage.selected .rm-badge.open{background:var(--ed-accent)}
+  .rm-badge.soon{background:var(--ed-nest);border-color:var(--ed-hair);color:var(--ed-slate)}
+  .rm-stage.selected .rm-badge.soon{background:var(--ed-nest);color:var(--ed-slate)}
+  .rm-stage h3{font-size:15px;font-weight:700;letter-spacing:-.01em;color:var(--ed-ink);margin:12px 0 0;line-height:1.3}
+  .rm-stage .rm-dates{font-size:13px;color:var(--ed-slate);margin:6px 0 0;font-weight:500}
+  .rm-stage .rm-opens{font-size:12px;color:var(--ed-slate);margin:6px 0 0;opacity:.8}
+  .rm-stage .rm-sessions{font-size:13px;color:var(--ed-slate);margin:2px 0 0}
+  .rm-stage .rm-milestone{margin-top:16px;padding-top:14px;border-top:1px solid var(--ed-hair)}
+  .rm-stage .rm-milestone .lbl{
+    font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ed-slate);margin:0;
+  }
+  .rm-stage .rm-milestone .val{font-size:13px;font-weight:600;color:var(--ed-ink);margin:4px 0 0;line-height:1.4}
+
+  /* ---- two-column main: 1.35fr / 1fr -------------------------------------- */
+  .rm-panel{
+    display:grid;gap:0;grid-template-columns:1fr;
+    background:transparent;border:none;border-radius:0;padding:0;margin:0;
+  }
+  @media(min-width:980px){ .rm-panel{grid-template-columns:1.35fr 1fr;gap:20px} }
+  .rm-left,.rm-est{min-width:0;background:var(--ed-card);border:1px solid var(--ed-hair);border-radius:16px;padding:clamp(24px,2vw,32px);box-shadow:var(--ed-card-shadow)}
+  .rm-left{display:flex;flex-direction:column}
+
+  /* left card — header ------------------------------------------------------ */
+  .rm-mod-head{
+    display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px;
+    padding:0 0 18px;border-bottom:1px solid var(--ed-hair);
+  }
+  .rm-mod-head h4{font-size:clamp(17px,1.4vw,20px);font-weight:700;letter-spacing:-.015em;color:var(--ed-ink);margin:8px 0 0;line-height:1.3}
+  .rm-chip{display:none}
+
+  /* left card — numbered stage rows with hairline dividers ------------------ */
+  .rm-mods{display:flex;flex-direction:column;margin:0;border-radius:0}
+  .rm-mod{
+    display:flex;width:100%;align-items:flex-start;gap:14px;
+    padding:18px 2px;border:none;border-bottom:1px solid var(--ed-hair);
+    border-radius:0;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer;
+    transition:background-color .18s ease;
+  }
+  .rm-mod:last-child{border-bottom:none}
+  .rm-mod:hover{background:rgba(237,242,246,.55)}
+  .rm-mod.active{background:transparent;box-shadow:none}
+  .rm-mod .num{
+    flex:0 0 auto;width:30px;height:30px;border-radius:9px;
+    background:var(--ed-nest);border:none;
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;color:var(--ed-slate);
+    transition:background-color .18s ease,color .18s ease;
+  }
+  .rm-mod.active .num{background:var(--ed-accent);color:#FFFFFF}
+  .rm-mod .name{font-size:15px;font-weight:600;color:var(--ed-ink);margin:4px 0 0;line-height:1.35}
+  .rm-mod.active .name{font-weight:700}
+  .rm-mod .meta{font-size:13px;color:var(--ed-slate);margin:3px 0 0}
+  .rm-mod:focus-visible{outline:2px solid var(--ed-accent);outline-offset:-2px}
+
+  /* left card — clipped artwork preview ------------------------------------ */
+  .rm-spotlight{
+    position:relative;display:flex;align-items:center;justify-content:center;
+    margin:20px 0 0;min-height:0;height:clamp(150px,20vh,210px);
+    overflow:hidden;border:none;border-radius:12px;background:var(--ed-nest);
+    user-select:none;touch-action:pan-y;cursor:grab;
+  }
+  .rm-spotlight.dragging{cursor:grabbing}
+  .rm-spotlight-image{
+    display:block;width:100%;height:100%;object-fit:cover;
+    transition:transform .18s ease,opacity .18s ease;pointer-events:none;
+  }
+  .rm-spotlight.is-dragging .rm-spotlight-image{transform:translateX(var(--drag-offset,0px));transition:none}
+  .rm-spotlight-nav,.rm-spotlight-dots{display:none}
+  .rm-spotlight-caption{
+    position:absolute;bottom:12px;left:12px;max-width:66%;overflow:hidden;
+    border-radius:999px;padding:5px 11px;
+    background:rgba(15,28,38,.62);color:#FFFFFF;
+    font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    text-overflow:ellipsis;white-space:nowrap;
+  }
+  .rm-spotlight-browse{
+    position:absolute;top:12px;right:12px;
+    border:1px solid rgba(255,255,255,.42);border-radius:999px;
+    padding:7px 13px;background:rgba(15,28,38,.52);color:#FFFFFF;
+    font-size:11px;font-weight:600;white-space:nowrap;
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    cursor:pointer;transition:background-color .18s ease;
+  }
+  .rm-spotlight-browse:hover{background:rgba(15,28,38,.72)}
+  .rm-spotlight:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
+  @media(prefers-reduced-motion:reduce){.rm-spotlight-image.is-entering{animation:none}}
+
+  /* left card — footer ------------------------------------------------------ */
+  .rm-mod-foot{
+    margin:20px 0 0;padding:0;border:none;border-radius:0;background:transparent;
+    display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  }
+  .rm-mod-foot .lbl{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ed-slate);margin:0}
+  .rm-mod-foot .val{font-size:13px;font-weight:600;color:var(--ed-ink);margin:3px 0 0}
+  .rm-syllabus{
+    display:inline-flex;align-items:center;gap:8px;
+    border:none;border-radius:10px;padding:13px 22px;
+    background:var(--ed-accent);color:#FFFFFF;
+    font-size:14px;font-weight:700;white-space:nowrap;line-height:1;
+    box-shadow:0 2px 12px var(--ed-accent-glow);
+    transition:background-color .18s ease,box-shadow .18s ease,transform .18s ease;
+  }
+  .rm-syllabus:hover{background:#C8154F;box-shadow:0 6px 20px var(--ed-accent-glow)}
+  .rm-syllabus:active{transform:scale(.985)}
+  .rm-syllabus:focus-visible{outline:2px solid var(--ed-accent);outline-offset:3px}
+  @media(max-width:767px){ body.screen-roadmap .rm-syllabus{padding:11px 16px;font-size:13px} }
+
+  /* ---- right card — Tuition Summary -------------------------------------- */
+  .rm-est{display:flex;flex-direction:column;gap:0}
+  .rm-est-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0 0 18px;border-bottom:1px solid var(--ed-hair)}
+  .rm-est-head h4,.rm-est>h4{font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--ed-ink);margin:0}
+  .rm-est-helper{font-size:13px;line-height:1.5;color:var(--ed-slate);margin:5px 0 0;max-width:34ch}
+  .rm-save{
+    display:inline-block;border-radius:999px;padding:5px 11px;
+    background:var(--ed-accent);color:#FFFFFF;
+    font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap;
+  }
+  .rm-label{
+    font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ed-slate);margin:20px 0 10px;
+  }
+  .rm-est-options>.rm-label:first-child{margin-top:20px}
+  .rm-pills{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .rm-pill{
+    position:relative;text-align:left;border:1px solid var(--ed-hair);border-radius:10px;
+    padding:11px 13px;background:var(--ed-nest);cursor:pointer;
+    transition:border-color .18s ease,background-color .18s ease,color .18s ease;
+  }
+  .rm-pill:hover{border-color:var(--ed-edge);background:var(--ed-card)}
+  .rm-pill:hover,.rm-pill:focus-visible{z-index:31}
+  .rm-pill.active{background:var(--ed-card);border:1.5px solid var(--ed-accent);color:var(--ed-ink)}
+  .rm-pill:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
+  .rm-pill-title{display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .rm-pill .lbl{font-size:13px;font-weight:600;display:block;line-height:1.3}
+  .rm-pill.active .lbl{font-weight:700}
+  .rm-pill-info{display:none}
+  .rm-pill .tag{font-size:11px;margin-top:3px;display:block;color:var(--ed-slate)}
+  .rm-pill.active .tag{color:var(--ed-accent);font-weight:600}
+  .rm-pill-tooltip{
+    position:absolute;bottom:calc(100% + 6px);left:0;z-index:30;display:block;
+    width:max-content;max-width:min(280px,75vw);padding:10px;border-radius:8px;
+    background:var(--ed-ink);color:#F7FAFC;
+    font-size:11px;font-weight:400;line-height:1.45;
+    box-shadow:0 10px 26px rgba(15,28,38,.18);
+    opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s,visibility .15s;
+  }
+  .rm-pill:hover .rm-pill-tooltip,.rm-pill:focus-visible .rm-pill-tooltip{opacity:1;visibility:visible}
+  .rm-promo-detail{
+    margin:12px 0 0;padding:11px 14px;border:1px solid var(--ed-hair);border-radius:9px;
+    background:var(--ed-nest);color:var(--ed-slate);font-size:12px;line-height:1.5;
+  }
+  /* inline module selection */
+  .rm-modsel{display:flex;flex-direction:column;gap:8px;margin-top:2px}
+  .rm-modsel-btn{
+    display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;
+    border:1px solid var(--ed-hair);border-radius:10px;padding:11px 13px;
+    background:var(--ed-nest);cursor:pointer;
+    transition:border-color .18s ease,background-color .18s ease;
+  }
+  .rm-modsel-btn:hover{border-color:var(--ed-edge);background:var(--ed-card)}
+  .rm-modsel-btn.active{border:1.5px solid var(--ed-accent);background:var(--ed-card)}
+  .rm-modsel-btn .ms-name{font-size:13px;font-weight:600;color:var(--ed-ink)}
+  .rm-modsel-btn .ms-meta{font-size:12px;color:var(--ed-slate)}
+  .rm-modsel-btn.active .ms-meta{color:var(--ed-accent);font-weight:600}
+  /* delivery segmented toggle */
+  .rm-toggles{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--ed-hair);border-radius:10px;background:var(--ed-nest);padding:3px}
+  .rm-toggle{
+    border:none;border-radius:8px;padding:9px 10px;
+    font-size:12px;font-weight:600;text-align:center;
+    background:transparent;color:var(--ed-slate);cursor:pointer;
+    transition:background-color .18s ease,color .18s ease,box-shadow .18s ease;
+  }
+  .rm-toggle:hover{color:var(--ed-ink)}
+  .rm-toggle.active{background:var(--ed-card);color:var(--ed-ink);font-weight:700;box-shadow:var(--ed-card-shadow)}
+  .rm-toggle:focus-visible{outline:2px solid var(--ed-accent);outline-offset:1px}
+  /* fee rows + total */
+  .rm-est-checkout{display:flex;flex-direction:column;gap:16px;margin-top:20px}
+  .rm-testdrive{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;border:none;background:transparent;border-radius:0}
+  .rm-testdrive-copy{min-width:0}
+  .rm-testdrive-title{font-size:12px;font-weight:600;color:var(--ed-ink);margin:0;letter-spacing:0;text-transform:none}
+  .rm-testdrive-description{font-size:12px;line-height:1.45;color:var(--ed-slate);margin:2px 0 0}
+  .rm-testdrive .rm-toggle{flex:0 0 auto;border:1px solid var(--ed-edge);border-radius:999px;padding:7px 13px;font-size:11px;background:var(--ed-card);color:var(--ed-slate);white-space:nowrap}
+  .rm-testdrive .rm-toggle.active{border-color:var(--ed-accent);color:var(--ed-accent);font-weight:700}
+  .rm-price{margin:0;padding:16px 0 0;border-top:1px solid var(--ed-hair)}
+  .rm-price .row{font-size:13px;color:var(--ed-slate);display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+  .rm-price .row.base{margin-top:0}
+  .rm-price .base-amount.discounted{text-decoration:line-through;color:var(--ed-slate);opacity:.75}
+  .rm-price .row.discount{font-weight:600;color:var(--ed-accent)}
+  .rm-price .row.testdrive-credit{font-weight:600;color:var(--ed-accent)}
+  .rm-price-total{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--ed-hair)}
+  .rm-price-total-label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ed-slate);margin:0}
+  .rm-price .total{font-size:clamp(26px,2.4vw,32px);font-weight:800;letter-spacing:-.02em;line-height:1.1;color:var(--ed-ink);margin-top:2px}
+  .rm-savings-pill{
+    flex:0 0 auto;border-radius:999px;padding:6px 11px;
+    background:rgba(224,26,89,.10);color:var(--ed-accent);
+    border:1px solid rgba(224,26,89,.28);
+    font-size:11px;font-weight:700;white-space:nowrap;
+  }
+  .rm-price .td-note{font-size:12px;color:var(--ed-slate);margin-top:8px;font-weight:500}
+  .rm-cta{
+    width:100%;margin:0;border:none;border-radius:11px;padding:16px;
+    font-size:15px;font-weight:700;
+    background:var(--ed-accent);color:#FFFFFF;cursor:pointer;
+    box-shadow:0 4px 18px var(--ed-accent-glow);
+    transition:background-color .18s ease,box-shadow .18s ease,transform .12s ease;
+  }
+  .rm-cta:hover{background:#C8154F;box-shadow:0 8px 26px var(--ed-accent-glow)}
+  .rm-cta:active{transform:scale(.975)}
+  .rm-cta:focus-visible{outline:2px solid var(--ed-accent);outline-offset:3px}
+  .rm-cta:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .rm-pool-form{margin-top:16px;padding-top:16px;border-top:1px solid var(--ed-hair)}
+
+  /* ============================================================================
+     ROUND 5 — LIGHT EDITORIAL MODE: TERM CLASS DETAIL.
+     2/3 Frost White reading card + 1/3 borderless drag filmstrip.
+     ========================================================================== */
+  body.screen-roadmap .wrap{padding-bottom:96px}
+  .term-layout{
+    display:grid;grid-template-columns:1fr;gap:20px;
+    background:transparent;border:none;border-radius:0;padding:0;
+  }
+  @media(min-width:1024px){
+    .term-layout{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+  }
+  .term-main{
+    min-width:0;background:var(--ed-card);border:1px solid var(--ed-hair);border-radius:16px;
+    padding:clamp(24px,2.2vw,40px);box-shadow:var(--ed-card-shadow);
+  }
+  .back-btn{
+    display:inline-flex;align-items:center;gap:6px;
+    border:1px solid var(--ed-edge);border-radius:999px;background:var(--ed-card);
+    color:var(--ed-slate);padding:9px 16px;font-size:13px;font-weight:600;
+    box-shadow:var(--ed-card-shadow);margin:0 0 20px;
+    transition:border-color .18s ease,color .18s ease;
+  }
+  .back-btn:hover{border-color:var(--ed-accent);color:var(--ed-ink);transform:none;box-shadow:var(--ed-card-shadow)}
+  .back-btn:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
+
+  /* ---- two-tab bar -------------------------------------------------------- */
+  .td-tabs{display:flex;align-items:center;gap:28px;border-bottom:1px solid var(--ed-hair);margin:0 0 24px}
+  .td-tab{
+    position:relative;border:none;background:transparent;cursor:pointer;
+    padding:0 0 12px;font-size:14px;font-weight:600;color:var(--ed-slate);
+    transition:color .18s ease;
+  }
+  .td-tab::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:transparent;transition:background-color .18s ease}
+  .td-tab:hover{color:var(--ed-ink)}
+  .td-tab.is-active{color:var(--ed-ink);font-weight:700}
+  .td-tab.is-active::after{background:var(--ed-accent)}
+  .td-tab:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
+
+  /* ---- header ------------------------------------------------------------- */
+  .tld-eyebrow{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ed-slate)}
+  .tld-title{font-size:clamp(1.75rem,2.8vw,2.5rem);font-weight:800;letter-spacing:-.022em;color:var(--ed-ink);margin:10px 0 0;line-height:1.14}
+  .tld-meta{font-size:13px;color:var(--ed-slate);margin:12px 0 0}
+  .tld-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .tld-pill{
+    display:inline-flex;align-items:center;gap:8px;
+    background:var(--ed-nest);border:1px solid var(--ed-hair);border-radius:999px;
+    padding:7px 14px;font-size:12px;font-weight:500;color:var(--ed-slate);
+  }
+  .tld-pill-dot{display:none}
+  .tld-pill-clock b{font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ed-ink);font-variant-numeric:tabular-nums;margin-left:4px}
+
+  /* ---- information notes -------------------------------------------------- */
+  .td-notes{margin-top:24px;border-top:1px solid var(--ed-hair)}
+  .td-note-row{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--ed-hair)}
+  .td-note-row:last-child{border-bottom:none}
+  .td-note-row span{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ed-slate)}
+  .td-note-row b{font-size:13px;font-weight:600;color:var(--ed-ink);text-align:right}
+
+  /* ---- curriculum --------------------------------------------------------- */
+  .tld-sec{margin-top:32px}
+  .tld-h2{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ed-slate);margin:0 0 4px}
+  .curr-flow{display:flex;flex-direction:column}
+  .curr-row{display:flex;gap:16px;padding:18px 0;border-top:1px solid var(--ed-hair);align-items:flex-start}
+  .curr-row:first-child{border-top:none;padding-top:14px}
+  .curr-thumb{
+    flex:0 0 auto;width:36px;height:36px;border-radius:9px;
+    background:var(--ed-nest);border:none;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .curr-thumb svg{width:20px;height:20px;stroke-width:1.5;color:var(--ed-ink)}
+  .curr-body{display:flex;gap:12px;flex:1;min-width:0}
+  .curr-num{font:700 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ed-slate);flex:0 0 auto;line-height:1.5;padding-top:1px}
+  .curr-text{min-width:0}
+  .curr-name{font-size:15px;font-weight:600;color:var(--ed-ink);margin:0;line-height:1.35}
+  .curr-sub{font-size:13px;color:var(--ed-slate);margin:4px 0 0;line-height:1.5}
+
+  /* ---- milestone line ----------------------------------------------------- */
+  .tl-track{position:relative;height:74px;margin-top:14px}
+  .tl-line{position:absolute;left:0;right:0;top:28px;height:1px;background:var(--ed-hair)}
+  .tl-dot{position:absolute;top:23px;width:9px;height:9px;border-radius:999px;transform:translateX(-50%);background:var(--ed-accent);border:2px solid var(--ed-card);box-shadow:0 0 0 1px var(--ed-accent)}
+  .tl-lbl{position:absolute;top:44px;transform:translateX(-50%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap}
+  .tl-lbl-end{transform:translateX(-100%)}
+  .tl-lbl span{font-size:11px;font-weight:600;color:var(--ed-ink)}
+  .tl-lbl b{font-size:11px;font-weight:500;color:var(--ed-slate);font-style:normal}
+
+  /* ---- anchored Enroll CTA ------------------------------------------------ */
+  .td-enroll{
+    width:100%;margin:28px 0 0;border:none;border-radius:11px;padding:16px;
+    background:var(--ed-accent);color:#FFFFFF;
+    font-size:15px;font-weight:700;cursor:pointer;
+    box-shadow:0 4px 18px var(--ed-accent-glow);
+    transition:background-color .18s ease,box-shadow .18s ease,transform .12s ease;
+  }
+  .td-enroll:hover{background:#C8154F;box-shadow:0 8px 26px var(--ed-accent-glow)}
+  .td-enroll:active{transform:scale(.985)}
+  .td-enroll:focus-visible{outline:2px solid var(--ed-accent);outline-offset:3px}
+
+  /* ---- 1/3 vertical filmstrip -------------------------------------------- */
+  .term-rail{min-width:0}
+  .td-strip{
+    position:relative;overflow:hidden;height:clamp(420px,74vh,760px);
+    cursor:grab;touch-action:pan-x;user-select:none;
+    -webkit-mask-image:linear-gradient(180deg,transparent 0%,#000 9%,#000 91%,transparent 100%);
+    mask-image:linear-gradient(180deg,transparent 0%,#000 9%,#000 91%,transparent 100%);
+  }
+  .td-strip.is-dragging{cursor:grabbing}
+  .td-strip-track{display:flex;flex-direction:column;gap:14px;will-change:transform}
+  .td-card{
+    position:relative;flex:0 0 auto;margin:0;overflow:hidden;
+    border:none;border-radius:12px;background:var(--ed-nest);
+    aspect-ratio:4/5;
+  }
+  .td-card img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+  .td-card figcaption{
+    position:absolute;left:0;right:0;bottom:0;
+    padding:26px 14px 12px;
+    background:linear-gradient(180deg,rgba(15,28,38,0) 0%,rgba(15,28,38,.72) 100%);
+  }
+  .td-card figcaption span{
+    font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#FFFFFF;
+  }
+  .td-strip:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
+  @media(prefers-reduced-motion:reduce){ .td-strip-track{transition:none} }
+  @media(max-width:1023px){
+    .td-strip{height:clamp(320px,52vh,520px)}
+    .td-card{aspect-ratio:16/10}
+  }
+
+  /* ============================================================================
+     ROUND 5 — LIGHT EDITORIAL MODE: MODALS, SHEETS, DRAWERS, LIGHTBOX.
+     The round-4 dark re-declaration of the token set is overridden here so
+     every overlay reads as Frost White on a soft mist scrim, with magenta as
+     the only chromatic accent.
+     ========================================================================== */
+  .wf-pop,.mod-pop,.legal-pop,.install-pop,.gallery-lb,.artwork-browser,.pool-pop,.faq-pop,.mail-pop{
+    --bg:var(--ed-canvas); --paper:var(--ed-card); --paper-2:var(--ed-canvas);
+    --surface:var(--ed-nest);
+    --ink:var(--ed-ink); --ink-strong:var(--ed-ink); --ink6:var(--ed-slate); --ink5:var(--ed-slate);
+    --line:var(--ed-hair); --line2:rgba(15,28,38,.14);
+    --charcoal:var(--ed-ink); --on-dark:#FFFFFF;
+    --brand:var(--ed-accent); --on-brand:#FFFFFF;
+    --accent:var(--ed-accent); --accent-ink:var(--ed-accent);
+    --accent-bg:rgba(224,26,89,.10); --accent-line:rgba(224,26,89,.28);
+    --accent-on-dark:var(--ed-accent);
+    --focus:var(--ed-accent);
+    --shadow:rgba(15,28,38,.06); --shadow-lg:rgba(15,28,38,.12);
+  }
+  .wf-pop,.mod-pop,.legal-pop,.install-pop{
+    background:rgba(220,230,236,.82);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  }
+  .wf-card,.mod-card,.legal-card,.install-card,.artwork-browser-card,.gallery-lb-card{
+    background:var(--ed-card);
+    border:1px solid var(--ed-hair);
+    border-radius:16px;
+    box-shadow:0 18px 48px rgba(15,28,38,.10);
+  }
+  .wf-card,.mod-card,.legal-card,.install-card{padding:clamp(24px,2.4vw,36px)}
+  .wf-card h2,.mod-card h2,.legal-card h2,.install-card h2,.artwork-browser-head h2{
+    font-size:20px;font-weight:700;letter-spacing:-.015em;color:var(--ed-ink);
+  }
+  .wf-card p,.mod-card p,.legal-card p,.install-card p{color:var(--ed-slate)}
+  .pop-x{
+    flex:0 0 auto;width:34px;height:34px;border-radius:10px;
+    border:1px solid var(--ed-hair);background:var(--ed-nest);color:var(--ed-slate);
+    font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;
+    transition:background-color .18s ease,color .18s ease,border-color .18s ease;
+  }
+  .pop-x:hover{background:var(--ed-card);border-color:var(--ed-edge);color:var(--ed-ink)}
+  .pop-x:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
+  /* form controls inside sheets */
+  .wf-card input,.wf-card select,.wf-card textarea,
+  .mod-card input,.mod-card select,.mod-card textarea,
+  .legal-card input,.mod-card textarea,.pool-pop input,.faq-pop input{
+    background:var(--ed-nest);border:1px solid var(--ed-hair);border-radius:10px;
+    color:var(--ed-ink);padding:11px 13px;font-size:14px;
+  }
+  .wf-card input:focus,.wf-card textarea:focus,.wf-card select:focus,
+  .mod-card input:focus,.mod-card textarea:focus{
+    outline:none;border-color:var(--ed-accent);box-shadow:0 0 0 3px rgba(224,26,89,.14);
+  }
+  .wf-card label,.mod-card label{color:var(--ed-slate);font-size:12px;font-weight:600}
+  /* primary action inside any sheet */
+  .wf-card .btn-black,.wf-card .btn-wf,.wf-card .btn-block,
+  .mod-card .btn-black,.mod-card .btn-wf,.mod-card .btn-block,
+  .legal-card .btn-black,.legal-card .btn-wf{
+    background:var(--ed-accent);color:#FFFFFF;border:none;border-radius:10px;
+    font-weight:700;box-shadow:0 2px 12px var(--ed-accent-glow);
+  }
+  .wf-card .btn-black:hover,.wf-card .btn-wf:hover,.mod-card .btn-black:hover,.mod-card .btn-wf:hover{
+    background:#C8154F;
+  }
+  .wf-card .btn-ghost,.mod-card .btn-ghost,.wf-card .btn-outline,.mod-card .btn-outline{
+    background:var(--ed-nest);border:1px solid var(--ed-hair);color:var(--ed-slate);
+  }
+  .legal-tab{
+    border:1px solid var(--ed-hair);background:var(--ed-nest);color:var(--ed-slate);
+    border-radius:999px;font-weight:600;
+  }
+  .legal-tab.is-active{background:var(--ed-accent);border-color:var(--ed-accent);color:#FFFFFF}
+  /* lightbox: mist scrim, white card, magenta caption */
+  .gallery-lb{background:rgba(220,230,236,.90);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .gallery-lb-card{padding:16px}
+  .gallery-lb-card img{box-shadow:0 18px 48px rgba(15,28,38,.16);border-radius:10px}
+  .gallery-lb-cap{align-items:flex-start;text-align:left;color:var(--ed-ink);width:100%;padding:0 2px 2px}
+  .gallery-lb-cap .tg-kind{color:var(--ed-accent);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+  .gallery-lb-title{font-size:15px;font-weight:600;color:var(--ed-ink);margin:2px 0 0}
+  /* artwork browser sheet */
+  .artwork-browser{background:rgba(220,230,236,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .artwork-browser-head{background:var(--ed-card);border-bottom:1px solid var(--ed-hair)}
+  .artwork-browser-head p{color:var(--ed-slate);font-size:12px}
+  .artwork-browser-close{
+    border:1px solid var(--ed-hair);background:var(--ed-nest);color:var(--ed-slate);
+    border-radius:999px;font-size:18px;
+  }
+  .artwork-browser-close:hover{color:var(--ed-ink);border-color:var(--ed-edge)}
+  .artwork-browser-gallery{padding:24px}
+  .home-gallery-filter-btn{
+    border:1px solid var(--ed-hair);background:var(--ed-nest);color:var(--ed-slate);
+    border-radius:999px;font-weight:600;font-size:12px;
+  }
+  .home-gallery-filter-btn-active{background:var(--ed-accent);border-color:var(--ed-accent);color:#FFFFFF}
+  .home-gallery-kicker{color:var(--ed-slate)}
+  .home-gallery-item{border-radius:12px;overflow:hidden;background:var(--ed-nest);border:none}
+  .home-gallery-badge span{
+    background:rgba(15,28,38,.62);color:#FFFFFF;font-size:10px;font-weight:700;
+    letter-spacing:.08em;text-transform:uppercase;border-radius:999px;
+  }
+  .home-gallery-overlay{background:linear-gradient(180deg,rgba(15,28,38,0) 45%,rgba(15,28,38,.55) 100%)}
+  /* install nudge / guide */
+  .install-nudge{background:var(--ed-card);border:1px solid var(--ed-hair);box-shadow:0 14px 36px rgba(15,28,38,.12);color:var(--ed-ink)}
+  .install-nudge-copy strong{color:var(--ed-ink);font-weight:700}
+  .install-nudge-copy span{color:var(--ed-slate)}
+  .install-nudge-action{background:var(--ed-accent);border-color:var(--ed-accent);color:#FFFFFF;font-weight:700;border-radius:9px}
+  .install-badge{background:var(--ed-nest);border:1px solid var(--ed-hair);color:var(--ed-ink);border-radius:12px}
+
   @media(max-width:767px){
     body.screen-roadmap{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
     body.screen-roadmap .wrap{flex:0 0 auto;min-height:auto;overflow:visible;margin:0 auto;padding:18px 20px 24px}
@@ -1140,65 +1690,8 @@ window.addEventListener("appinstalled",function(){
     body.screen-roadmap .rm-testdrive{padding:9px 11px}
     body.screen-roadmap .rm-promo-detail{margin-top:6px;padding:7px 9px}
   }
-  @media(min-width:1024px){
-    body.screen-roadmap{height:100dvh;min-height:0;overflow:hidden}
-    body.screen-roadmap .wrap{flex:1 1 auto;min-height:0;overflow:hidden;margin:0 auto;padding:10px 40px 0}
-    body.screen-roadmap #app{display:grid;height:100%;min-height:0;grid-template-rows:auto auto minmax(0,1fr);gap:clamp(8px,1.15vh,12px)}
-    body.screen-roadmap .rm-header{min-width:0}
-    body.screen-roadmap .rm-topbar{margin:0 0 4px;padding-left:54px}
-    body.screen-roadmap .rm-head.section{margin:0}
-    body.screen-roadmap .rm-head h2{font-size:clamp(22px,2.35vw,30px);margin-top:2px}
-    body.screen-roadmap .rm-head p{max-width:none;margin-top:3px;font-size:12px;line-height:1.35}
-    body.screen-roadmap .rm-track{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;min-height:0}
-    body.screen-roadmap .rm-stage{padding:12px 14px}
-    body.screen-roadmap .rm-stage>div:first-child{margin-bottom:5px!important}
-    body.screen-roadmap .rm-stage h3{margin-top:4px;font-size:13px}
-    body.screen-roadmap .rm-stage .rm-dates{margin-top:3px;font-size:11px}
-    body.screen-roadmap .rm-stage .rm-sessions{font-size:10px}
-    body.screen-roadmap .rm-stage .rm-milestone{margin-top:6px;padding-top:6px}
-    body.screen-roadmap .rm-stage .rm-milestone .val{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:11px}
-    body.screen-roadmap .rm-panel{height:100%;min-height:0;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:12px;margin:0;padding:12px}
-    body.screen-roadmap .rm-left{height:100%;min-height:0;justify-content:space-between;overflow-y:auto}
-    body.screen-roadmap .rm-mod-head{gap:6px;padding-bottom:8px}
-    body.screen-roadmap .rm-mod-head h4{margin-top:2px;font-size:14px}
-    body.screen-roadmap .rm-mods{flex:0 0 auto;min-height:0;gap:8px;margin-top:8px}
-    body.screen-roadmap .rm-mod{align-items:center;gap:8px;padding:7px 9px}
-    body.screen-roadmap .rm-mod .num{width:24px;height:24px}
-    body.screen-roadmap .rm-mod .name{font-size:12px}
-    body.screen-roadmap .rm-mod .meta{font-size:10px}
-    body.screen-roadmap .rm-spotlight{flex:1 1 0;min-height:160px;margin:10px 0}
-    body.screen-roadmap .rm-spotlight-image{min-height:160px}
-    body.screen-roadmap .rm-mod-foot{flex:0 0 auto;flex-wrap:nowrap;gap:8px;margin-top:8px;padding:8px}
-    body.screen-roadmap .rm-mod-foot>div{min-width:0}
-    body.screen-roadmap .rm-mod-foot .val{font-size:11px}
-    body.screen-roadmap .rm-syllabus{padding:10px 12px;font-size:12px}
-    body.screen-roadmap .rm-est{height:100%;min-height:0;overflow-y:auto;padding:10px}
-    body.screen-roadmap .rm-est-head{flex:0 0 auto}
-    body.screen-roadmap .rm-est-options{min-width:0}
-    body.screen-roadmap .rm-est-checkout{margin-top:0}
-    body.screen-roadmap .rm-est>h4{font-size:14px}
-    body.screen-roadmap .rm-est-helper{font-size:11px}
-    body.screen-roadmap .rm-est .rm-label{margin:6px 0 4px;font-size:9px}
-    body.screen-roadmap .rm-est-options>.rm-label:first-child{margin-top:6px}
-    body.screen-roadmap .rm-pills{gap:6px}
-    body.screen-roadmap .rm-pill{padding:5px 8px;border-radius:9px}
-    body.screen-roadmap .rm-pill .lbl{font-size:11px}
-    body.screen-roadmap .rm-pill .tag{margin-top:1px;font-size:9px}
-    body.screen-roadmap .rm-toggles{gap:5px}
-    body.screen-roadmap .rm-toggle{padding:5px 8px;font-size:10px}
-    body.screen-roadmap .rm-price{margin-top:0;padding-top:7px}
-    body.screen-roadmap .rm-price .row{font-size:11px}
-    body.screen-roadmap .rm-price .total{margin-top:4px;font-size:26px}
-    body.screen-roadmap .rm-savings-pill{padding:5px 8px;font-size:10px}
-    body.screen-roadmap .rm-testdrive{padding:8px 10px}
-    body.screen-roadmap .rm-testdrive-description{font-size:10px}
-    body.screen-roadmap .rm-price .td-note{margin-top:4px}
-    body.screen-roadmap .rm-cta{margin-top:8px;padding:10px;font-size:12px}
-    body.screen-roadmap .footer{position:static;left:auto;right:auto;bottom:auto;z-index:auto;flex:0 0 auto;padding:8px 12px;text-align:center;font-size:11px}
-    body.screen-roadmap .home-icon{top:8px;left:8px}
-    body.screen-roadmap .rm-topbar{padding-left:54px}
-    body.screen-roadmap .corner-btn{right:max(4px,calc((100vw - 1440px)/2 + 4px))}
-  }
+  /* Round 5: desktop sizing for the roadmap/term views lives in the Light
+     Editorial layer below — this legacy fixed-height block is gone. */
 
   /* Base CTA button look — accent fill, bold white label, shadow. The hero
      overrides this with its own larger variant. */
@@ -1910,7 +2403,7 @@ function buildChrome(){
   stack.setAttribute("aria-label","App controls");
 
   // 1. Install App — shows the PWA prompt or the manual install sheet.
-  const installBtn=el("button"); installBtn.className="corner-btn util-btn"; installBtn.id="install-btn";
+  const installBtn=el("button"); installBtn.className="corner-btn util-btn hidden"; installBtn.id="install-btn";
   installBtn.type="button";
   installBtn.title="Install app";
   installBtn.setAttribute("aria-label","Install app");
@@ -2184,13 +2677,9 @@ function renderRoadmap(app){
       ? (p.phase==="earlyBird"?`TERM ${t.index} · EARLY BIRD LIVE`:`TERM ${t.index} · ${p.phase==="open"?"OPEN NOW":"IN PROGRESS"}`)
       : `TERM ${t.index} · OPENS ${rmShortDate(t.enrollmentFrom)}`;
     const b=el("button"); b.type="button"; b.className="rm-stage"+(isSelected?" selected":"");
-    b.innerHTML=`<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px">
-        <span class="rm-badge ${badgeOpen?"open":"soon"}">${badgeText}</span>
-        <span class="rm-stage-no">Stage 0${idx+1} →</span>
-      </div>
+    b.innerHTML=`<span class="rm-badge ${badgeOpen?"open":"soon"}">${badgeText}</span>
       <h3>${esc(t.name)}</h3>
       <p class="rm-dates">${fmtDate(t.startDate)} – ${fmtDate(t.endDate)}</p>
-      ${!badgeOpen?`<p class="rm-opens">Enrollment opens ${fmtDate(t.enrollmentFrom)}</p>`:""}
       <p class="rm-sessions">${t.weeks} weeks · ${t.sessions} sessions</p>
       <div class="rm-milestone">
         <p class="lbl">Portfolio Deliverable</p>
@@ -2223,7 +2712,6 @@ function renderRoadmap(app){
         <span class="rm-badge ${badgeOpenL?"open":"soon"}">${badgeOpenL?(ph.phase==="earlyBird"?`TERM ${activeTerm.index} · EARLY BIRD LIVE`:`TERM ${activeTerm.index} · OPEN NOW`):`TERM ${activeTerm.index} · OPENS ${rmShortDate(activeTerm.enrollmentFrom)}`}</span>
         <h4>${esc(activeTerm.name)} — 4 Progressive Stages</h4>
       </div>
-      <span class="rm-chip">Free Off-Peak Studio Lab Access</span>
     </div>
     <div class="rm-mods">${activeTerm.modules.map((m,i)=>`
       <button type="button" class="rm-mod${i===spotlightIndex?" active":""}" data-spotlight-stage="${i}" aria-pressed="${i===spotlightIndex}">
@@ -2348,7 +2836,7 @@ function renderRoadmap(app){
   right.innerHTML=`<div class="rm-est-head">
       <div>
         <h4>Tuition Summary</h4>
-        <p class="rm-est-helper">Select any promo, delivery track, or test drive option below to customize your tuition.</p>
+        <p class="rm-est-helper">Pick a bundle and a delivery track. The total updates as you go.</p>
       </div>
       ${savings>0?`<span class="rm-save">Save ${php(savings)}</span>`:""}
     </div>
@@ -2365,8 +2853,8 @@ function renderRoadmap(app){
       ${modSel}
       <p class="rm-label">Delivery Track</p>
       <div class="rm-toggles">
-        <button type="button" class="rm-toggle ${rmState.delivery==="f2f"?"active":""}" data-rmd="f2f">Face-to-Face ${rmState.delivery==="f2f"?"✓":""}</button>
-        <button type="button" class="rm-toggle ${rmState.delivery==="online"?"active":""}" data-rmd="online">Online / After-Office ${rmState.delivery==="online"?"✓":""}</button>
+        <button type="button" class="rm-toggle ${rmState.delivery==="f2f"?"active":""}" data-rmd="f2f" aria-pressed="${rmState.delivery==="f2f"}">Face-to-Face</button>
+        <button type="button" class="rm-toggle ${rmState.delivery==="online"?"active":""}" data-rmd="online" aria-pressed="${rmState.delivery==="online"}">Online</button>
       </div>
     </div>
     <div class="rm-est-checkout">
@@ -2375,7 +2863,7 @@ function renderRoadmap(app){
           <p class="rm-testdrive-title">Optional ₱1,500 Test Drive</p>
           <p class="rm-testdrive-description">Try Week 1 before committing • Deducted from tuition</p>
         </div>
-        <button type="button" class="rm-toggle ${rmState.testDrive?"active":""}" data-rmt="1">Deduct ₱1,500 ${rmState.testDrive?"✓":""}</button>
+        <button type="button" class="rm-toggle ${rmState.testDrive?"active":""}" data-rmt="1" aria-pressed="${rmState.testDrive}">${rmState.testDrive?"Deducted":"Apply"}</button>
       </div>
       <div class="rm-price">
         <div class="row base"><span>Base Tuition (${rmState.delivery==="f2f"?"Face-to-Face":"Online / After-Office"})</span><span class="base-amount${savings>0?" discounted":""}">${php(rawTotal)}</span></div>
@@ -2391,7 +2879,7 @@ function renderRoadmap(app){
         </div>
         ${rmState.testDrive&&discTotal>0?`<p class="td-note">${php(testDriveCredit)} Test Drive paid now · ${php(dueAfter)} remaining balance</p>`:""}
       </div>
-      <button type="button" class="rm-cta" id="rm-reserve">${isInactive?"Join the pool →":`Reserve Seat with ${rmPlan.label} →`}</button>
+      <button type="button" class="rm-cta" id="rm-reserve">${isInactive?"Join the pool →":`Join the pool with ${rmPlan.label} →`}</button>
     </div>
     `;
   right.querySelectorAll("[data-rmp]").forEach(b=>b.onclick=()=>{ rmState.planId=b.dataset.rmp; render(); });
@@ -2890,49 +3378,79 @@ function currThumb(i,color){
 /* Left column: header + vertical curriculum flow + milestone timeline. */
 function renderTermLeft(app,t){
   const cd=countdownParts(t.startDate,new Date());
+  const ph=phaseForTerm(t,new Date());
+  // ---------- two-tab bar: Information | Content (Certificate and Community
+  // are gone in round 5 — two tabs, one 2px magenta underline) ----------
+  const tabs=el("div"); tabs.className="td-tabs"; tabs.setAttribute("role","tablist");
+  const paneInfo=el("div"); paneInfo.className="td-pane"; paneInfo.setAttribute("role","tabpanel");
+  const paneContent=el("div"); paneContent.className="td-pane"; paneContent.setAttribute("role","tabpanel"); paneContent.hidden=true;
+  const tabDefs=[{key:"info",label:"Information",pane:paneInfo},{key:"content",label:"Content",pane:paneContent}];
+  const tabBtns=[];
+  tabDefs.forEach((def,idx)=>{
+    const b=el("button"); b.type="button"; b.className="td-tab"+(idx===0?" is-active":"");
+    b.setAttribute("role","tab"); b.textContent=def.label;
+    b.onclick=()=>{
+      tabBtns.forEach((x,i)=>x.classList.toggle("is-active",i===idx));
+      tabDefs.forEach((d,i)=>{ d.pane.hidden=i!==idx; });
+      b.setAttribute("aria-selected","true");
+      tabBtns.forEach((x,i)=>{ if(i!==idx) x.setAttribute("aria-selected","false"); });
+    };
+    b.setAttribute("aria-selected",idx===0?"true":"false");
+    tabBtns.push(b); tabs.appendChild(b);
+  });
+
+  // ---------- INFORMATION: editorial header + fee/promise notes ----------
   const head=el("div"); head.className="tld-head";
   head.innerHTML=`<div class="tld-eyebrow">Term ${t.index}</div>
     <h1 class="tld-title">${t.name}</h1>
-    <p class="tld-meta">Term ${t.index}: ${fmtDate(t.startDate)} – ${fmtDate(t.endDate)} • ${t.weeks} Weeks • ${t.sessions} Sessions</p>
+    <p class="tld-meta">${fmtDate(t.startDate)} – ${fmtDate(t.endDate)} · ${t.weeks} weeks · ${t.sessions} sessions</p>
     <div class="tld-badges">
-      <span class="tld-pill"><span class="tld-pill-dot" style="background:${t.color}"></span>Included: Free Off-Peak Studio Lab Access at Upper Bonifacio Studio</span>
+      <span class="tld-pill">Included: Free Off-Peak Studio Lab Access at Upper Bonifacio Studio</span>
       ${cd.future?`<span class="tld-pill tld-pill-clock">Starts in <b data-cd-inline="${t.startDate}"></b></span>`:`<span class="tld-pill tld-pill-clock">Term in progress</span>`}
     </div>`;
-  app.appendChild(head);
-  renderTermCurriculum(app,t);
-  renderTermTimeline(app,t);
+  paneInfo.appendChild(head);
+  const infoNotes=el("div"); infoNotes.className="td-notes";
+  infoNotes.innerHTML=`<div class="td-note-row"><span>Delivery</span><b>${SCHEDULE.days.join(", ")} · ${SCHEDULE.format}</b></div>
+    <div class="td-note-row"><span>Milestone</span><b>${esc(rmMilestone(t))}</b></div>
+    <div class="td-note-row"><span>Seats</span><b>One seat at a time · 12 per studio cohort</b></div>`;
+  paneInfo.appendChild(infoNotes);
 
-  // CTA below the syllabus list. Active terms (enrollment open) → "Enroll
-  // now" starts enrollment for this term. Inactive terms (enrollment not
-  // open yet) → "Join the pool" opens the pool sign-up popup instead.
-  const ph=phaseForTerm(t,new Date());
-  const cta=el("button"); cta.className="cta-box"; cta.style.cssText="margin-top:clamp(20px,3vw,32px)";
+  // ---------- CONTENT: 4-stage hairline curriculum + milestone line ----------
+  renderTermCurriculum(paneContent,t);
+  renderTermTimeline(paneContent,t);
+
+  app.appendChild(tabs);
+  app.appendChild(paneInfo);
+  app.appendChild(paneContent);
+
+  // ---------- anchored full-width Enroll CTA ----------
+  const cta=el("button"); cta.className="td-enroll";
   if(ph.enrollable){
-    cta.textContent="Enroll now";
+    cta.innerHTML='<span class="btn-label">Enroll now<span class="btn-arrow" aria-hidden="true">→</span></span>';
     cta.onclick=()=>{ if(!calc.termId||TERMS.every(x=>x.id!==calc.termId)) calc.termId=t.id; enroll={step:0,termId:t.id,plan:calc.plan,mode:calc.mode,schedule:calc.schedule,moduleIds:[...calc.moduleIds],legacyScope:calc.legacyScope,student:"",parentName:"",parentPhone:"",parentEmail:"",policiesAgreed:false}; screen="enroll"; render(); scrollTop(); };
   } else {
-    cta.textContent="Join the pool";
+    cta.innerHTML='<span class="btn-label">Join the pool<span class="btn-arrow" aria-hidden="true">→</span></span>';
     cta.onclick=()=>{ openPoolPop(t.name); };
   }
   app.appendChild(cta);
 }
 
-/* Vertical curriculum flow: 4 unboxed rows, thumbnail + numbered heading + schedule. */
+/* Vertical curriculum flow: 4 hairline-separated rows, a light 36px icon frame,
+   numbered heading and one quiet metadata line. */
 function renderTermCurriculum(app,t){
   const mods=moduleSchedule(t);
   const sec=el("section"); sec.className="tld-sec";
-  sec.innerHTML=`<h2 class="tld-h2">Curriculum</h2>
-    <p class="xtiny muted" style="margin:4px 0 0">Four progressive stages across the term.</p>`;
+  sec.innerHTML=`<h2 class="tld-h2">Curriculum</h2>`;
   const flow=el("div"); flow.className="curr-flow";
   mods.forEach((m,i)=>{
     const row=el("div"); row.className="curr-row";
     row.innerHTML=`
-      <div class="curr-thumb">${currThumb(i,t.color)}</div>
+      <div class="curr-thumb">${currThumb(i,"#0F1C26")}</div>
       <div class="curr-body">
-        <div class="curr-num">${i+1}.</div>
+        <div class="curr-num">${i+1}</div>
         <div class="curr-text">
           <h3 class="curr-name">${m.name}</h3>
-          <p class="curr-sub">${m.sessions} sessions · ${m.mode==="Online"?"Online":"Face-to-Face"} · ${m.slot} · ${fmtDate(m.firstIso)} – ${fmtDate(m.finalIso)} · ${m.days.join(" · ")}</p>
+          <p class="curr-sub">${m.sessions} sessions · ${m.mode==="Online"?"Online":"Face-to-Face"} · ${m.slot} · ${fmtDate(m.firstIso)} – ${fmtDate(m.finalIso)}</p>
         </div>
       </div>`;
     flow.appendChild(row);
@@ -2940,12 +3458,10 @@ function renderTermCurriculum(app,t){
   sec.appendChild(flow); app.appendChild(sec);
 }
 
-/* Bottom milestone timeline: thin line, two markers.
-   The two checkpoints are the campaign anchors — the Monday that starts
-   week 7 and the Monday that starts week 12. They are the same dates the
-   payment plan bills against, so a parent reading the term screen and a
-   parent reading their payment schedule see one date, not two.
-   The marker sits where that date actually falls on the term's span. */
+/* Bottom milestone line: thin hairline track, two small magenta dots.
+   The two checkpoints are the campaign anchors — the Monday that starts week 7
+   and the Monday that starts week 12. Same dates the payment plan bills
+   against, so a parent reading the term screen sees one date, not two. */
 function renderTermTimeline(app,t){
   const midIso=weekDate(t,7), finIso=weekDate(t,12);
   const span=Math.round((parseDate(t.endDate)-parseDate(t.startDate))/86400000);
@@ -2955,14 +3471,96 @@ function renderTermTimeline(app,t){
   sec.innerHTML=`<h2 class="tld-h2">Milestone</h2>
     <div class="tl-track">
       <div class="tl-line"></div>
-      <div class="tl-dot" style="left:${midPct}%;background:${t.color}"></div>
+      <div class="tl-dot" style="left:${midPct}%"></div>
       <div class="tl-lbl" style="left:${midPct}%"><span>Week 7 · Midterms</span><b>${fmtDate(midIso)}</b></div>
-      <div class="tl-dot" style="left:${finPct}%;background:${t.color}"></div>
+      <div class="tl-dot" style="left:${finPct}%"></div>
       <div class="tl-lbl tl-lbl-end" style="left:${finPct}%"><span>Week 12 · Final Projects</span><b>${fmtDate(finIso)}</b></div>
     </div>`;
   app.appendChild(sec);
 }
 
+/* Right rails: a full-height vertical filmstrip of real work. One-to-one
+   pointer/touch drag with momentum inertia; a click under the 5px threshold
+   opens the lightbox. Trainer and student work are tagged in the caption. */
+const TD_STRIP=[
+  {src:"/art/ibaga-character-sheet-csda-png.webp",cap:"Ibaga character sheet",kind:"Trainer Work"},
+  {src:"/art/art-23.jpg",cap:"Composition No. 23",kind:"Student Work"},
+  {src:"/art/3d-showcase-csda-jpg.webp",cap:"Rigged 3D showcase",kind:"Trainer Work"},
+  {src:"/art/art-splash.jpg",cap:"Splash study — colour & form",kind:"Student Work"},
+  {src:"/art/pinnading-character-process-csda-png.webp",cap:"Pinading process",kind:"Trainer Work"},
+  {src:"/art/art-25.jpg",cap:"Composition No. 25",kind:"Student Work"},
+  {src:"/art/inv-lou09-csda-png.webp",cap:"Environment archway",kind:"Student Work"},
+  {src:"/art/sea-slugs-character-sheet-csda-png.webp",cap:"Sea Slugs sheet",kind:"Trainer Work"}
+];
+function renderTermFilmstrip(host){
+  const strip=el("div"); strip.className="td-strip";
+  strip.setAttribute("role","group"); strip.setAttribute("aria-label","Term gallery — drag to browse");
+  const track=el("div"); track.className="td-strip-track";
+  // repeat the set so the loop always has cards bleeding past both edges
+  TD_STRIP.concat(TD_STRIP).forEach((item,i)=>{
+    const card=el("figure"); card.className="td-card"; card.dataset.stripIndex=i%TD_STRIP.length;
+    card.innerHTML=`<img src="${item.src}" alt="${esc(item.cap)}" loading="lazy" decoding="async" draggable="false">
+      <figcaption><span>${esc(item.kind)}</span></figcaption>`;
+    track.appendChild(card);
+  });
+  strip.appendChild(track); host.appendChild(strip);
+
+  const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let pos=0, vel=0, raf=0, dragging=false, moved=0, startY=0, startPos=0, lastY=0, lastT=0, pointerId=null;
+  let half=0;
+  const measure=()=>{ half=track.scrollHeight/2||1; };
+  const clampWrap=(v)=>{ if(!half) measure(); let m=v%(half||1); if(m>0) m-=half; return m; };
+  const paint=()=>{ track.style.transform=`translate3d(0,${pos}px,0)`; };
+  const glide=()=>{
+    raf=0;
+    if(dragging) return;
+    pos+=vel; vel*=0.94;
+    if(Math.abs(vel)<0.08){ vel=0; return; }
+    pos=clampWrap(pos); paint(); raf=requestAnimationFrame(glide);
+  };
+  const settle=()=>{ if(!raf&&!reduce) raf=requestAnimationFrame(glide); };
+  const onDown=(e)=>{
+    if(e.pointerType==="mouse"&&e.button!==0) return;
+    dragging=true; moved=0; pointerId=e.pointerId;
+    startY=lastY=e.clientY; startPos=pos; lastT=performance.now(); vel=0;
+    if(raf){ cancelAnimationFrame(raf); raf=0; }
+    strip.classList.add("is-dragging");
+    if(strip.setPointerCapture&&e.pointerId!=null) strip.setPointerCapture(e.pointerId);
+  };
+  const onMove=(e)=>{
+    if(!dragging||(pointerId!=null&&e.pointerId!==pointerId)) return;
+    const dy=e.clientY-startY;
+    if(Math.abs(dy)>moved) moved=Math.abs(dy);
+    if(moved>4) e.preventDefault();
+    pos=clampWrap(startPos+dy); paint();
+    const now=performance.now(); const dt=now-lastT;
+    if(dt>0){ vel=(e.clientY-lastY)/dt*16; lastY=e.clientY; lastT=now; }
+  };
+  const onUp=()=>{
+    if(!dragging) return;
+    dragging=false; strip.classList.remove("is-dragging");
+    settle();
+  };
+  strip.addEventListener("pointerdown",onDown);
+  strip.addEventListener("pointermove",onMove,{passive:false});
+  strip.addEventListener("pointerup",onUp);
+  strip.addEventListener("pointercancel",onUp);
+  strip.addEventListener("lostpointercapture",onUp);
+  strip.addEventListener("touchstart",(e)=>{ if(e.touches&&e.touches[0]) startY=lastY=e.touches[0].clientY; },{passive:true});
+  // click-to-lightbox only when the drag stayed under the 5px threshold
+  strip.addEventListener("click",(e)=>{
+    if(moved>=5) { moved=0; return; }
+    const card=e.target.closest&&e.target.closest(".td-card");
+    if(!card) return;
+    const item=TD_STRIP[Number(card.dataset.stripIndex)]||TD_STRIP[0];
+    selectedGalleryItem={src:item.src,cap:item.cap,badge:item.kind,kind:item.kind};
+    openGalleryLightbox();
+  });
+  measure(); paint();
+  if(typeof ResizeObserver!=="undefined"){ try{ new ResizeObserver(measure).observe(track); }catch(e){} }
+}
+
+/* Two-option pool section for non-active terms: Join the pool + Reserve seat. */
 /* Two-option pool section for non-active terms: Join the pool + Reserve seat. */
 /* Two-option pool section for non-active terms: Join the pool + Reserve seat. */
 function poolSectionTwo(container, term, prefix){
@@ -2974,18 +3572,20 @@ function poolSectionTwo(container, term, prefix){
 }
 
 function renderTermDetail(app,t){
-  const now=new Date();
-  const ph=phaseForTerm(t,now);
   // Back jumps to the masterclass roadmap (the hub) — the terms list is folded in.
-  const back=el("button"); back.className="back-btn"; back.style.cssText="font-size:16px;font-weight:700;color:var(--ink);margin-bottom:18px"; back.textContent="← Back to masterclass roadmap";
+  const back=el("button"); back.className="back-btn"; back.textContent="← Back to masterclass roadmap";
   back.onclick=()=>{ screen="roadmap"; render(); scrollTop(); };
   app.appendChild(back);
 
-  // Syllabus window — keep curriculum, milestones, and enrollment focused.
+  // 2/3 reading card + 1/3 real-time drag gallery.
   const layout=el("div"); layout.className="term-layout";
   const main=el("div"); main.className="term-main";
   renderTermLeft(main, t);
   layout.appendChild(main);
+  const rail=el("aside"); rail.className="term-rail";
+  rail.setAttribute("aria-label","Term class gallery");
+  renderTermFilmstrip(rail);
+  layout.appendChild(rail);
   app.appendChild(layout);
 }
 
@@ -4128,19 +4728,15 @@ function installIcon(size){
   return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" style="${p}" aria-hidden="true"><path d="M12 3v11"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`;
 }
 
-/* ---- The install button: a third corner button, above fullscreen + theme ---- */
+/* ---- The install control lives in the bottom-right .util-stack (built by
+   buildChrome). This used to append a SECOND #install-btn to .chrome, which is
+   display:contents, so the .corner-btn fell out at the top-left of the landing
+   page as a stray download icon. Resolve the existing stack button instead. ---- */
 function buildInstallBtn(){
   if(pwaInstallBtn) return pwaInstallBtn;
-  const btn=el("button"); btn.className="corner-btn hidden"; btn.id="install-btn";
-  btn.type="button";
-  btn.title="Install the CSDA 2027 app";
-  btn.setAttribute("aria-label","Install the CSDA 2027 app");
-  btn.innerHTML=installIcon(18);
-  btn.onclick=installApp;
-  const cluster=document.querySelector(".chrome");
-  (cluster||document.body).appendChild(btn);
-  pwaInstallBtn=btn;
-  return btn;
+  const existing=document.getElementById("install-btn");
+  if(existing){ pwaInstallBtn=existing; return existing; }
+  return null;
 }
 function showInstallBtn(){
   if(!pwaInstallBtn) return;
