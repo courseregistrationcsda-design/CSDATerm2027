@@ -439,6 +439,25 @@ window.addEventListener("appinstalled",function(){
      inline transform and the parallax would never reach the screen. */
   .hero.hero-parallax-live .layer-bg,
   .hero.hero-parallax-live .layer-front{animation:none}
+  /* ------------------------------------------------------------------
+     HERO ATMOSPHERE — slow-rising embers and wispy smoke.
+
+     A decorative canvas sitting BETWEEN the artwork and the copy:
+     background plate (1) → foreground plate (2) → embers (3) → everything
+     you can read or press (21+). Embers therefore drift in front of the
+     forest and the creature but can never cross the wordmark, the
+     description card, the CTAs, the countdown or the promo strip, and
+     `pointer-events:none` keeps every tap going to the real controls.
+
+     The READABLE stack is deliberately raised from 20 to 21 so the gap
+     between "artwork" and "UI" is unambiguous and embers have somewhere to
+     live. Nothing moves: #app is a positioned sibling of .hero at a higher
+     z-index, so paint order — and therefore layout — is unchanged.
+     ------------------------------------------------------------------ */
+  #heroAtmosphereCanvas{
+    position:absolute;inset:0;width:100%;height:100%;
+    z-index:3;pointer-events:none;
+  }
   .layer-bg{
     z-index:1;object-fit:cover;
     transform:scale(1.06);
@@ -463,7 +482,7 @@ window.addEventListener("appinstalled",function(){
      and the drift/parallax clamp below guarantees it never crosses back over
      a single letter of the logo. */
   .layer-front{
-    z-index:3;object-fit:cover;object-position:left center;
+    z-index:2;object-fit:cover;object-position:left center;
     width:var(--hero-front-w,142%);height:100%;inset:0;
     translate:var(--hero-front-push,0px) 0;
     animation:heroCreatureDrift 21.25s cubic-bezier(.45,.05,.55,.95) infinite;
@@ -623,8 +642,10 @@ window.addEventListener("appinstalled",function(){
      column with an 18px gap, so the content is always physically below the
      wordmark and can never be positioned on top of it.
      ========================================================================== */
+  /* The readable stack sits a clear step above the ember canvas (3) and every
+     artwork layer, so the atmosphere can never overtake a control. */
   .hero-text{
-    position:relative;z-index:20;
+    position:relative;z-index:21;
     display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
     gap:18px;
     width:min(92vw,var(--hero-logo-w,38vw));
@@ -4583,7 +4604,266 @@ function buildHero(){
   hero.appendChild(stage);
   const scrim=el("div"); scrim.className="hero-scrim"; scrim.setAttribute("aria-hidden","true");
   hero.appendChild(scrim);
+  // Embers + smoke sit ABOVE both plates and BELOW every readable control.
+  const atmos=el("canvas");
+  atmos.id="heroAtmosphereCanvas";
+  atmos.setAttribute("aria-hidden","true");
+  hero.appendChild(atmos);
   document.body.insertBefore(hero, document.body.firstChild);
+  startHeroAtmosphere();
+}
+
+/* ============================================================================
+   HERO ATMOSPHERE — slow-rising embers and wispy smoke on a <canvas>.
+   ----------------------------------------------------------------------------
+   Decorative only: the canvas is aria-hidden and pointer-events:none, and the
+   readable stack sits at a higher z-index, so nothing here can obscure or
+   intercept a control.
+
+   Everything below is ambient by construction:
+     • embers rise 10-24 px/s, never faster, so the mood stays meditative
+     • horizontal motion is a sine sway, not a jitter, so the drift meanders
+     • alpha ramps up after spawn and back to zero before the top edge, so a
+       particle is already invisible when it is recycled — no pop, no reset
+     • the loop is delta-time normalized (capped at 50 ms per tick) so it
+       holds its speed on any refresh rate and survives a stall without
+       teleporting the field
+   It also knows when not to run: the loop parks itself when the hero leaves
+   the viewport, when the tab is hidden, or outright when the visitor asks for
+   reduced motion (one static frame, no rAF at all).
+   ============================================================================ */
+const HERO_ATMOS = {
+  mobileEmbers:65, desktopEmbers:110,
+  smokePuffs:10,
+  emberMinR:1.2, emberMaxR:3.4,
+  smokeMinR:160, smokeMaxR:340,
+  riseMin:10, riseMax:24,            // px/s — "slow and calm", per contract
+  smokeRiseMin:6, smokeRiseMax:14,
+  swayMin:8, swayMax:18,
+  alphaMin:.55, alphaMax:.85,
+  maxDpr:1.5
+};
+let heroAtmos = null;
+
+function startHeroAtmosphere(){
+  const canvas=document.getElementById("heroAtmosphereCanvas");
+  if(!canvas || !canvas.getContext) return;
+  const ctx=canvas.getContext("2d",{alpha:true});
+  if(!ctx) return;
+
+  const REDUCED = window.matchMedia
+    ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    : false;
+
+  let W=0, H=0, dpr=1;
+  let embers=[], smoke=[];
+  let raf=0, last=0, clock=0, running=false, visible=true;
+
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  // Crimson-magenta carries the horns, spectral cyan the rune and fur sparks.
+  const EMBER_PALETTE=[
+    {c:"224,26,89",  w:.44},   // #E01A59
+    {c:"255,77,136", w:.21},   // #FF4D88
+    {c:"92,225,230", w:.24},   // #5CE1E6
+    {c:"165,243,252",w:.11}    // #A5F3FC
+  ];
+  const pickEmber=()=>{
+    let r=Math.random(), acc=0;
+    for(const e of EMBER_PALETTE){ acc+=e.w; if(r<=acc) return e.c; }
+    return EMBER_PALETTE[0].c;
+  };
+
+  function seedEmber(spawnAnywhere){
+    const r=rand(HERO_ATMOS.emberMinR,HERO_ATMOS.emberMaxR);
+    return {
+      x: rand(0, W),
+      y: spawnAnywhere ? rand(H*0.25, H*1.02) : rand(H*0.98, H*1.06),
+      r,
+      colour: pickEmber(),
+      vy: rand(HERO_ATMOS.riseMin, HERO_ATMOS.riseMax),
+      sway: rand(HERO_ATMOS.swayMin, HERO_ATMOS.swayMax),
+      freq: rand(.25, .7),
+      phase: rand(0, Math.PI*2),
+      peak: rand(HERO_ATMOS.alphaMin, HERO_ATMOS.alphaMax),
+      // a private identity so the sway stays coherent across frames
+      born: rand(0, 1000)
+    };
+  }
+  function seedSmoke(spawnAnywhere){
+    return {
+      x: rand(-.15*W, 1.15*W),
+      y: spawnAnywhere ? rand(H*0.18, H*1.05) : rand(H*1.0, H*1.18),
+      r: rand(HERO_ATMOS.smokeMinR, HERO_ATMOS.smokeMaxR),
+      // 6 of 10 cool mist, 4 of 10 warm magenta haze
+      warm: Math.random() < .4,
+      vy: rand(HERO_ATMOS.smokeRiseMin, HERO_ATMOS.smokeRiseMax),
+      vx: rand(-4, 4),
+      phase: rand(0, Math.PI*2),
+      freq: rand(.05, .16)
+    };
+  }
+
+  function layout(){
+    W=canvas.clientWidth || window.innerWidth;
+    H=canvas.clientHeight || window.innerHeight;
+    dpr=Math.min(window.devicePixelRatio||1, HERO_ATMOS.maxDpr);
+    canvas.width=Math.max(1,Math.round(W*dpr));
+    canvas.height=Math.max(1,Math.round(H*dpr));
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+
+  function populate(){
+    const count = (W > 0 && W >= 768) ? HERO_ATMOS.desktopEmbers : HERO_ATMOS.mobileEmbers;
+    embers=Array.from({length:count},()=>seedEmber(true));
+    smoke=Array.from({length:HERO_ATMOS.smokePuffs},()=>seedSmoke(true));
+  }
+
+  // Fade in after spawn, fade out before the top edge: a recycled particle is
+  // already at zero alpha, so the loop has no visible seam.
+  function emberAlpha(e){
+    const fadeIn  = Math.min(1, (H*1.02 - e.y) / (H*0.18));   // ramps over the lower fifth
+    const fadeOut = Math.min(1, e.y / (H*0.28));             // gone by the time it nears the top
+    return e.peak * Math.max(0, Math.min(fadeIn, fadeOut));
+  }
+
+  function drawFrame(){
+    if(!W || !H) return;
+    ctx.clearRect(0,0,W,H);
+
+    // --- smoke: ultra-subtle, well under 5% ---
+    for(const s of smoke){
+      const y=s.y - H*0.5*0 + 0; // (position already carries the drift)
+      const sx=s.x + Math.sin(clock*s.freq + s.phase) * 26;
+      const g=ctx.createRadialGradient(sx,s.y,0,sx,s.y,s.r);
+      if(s.warm){
+        g.addColorStop(0,"rgba(224,26,89,0.030)");
+        g.addColorStop(.55,"rgba(224,26,89,0.014)");
+        g.addColorStop(1,"rgba(224,26,89,0)");
+      }else{
+        g.addColorStop(0,"rgba(220,230,236,0.035)");
+        g.addColorStop(.55,"rgba(220,230,236,0.016)");
+        g.addColorStop(1,"rgba(220,230,236,0)");
+      }
+      ctx.fillStyle=g;
+      ctx.beginPath();
+      ctx.arc(sx,s.y,s.r,0,Math.PI*2);
+      ctx.fill();
+    }
+
+    // --- embers: additive so they read as light, not as paint ---
+    ctx.globalCompositeOperation="lighter";
+    for(const e of embers){
+      const a=emberAlpha(e);
+      if(a<=0.004) continue;
+      const ex=e.x + Math.sin(clock*e.freq + e.phase)*e.sway;
+      const g=ctx.createRadialGradient(ex,e.y,0,ex,e.y,e.r*3.4);
+      g.addColorStop(0,"rgba("+e.colour+","+a.toFixed(3)+")");
+      g.addColorStop(.35,"rgba("+e.colour+","+(a*0.42).toFixed(3)+")");
+      g.addColorStop(1,"rgba("+e.colour+",0)");
+      ctx.fillStyle=g;
+      ctx.beginPath();
+      ctx.arc(ex,e.y,e.r*3.4,0,Math.PI*2);
+      ctx.fill();
+      // a brighter core keeps the specks crisp rather than purely hazy
+      ctx.fillStyle="rgba("+e.colour+","+(a*0.9).toFixed(3)+")";
+      ctx.beginPath();
+      ctx.arc(ex,e.y,e.r,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation="source-over";
+  }
+
+  function step(dt){
+    clock+=dt;
+    for(const s of smoke){
+      s.y-=s.vy*dt;
+      s.x+=s.vx*dt;
+      if(s.y + s.r < -H*0.1 || s.x < -W*0.5 || s.x > W*1.5){
+        Object.assign(s,seedSmoke(false));
+      }
+    }
+    for(let i=0;i<embers.length;i++){
+      const e=embers[i];
+      e.y-=e.vy*dt;
+      if(e.y < -H*0.04){
+        embers[i]=seedEmber(false);
+      }
+    }
+  }
+
+  function loop(now){
+    if(!running) return;
+    const dt=Math.min((now-last)/1000, 0.05);   // clamp: a stall can't teleport the field
+    last=now;
+    step(dt);
+    drawFrame();
+    raf=requestAnimationFrame(loop);
+  }
+
+  function play(){
+    if(REDUCED || running || !visible || document.visibilityState==="hidden") return;
+    running=true;
+    last=(window.performance&&performance.now)?performance.now():Date.now();
+    raf=requestAnimationFrame(loop);
+  }
+  function pause(){
+    running=false;
+    if(raf){ cancelAnimationFrame(raf); raf=0; }
+  }
+
+  layout();
+  populate();
+  // Reduced motion: one static ambient frame, then nothing else ever runs.
+  drawFrame();
+  if(!REDUCED) play();
+
+  // Re-seed on a debounced resize so the field always matches the viewport.
+  let resizeTimer=0;
+  function onResize(){
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(function(){
+      const prevW=W, prevH=H;
+      layout();
+      // Assigning canvas.width/height resets the bitmap, so the field MUST be
+      // repainted here regardless of whether the size actually moved. In the
+      // animated case the rAF loop would cover for it within a frame, but the
+      // reduced-motion case has no loop — skip this and the static frame is
+      // wiped to nothing and never comes back.
+      if(Math.abs(W-prevW)>1 || Math.abs(H-prevH)>1) populate();
+      drawFrame();
+      if(!REDUCED && !running && visible) play();
+    }, 150);
+  }
+  if(window.ResizeObserver){
+    let ro=null;
+    try{
+      ro=new ResizeObserver(onResize);
+      ro.observe(canvas);
+    }catch(e){ /* fall through to the resize listener */ }
+  }
+  window.addEventListener("resize", onResize, {passive:true});
+
+  // Park the loop the moment the hero is off-screen.
+  if(window.IntersectionObserver){
+    try{
+      const io=new IntersectionObserver(function(entries){
+        const hit=entries[entries.length-1];
+        visible=!!(hit && hit.isIntersecting);
+        if(visible) play(); else pause();
+      },{threshold:0});
+      io.observe(canvas);
+    }catch(e){ /* no observer: the loop simply keeps running */ }
+  }
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState==="hidden") pause(); else play();
+  });
+
+  heroAtmos={ canvas, pause, play, draw:drawFrame,
+    get running(){ return running; },
+    get reduced(){ return REDUCED; },
+    get embers(){ return embers; },
+    get smoke(){ return smoke; },
+    get size(){ return {W,H,dpr}; } };
 }
 
 /* ============================================================
