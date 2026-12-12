@@ -132,7 +132,8 @@ ok("countdown present (.cd-big)", !!doc.querySelector(".hero-text .cd-big"));
 ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero-text .cd-big .u").length === 4);
 ok("hero countdown fills the shared width with four equal columns", /\.hero-panel \.cd-big\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-panel \.cd-big \.cd-units\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:clamp\(8px,\.7vw,12px\);width:100%\}/.test(HTML));
 ok("countdown boxes are Glacial Mist in Light Mode and Stormy Slate in Dark Mode", /\.hero-panel .cd-big .u\{[^}]*background:rgba\(220,230,236,\.88\)/.test(HTML) && /\[data-theme="dark"\] \.hero-panel \.cd-big \.u\{[^}]*background:rgba\(37,61,77,\.78\)/.test(HTML) && /\.hero-panel \.cd-big \.u span\{[^}]*color:var\(--cord-slate\)/.test(HTML));
-ok("promo is floating left-aligned text (no box/pill) on exactly two explicit lines", /\.hero-panel \.eb-text\{[\s\S]{0,500}?background:none;border:none;box-shadow:none/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,500}?width:100%;max-width:100%/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,500}?text-align:left;color:#FFFFFF/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,500}?font-size:clamp\(\.88rem,1\.05vw,1\.05rem\);font-weight:700/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,500}?letter-spacing:\.06em;line-height:1\.5/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,500}?text-shadow:0 2px 10px rgba\(15,28,38,\.9\),0 1px 3px rgba\(0,0,0,\.85\)/.test(HTML) && /\.hero-panel \.eb-line\{[\s\S]{0,200}?white-space:nowrap/.test(HTML) && /eb-line eb-line-1/.test(HTML) && /eb-line eb-line-2/.test(HTML));
+ok("promo is one full-width, edge-to-edge floating line (no box/pill) on desktop", /#earlyBirdPromo\{[\s\S]{0,500}?background:none;border:none;box-shadow:none/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?width:100%;max-width:100%/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?display:flex;align-items:center;justify-content:space-between/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?white-space:nowrap/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?font-size:clamp\(\.76rem,\.92vw,\.96rem\);font-weight:700/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?letter-spacing:\.05em;line-height:1\.5/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?text-shadow:0 2px 10px rgba\(15,28,38,\.92\),0 1px 3px rgba\(0,0,0,\.85\)/.test(HTML));
+ok("promo wraps to a clean centred two-line stack on phones (<=768px)", /@media\(max-width:768px\)\{\s*\.hero-panel \.eb-text,#earlyBirdPromo\{[\s\S]{0,200}?flex-wrap:wrap;justify-content:center/.test(HTML) && /gap:4px 10px;white-space:normal;text-align:center/.test(HTML));
 ok("countdown locked to next upcoming term start (Term 1 = 2027-01-11 on pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11");
 ok("countdown sits directly below the CTA pair (no label between)", (() => {
   const cta = doc.querySelector(".hero-text .cta-box");
@@ -147,13 +148,15 @@ ok("early-bird note follows the countdown", (() => {
 })());
 
 // Plain-text early-bird line (NOT in a box), below the countdown
-ok("early-bird line 1 reads EARLY BIRD • 15% OFF • LIVE NOW", (() => {
-  const l1 = doc.querySelector(".hero-text .eb-text .eb-line-1")?.textContent || "";
-  return /EARLY BIRD/.test(l1) && /15% OFF/.test(l1) && /LIVE NOW/.test(l1);
+ok("early-bird promo renders the five segments in order, separated by bullets", (() => {
+  const segs = [...doc.querySelectorAll(".hero-text .eb-text .eb-seg")].map((n) => n.textContent.trim());
+  return JSON.stringify(segs) === JSON.stringify(["EARLY BIRD","15% OFF","LIVE NOW","SAVE ₱3,790","ENDS DECEMBER 27, 2026"])
+    && doc.querySelectorAll(".hero-text .eb-text .eb-sep").length === 4;
 })());
-ok("early-bird line 2 reads SAVE ₱3,790 • ENDS <date>", (() => {
-  const l2 = doc.querySelector(".hero-text .eb-text .eb-line-2")?.textContent || "";
-  return /SAVE ₱3,790 • ENDS /.test(l2.trim());
+ok("early-bird promo carries the #earlyBirdPromo id and lives right below the countdown", (() => {
+  const promo = doc.getElementById("earlyBirdPromo");
+  const cd = doc.querySelector(".hero-text .cd-big");
+  return !!promo && !!cd && promo.previousElementSibling === cd;
 })());
 ok("landing announces the December 27 early-bird deadline", /ENDS DECEMBER 27, 2026/i.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
 ok("early-bird is plain text (no .tag box element)", !doc.querySelector(".hero-text .tag"));
@@ -170,7 +173,7 @@ ok("landing: explore FAB icon removed (no .explore-fab)", !doc.querySelector(".e
 ok("landing: explore info popup removed (no .explore-pop)", !doc.querySelector(".explore-pop"));
 
 // The foreground stack, CTA row, and countdown share a centered axis.
-ok("landing: description, CTA row, countdown, promo, and footer fill the shared measure", /.hero-panel .hero-description{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cta-row{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .eb-text{[^}]*width:100%/.test(HTML) && /.hero-panel .hero-footer{[^}]*width:100%/.test(HTML));
+ok("landing: description, CTA row, countdown, promo, and footer fill the shared measure", /.hero-panel .hero-description{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cta-row{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(HTML) && /#earlyBirdPromo{[\s\S]{0,300}?width:100%;max-width:100%/.test(HTML) && /.hero-panel .hero-footer{[^}]*width:100%/.test(HTML));
 // Phones (≤768px): the artboard reframes so the creature stays readable and
 // the overlay keeps a safe bottom gutter.
 ok("mobile: ≤768px reframes the artboard and pads the overlay", (() => {
@@ -214,7 +217,7 @@ ok("r8: hero overlay copy uses the theme ink over the artboard", /\.hero-text\{[
 ok("hero-specific title styling is removed", !/\.hero-text h1\{/.test(HTML));
 ok("r8: hero description is a glass card with a 3px cyan left rule and fluid type", /\.hero-panel .hero-description\{[\s\S]{0,500}?border-left:3px solid var\(--cord-cyan\)/.test(HTML) && /\.hero-panel .hero-description\{[\s\S]{0,500}?background:rgba\(220,230,236,\.88\)/.test(HTML) && /\.hero-panel .hero-description\{[\s\S]{0,500}?backdrop-filter:blur\(12px\)/.test(HTML) && /\.hero-panel .hero-description\{[\s\S]{0,500}?font-size:clamp\(\.9rem,1\.05vw,1\.05rem\)/.test(HTML));
 ok("r8: the countdown has no text label above it", !/hero-panel \.cd-label\{/.test(HTML));
-ok("r8: hero early-bird text fluid clamp()", /.hero-panel .eb-text{[^}]*clamp\(/.test(HTML));
+ok("r8: hero early-bird text fluid clamp()", /#earlyBirdPromo{[\s\S]{0,400}?font-size:clamp\(/.test(HTML));
 ok("r8: hero CTA fluid clamp()", /\.hero-text \.cta-box\{[^}]*clamp\(/.test(HTML));
 ok("r8: hero countdown numbers fluid clamp()", /\.cd-big \.u b\{[^}]*clamp\(/.test(HTML) && /\.cd-big \.u\{[^}]*min-width:clamp\(/.test(HTML));
 ok("r8: hero text block matches the wordmark measure in a flow column", /\.hero-text\{[\s\S]{0,400}?width:min\(92vw,var\(--hero-logo-w,38vw\)\)/.test(HTML) && /\.hero-logo\{[\s\S]{0,300}?max-width:var\(--hero-logo-w,38vw\)/.test(HTML));
@@ -242,7 +245,7 @@ ok("palette: dark mode surfaces are Stormy Slate with 16% mist borders", /--pape
 ok("palette: dark mode type is Glacial Mist brightened to white for emphasis", /--ink:var\(--cord-mist\)/.test(HTML) && /--ink-strong:#FFFFFF/.test(HTML));
 ok("palette: legacy ochre/pink tokens alias the new magenta", /--brand-pink:var\(--cord-magenta\)/.test(HTML) && /--brand-pink-deep:var\(--cord-magenta-deep\)/.test(HTML));
 ok("palette: hero overlay copy follows the theme ink token", /\.hero-text\{[\s\S]{0,400}?color:var\(--ink\)/.test(HTML));
-ok("round 5: early-bird copy is crisp white with a dark drop-shadow (no light wash to lean on)", /\.hero-panel \.eb-text\{[\s\S]{0,500}?text-align:left;color:#FFFFFF/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,500}?text-shadow:0 2px 10px rgba\(15,28,38,\.9\)/.test(HTML));
+ok("round 5: early-bird copy is crisp white with a dark drop-shadow (no light wash to lean on)", /#earlyBirdPromo\{[\s\S]{0,600}?text-align:left;color:#FFFFFF/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?text-shadow:0 2px 10px rgba\(15,28,38,\.92\)/.test(HTML));
 ok("round 5: no legacy top-left install button is appended to .chrome", !/document\.querySelector\("\.chrome"\)[\s\S]{0,120}?appendChild\(btn\)/.test(HTML) && !/btn\.className="corner-btn hidden"/.test(HTML));
 
 // ======================= CORE FEATURES — live countdown, readable dates, fullscreen, responsive =======================
@@ -292,7 +295,7 @@ ok("r13: hero has a 'Navigate Masterclass Roadmap' button beside 'Enroll now'", 
 ok("r13: 'Navigate Masterclass Roadmap' button is styled identically to 'Enroll now' (both .cta-box)", /cta\.className="cta-box[^"]*"/.test(HTML) && /navCta\.className="cta-box[^"]*"/.test(HTML) && !/cta-nav/.test(HTML));
 ok("r13: 'Navigate Masterclass Roadmap' button routes to the roadmap", /navCta\.onclick=\(\)=>\{[^}]*screen="roadmap"/.test(HTML));
 ok("r13: no duplicate school-name eyebrow in the overlay", !doc.querySelector(".hero-text .kicker"));
-ok("r13: early-bird announcement is two fixed lines (no wrap, no ellipsis, hyphens off)", /\.hero-panel \.eb-text\{[\s\S]{0,400}?hyphens:none/.test(HTML) && !/\.hero-panel \.eb-text\{[^}]*text-overflow:ellipsis/.test(HTML) && /\.hero-panel \.eb-line\{[^}]*white-space:nowrap/.test(HTML));
+ok("r13: early-bird announcement is a no-wrap line on desktop that wraps cleanly on phones", /#earlyBirdPromo\{[\s\S]{0,500}?hyphens:none/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?white-space:nowrap/.test(HTML) && /flex-wrap:wrap;justify-content:center/.test(HTML));
 ok("r13: tablet hero uses the shared fluid column", /width:min\(92vw,var\(--hero-logo-w,38vw\)\)/.test(HTML));
 ok("r13: content-gap defined 16-24px (mobile/tablet clamp)", /--content-gap:clamp\(18px,1rem \+ 1vw,24px\)/.test(HTML));
 ok("r13: desktop content-gap 24-40px", /@media\(min-width:1024px\)\{[^}]*--content-gap:clamp\(28px,1\.4rem \+ 1\.4vw,40px\)/.test(HTML));

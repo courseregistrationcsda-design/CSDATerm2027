@@ -11,6 +11,13 @@
 <title>CSDA 2027 Term Class — Creative Digital Arts in Baguio</title>
 <meta name="description" content="Three 14-week terms of creative digital arts in Baguio. MWF schedule, transparent fees, live Early Bird promo, and an easy enrollment wizard." />
 <!-- Installable app (PWA): manifest, icons, theme colour, iOS home-screen metadata. -->
+<!-- Hero plates: preload the three landing-page layers at high priority so the
+     artboard paints immediately and never waits behind Term-page assets.
+     (The 2027 build ships these as optimized WebP: forest = bg, wordmark =
+     logo, creature = front.) -->
+<link rel="preload" as="image" href="/art/hero-forest.webp" fetchpriority="high" />
+<link rel="preload" as="image" href="/art/hero-wordmark.webp" fetchpriority="high" />
+<link rel="preload" as="image" href="/art/hero-creature.webp" fetchpriority="high" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" href="/favicon.ico" sizes="any" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
@@ -639,26 +646,31 @@ window.addEventListener("appinstalled",function(){
   /* The hero sits on the dark forest floor in BOTH themes, so the early-bird
      line is Glacial Mist for readable contrast — legibility comes from the
      local bottom-anchored wash, not from a full-screen light gradient. */
-  /* Two explicit lines, flush LEFT on the first countdown box, floating text:
-     no background, no pill and no border. Locked to the hero column width so
-     neither line can overhang the countdown row above it. */
-  .hero-panel .eb-text{
+  /* #earlyBirdPromo — floating text, no pill and no box. One full-width line
+     on desktop/tablet: EARLY BIRD sits on the left edge of box D and ENDS
+     DECEMBER 27, 2026 on the right edge of box S. */
+  .hero-panel .eb-text,#earlyBirdPromo{
     margin:0;padding:0;background:none;border:none;box-shadow:none;
     width:100%;max-width:100%;
-    display:flex;flex-direction:column;align-items:flex-start;gap:0;
-    font-size:clamp(.88rem,1.05vw,1.05rem);font-weight:700;
-    letter-spacing:.06em;line-height:1.5;text-transform:uppercase;
+    display:flex;align-items:center;justify-content:space-between;
+    white-space:nowrap;
+    font-size:clamp(.76rem,.92vw,.96rem);font-weight:700;
+    letter-spacing:.05em;line-height:1.5;text-transform:uppercase;
     text-align:left;color:#FFFFFF;hyphens:none;
-    text-shadow:0 2px 10px rgba(15,28,38,.9),0 1px 3px rgba(0,0,0,.85);
+    text-shadow:0 2px 10px rgba(15,28,38,.92),0 1px 3px rgba(0,0,0,.85);
   }
-  .hero-panel .eb-line{
-    display:block;width:100%;max-width:100%;text-align:left;
-    white-space:nowrap;overflow:hidden;text-overflow:clip;
-  }
+  .hero-panel .eb-text .eb-seg{display:inline-block;flex:0 0 auto}
   .hero-panel .eb-text .eb-off{color:#E01A59;font-weight:700}
-  .hero-panel .eb-text .eb-sep{color:#FFFFFF;padding:0 .34em}
+  .hero-panel .eb-text .eb-sep{color:#FFFFFF;flex:0 0 auto;padding:0 .5em;opacity:.72}
   [data-theme="dark"] .hero-panel .eb-text{color:#FFFFFF}
   [data-theme="dark"] .hero-panel .eb-text .eb-off{color:#E01A59}
+  /* Phones: same five segments wrap to a clean two-line, centred stack. */
+  @media(max-width:768px){
+    .hero-panel .eb-text,#earlyBirdPromo{
+      flex-wrap:wrap;justify-content:center;align-items:center;
+      gap:4px 10px;white-space:normal;text-align:center;
+    }
+  }
 
   /* Phones: the column goes full width and sits above the bottom edge. */
   @media(max-width:767px){
@@ -668,9 +680,6 @@ window.addEventListener("appinstalled",function(){
     .hero-logo{max-width:min(100%,420px);margin-bottom:14px}
     .hero-panel .cta-row{gap:9px}
     .hero-panel .cta-row .cta-box{padding:11px 10px;font-size:.5625rem;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:normal;text-align:center}
-    .hero-panel .eb-text{text-align:left;align-items:flex-start;
-      font-size:clamp(.72rem,3.1vw,.88rem);letter-spacing:.04em}
-    .hero-panel .eb-line{overflow:visible}
   }
   /* Short landscape viewports (laptops, phones on their side). */
   @media(min-width:768px) and (max-height:820px){
@@ -1564,10 +1573,25 @@ window.addEventListener("appinstalled",function(){
   .td-strip-track{display:flex;flex-direction:column;gap:14px;will-change:transform}
   .td-card{
     position:relative;flex:0 0 auto;margin:0;overflow:hidden;
-    border:none;border-radius:12px;background:var(--ed-nest);
-    aspect-ratio:4/5;
+    border:none;border-radius:12px;
+    aspect-ratio:16 / 10;                 /* fixed frame — layout never jumps */
+    background:var(--ed-nest);
+    animation:tdShimmer 1.6s ease-in-out infinite;
   }
-  .td-card img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+  .td-card:has(img.is-loaded){animation:none;background:var(--ed-nest)}
+  .td-card img{
+    display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;
+    opacity:0;transition:opacity 250ms ease;
+  }
+  .td-card img.is-loaded{opacity:1}
+  /* Glacial Mist → mist tint shimmer placeholder */
+  @keyframes tdShimmer{
+    0%,100%{background-color:#EDF2F6}
+    50%{background-color:#DCE6EC}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .td-card{animation:none;background:var(--ed-nest)}
+  }
   .td-card figcaption{
     position:absolute;left:0;right:0;bottom:0;
     padding:26px 14px 12px;
@@ -1658,7 +1682,20 @@ window.addEventListener("appinstalled",function(){
   /* lightbox: mist scrim, white card, magenta caption */
   .gallery-lb{background:rgba(220,230,236,.90);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
   .gallery-lb-card{padding:16px}
-  .gallery-lb-card img{box-shadow:0 18px 48px rgba(15,28,38,.16);border-radius:10px}
+  .gallery-lb-stage{position:relative;display:flex;align-items:center;justify-content:center;
+    min-width:min(520px,80vw);min-height:min(320px,50vh)}
+  .gallery-lb-card img{box-shadow:0 18px 48px rgba(15,28,38,.16);border-radius:10px;
+    opacity:0;transition:opacity 250ms ease}
+  .gallery-lb-stage.is-ready img{opacity:1}
+  /* Loading spinner — shown until the full-resolution artwork decodes. */
+  .gallery-lb-spinner{
+    position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;
+    border-radius:50%;border:3px solid rgba(15,28,38,.14);border-top-color:var(--ed-accent);
+    animation:lbSpin .8s linear infinite;pointer-events:none;
+  }
+  .gallery-lb-stage.is-ready .gallery-lb-spinner{display:none}
+  @keyframes lbSpin{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){ .gallery-lb-spinner{animation-duration:1.6s} }
   .gallery-lb-cap{align-items:flex-start;text-align:left;color:var(--ed-ink);width:100%;padding:0 2px 2px}
   .gallery-lb-cap .tg-kind{color:var(--ed-accent);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
   .gallery-lb-title{font-size:15px;font-weight:600;color:var(--ed-ink);margin:2px 0 0}
@@ -2586,7 +2623,7 @@ function renderHome(app){
   wordmark.src="/art/hero-wordmark.webp";
   wordmark.alt="Cordillera School of Digital Arts — 2027 Term Classes";
   wordmark.width=1056; wordmark.height=330;
-  wordmark.decoding="eager";
+  wordmark.decoding="sync";
   wordmark.setAttribute("fetchpriority","high");
   panel.appendChild(wordmark);
   const nxtTerm=nextTermStart(now)||TERMS[0];
@@ -2612,24 +2649,22 @@ function renderHome(app){
   cd.appendChild(cdUnitsBig(countdownParts(nxt.startDate,now)));
   panel.appendChild(cd);
   const ebActive=Boolean(activeEbTerm);
-  const eb=el("div"); eb.className="eb-text";
-  const sp='<span class="eb-sep">•</span>';
+  const eb=el("div"); eb.className="eb-text"; eb.id="earlyBirdPromo";
+  const sp='<span class="eb-sep" aria-hidden="true">•</span>';
   const saveAmt=php(FEES.bundles.earlyBird.save.f2f);
-  const until=fmtDate(earlyBirdUntilOf(ebTerm));
-  // Exactly two lines, each locked to the hero column (the countdown measure):
-  //   L1  EARLY BIRD • 15% OFF • LIVE NOW      (15% OFF in #E01A59)
-  //   L2  SAVE ₱3,790 • ENDS DECEMBER 27, 2026
-  // (When the early-bird window has not opened yet, L1 says OPENS <date> and
-  //  L2 drops the saving line — same two-line shape, same typography.)
-  const ebLine1=document.createElement("span"); ebLine1.className="eb-line eb-line-1";
-  ebLine1.innerHTML=ebActive
-    ? `EARLY BIRD ${sp} <span class="eb-off">15% OFF</span> ${sp} LIVE NOW`
-    : `EARLY BIRD ${sp} <span class="eb-off">15% OFF</span> ${sp} OPENS ${fmtDate(enrollmentOpenOf(ebTerm))}`;
-  const ebLine2=document.createElement("span"); ebLine2.className="eb-line eb-line-2";
-  ebLine2.innerHTML=ebActive
-    ? `SAVE ${saveAmt} ${sp} ENDS ${until}`
-    : `SAVE ${saveAmt} ${sp} ENDS ${until}`;
-  eb.appendChild(ebLine1); eb.appendChild(ebLine2);
+  const until=fmtDate(earlyBirdUntilOf(ebTerm)).toUpperCase();
+  const seg=(txt)=>`<span class="eb-seg">${txt}</span>`;
+  // Five segments across one full-width line on desktop/tablet; they wrap to
+  // two centred lines on phones (see the <=768px rule).
+  //   1 EARLY BIRD   2 15% OFF (#E01A59)   3 LIVE NOW   4 SAVE ₱3,790
+  //   5 ENDS DECEMBER 27, 2026
+  const segs=ebActive
+    ? [seg("EARLY BIRD"), seg('<span class="eb-off" style="color:#E01A59">15% OFF</span>'), seg("LIVE NOW"),
+       seg(`SAVE ${saveAmt}`), seg(`ENDS ${until}`)]
+    : [seg("EARLY BIRD"), seg('<span class="eb-off" style="color:#E01A59">15% OFF</span>'),
+       seg(`OPENS ${fmtDate(enrollmentOpenOf(ebTerm)).toUpperCase()}`),
+       seg(`SAVE ${saveAmt}`), seg(`ENDS ${until}`)];
+  eb.innerHTML=segs.join(sp);
   panel.appendChild(eb);
   ht.appendChild(panel);
   app.appendChild(ht);
@@ -3317,8 +3352,8 @@ function buildHero(){
     img.alt=plate.alt||"";
     if(plate.aria){ img.setAttribute("aria-hidden","true"); img.alt=""; }
     img.width=plate.w; img.height=plate.h;
-    img.decoding="async";
-    if(plate.cls==="layer-bg") img.setAttribute("fetchpriority","high");
+    img.decoding="sync";
+    img.setAttribute("fetchpriority","high");
     img.draggable=false;
     stage.appendChild(img);
   });
@@ -3527,28 +3562,106 @@ function renderTermTimeline(app,t){
 /* Right rails: a full-height vertical filmstrip of real work. One-to-one
    pointer/touch drag with momentum inertia; a click under the 5px threshold
    opens the lightbox. Trainer and student work are tagged in the caption. */
+/* Term gallery strip. `full` is the multi-megabyte original and is ONLY ever
+   fetched by the lightbox; `thumb` is the ~25–55 KB WebP built by
+   scripts/build-gallery-thumbs.mjs (520px max, 0.68 quality). When `thumb` is
+   absent, galleryThumbFor() derives one (CDN transform → generated path →
+   canvas downsampler). */
 const TD_STRIP=[
-  {src:"/art/ibaga-character-sheet-csda-png.webp",cap:"Ibaga character sheet",kind:"Trainer Work"},
-  {src:"/art/art-23.jpg",cap:"Composition No. 23",kind:"Student Work"},
-  {src:"/art/3d-showcase-csda-jpg.webp",cap:"Rigged 3D showcase",kind:"Trainer Work"},
-  {src:"/art/art-splash.jpg",cap:"Splash study — colour & form",kind:"Student Work"},
-  {src:"/art/pinnading-character-process-csda-png.webp",cap:"Pinading process",kind:"Trainer Work"},
-  {src:"/art/art-25.jpg",cap:"Composition No. 25",kind:"Student Work"},
-  {src:"/art/inv-lou09-csda-png.webp",cap:"Environment archway",kind:"Student Work"},
-  {src:"/art/sea-slugs-character-sheet-csda-png.webp",cap:"Sea Slugs sheet",kind:"Trainer Work"}
+  {full:"/art/ibaga-character-sheet-csda-png.webp", thumb:"/art/thumbs/ibaga-character-sheet-csda-png.webp", cap:"Ibaga character sheet", kind:"Trainer Work"},
+  {full:"/art/art-23.jpg", thumb:"/art/thumbs/art-23.webp", cap:"Composition No. 23", kind:"Student Work"},
+  {full:"/art/3d-showcase-csda-jpg.webp", thumb:"/art/thumbs/3d-showcase-csda-jpg.webp", cap:"Rigged 3D showcase", kind:"Trainer Work"},
+  {full:"/art/art-splash.jpg", thumb:"/art/thumbs/art-splash.webp", cap:"Splash study — colour & form", kind:"Student Work"},
+  {full:"/art/pinnading-character-process-csda-png.webp", thumb:"/art/thumbs/pinnading-character-process-csda-png.webp", cap:"Pinading process", kind:"Trainer Work"},
+  {full:"/art/art-25.jpg", thumb:"/art/thumbs/art-25.webp", cap:"Composition No. 25", kind:"Student Work"},
+  {full:"/art/inv-lou09-csda-png.webp", thumb:"/art/thumbs/inv-lou09-csda-png.webp", cap:"Environment archway", kind:"Student Work"},
+  {full:"/art/sea-slugs-character-sheet-csda-png.webp", thumb:"/art/thumbs/sea-slugs-character-sheet-csda-png.webp", cap:"Sea Slugs sheet", kind:"Trainer Work"}
 ];
+
+/* ---- Thumbnail resolution ------------------------------------------------
+   1. explicit `thumb` wins;
+   2. Supabase Storage URLs get width/quality/format transform params;
+   3. any /art/<name>.<ext> falls back to the generated /art/thumbs/<name>.webp;
+   4. anything else is downsampled in the browser (canvas, 520px, WebP .68).
+   Nothing here ever returns the full-resolution original. */
+const THUMB_MAX_W = 520;
+function isSupabaseUrl(u){ return /supabase\.co\/storage\/v1\/object\//.test(u); }
+function supabaseThumbPath(u){
+  const base=u.split("?")[0];
+  return `${base}?width=${THUMB_MAX_W}&quality=68&format=webp`;
+}
+function generatedThumbPath(u){
+  if(!/^\/art\//.test(u)) return null;
+  const file=u.slice("/art/".length);
+  if(file.indexOf("thumbs/")===0) return u;
+  const name=file.replace(/\.[^./]+$/,"")+".webp";
+  return "/art/thumbs/"+(file.indexOf("/")>=0?file.split("/").pop().replace(/\.[^./]+$/,"")+".webp":name);
+}
+function galleryThumbFor(item){
+  if(!item) return "";
+  const full=item.full||item.src||"";
+  if(item.thumb) return item.thumb;
+  if(isSupabaseUrl(full)) return supabaseThumbPath(full);
+  const gen=generatedThumbPath(full);
+  return gen||full;              // canvas downsampler covers anything else
+}
+
 function renderTermFilmstrip(host){
   const strip=el("div"); strip.className="td-strip";
   strip.setAttribute("role","group"); strip.setAttribute("aria-label","Term gallery — drag to browse");
   const track=el("div"); track.className="td-strip-track";
-  // repeat the set so the loop always has cards bleeding past both edges
+  // repeat the set so the loop always has cards bleeding past both edges.
+  // NOTHING is fetched here: cards are empty shimmer frames. The thumbnails are
+  // assigned below, only for cards that are visible (first 3 eager) or that
+  // scroll into the strip; the full-resolution original is never requested
+  // until the lightbox opens.
+  const cards=[];
   TD_STRIP.concat(TD_STRIP).forEach((item,i)=>{
-    const card=el("figure"); card.className="td-card"; card.dataset.stripIndex=i%TD_STRIP.length;
-    card.innerHTML=`<img src="${item.src}" alt="${esc(item.cap)}" loading="lazy" decoding="async" draggable="false">
-      <figcaption><span>${esc(item.kind)}</span></figcaption>`;
+    const idx=i%TD_STRIP.length;
+    const card=el("figure"); card.className="td-card"; card.dataset.stripIndex=idx;
+    card.dataset.fullSrc=item.full;                       // original, lightbox only
+    // Exactly the first three cards in the viewport window are eager; every
+    // remaining card (including the duplicated loop set) is deferred.
+    const eager=i<3;
+    const kind=eager?"eager":"lazy";
+    const img=document.createElement("img");
+    img.alt=esc(item.cap);
+    img.draggable=false;
+    img.decoding="async";
+    img.loading=kind;
+    img.setAttribute("fetchpriority",eager?"high":"low");
+    img.dataset.src=galleryThumbFor(item);
+    img.addEventListener("load",()=>{ img.classList.add("is-loaded"); });
+    img.addEventListener("error",()=>{ img.classList.add("is-loaded"); });
+    const cap=document.createElement("figcaption");
+    cap.innerHTML=`<span>${esc(item.kind)}</span>`;
+    card.appendChild(img); card.appendChild(cap);
     track.appendChild(card);
+    cards.push(img);
   });
   strip.appendChild(track); host.appendChild(strip);
+
+  /* Lazy thumbnail assignment — a card only gets a src when it is inside (or
+     near) the visible strip window. First 3 cards are painted immediately. */
+  const loadThumb=(img)=>{
+    if(!img||img.dataset.loaded||!img.dataset.src) return;
+    img.dataset.loaded="1";
+    img.src=img.dataset.src;
+  };
+  const primeThumbs=()=>{
+    cards.slice(0,3).forEach(loadThumb);
+    if(typeof IntersectionObserver==="undefined"){ cards.forEach(loadThumb); return; }
+    const io=new IntersectionObserver((entries)=>{
+      entries.forEach((en)=>{
+        if(!en.isIntersecting) return;
+        loadThumb(en.target);
+        io.unobserve(en.target);
+      });
+    },{root:strip,rootMargin:"300px 0px"});
+    cards.slice(3).forEach((img)=>io.observe(img));
+  };
+  if(typeof requestAnimationFrame==="function") requestAnimationFrame(primeThumbs);
+  else primeThumbs();
 
   const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let pos=0, vel=0, raf=0, dragging=false, moved=0, startY=0, startPos=0, lastY=0, lastT=0, pointerId=null;
@@ -3608,7 +3721,8 @@ function renderTermFilmstrip(host){
     const card=e.target.closest&&e.target.closest(".td-card");
     if(!card) return;
     const item=TD_STRIP[Number(card.dataset.stripIndex)]||TD_STRIP[0];
-    selectedGalleryItem={src:item.src,cap:item.cap,badge:item.kind,kind:item.kind};
+    // The lightbox is the ONLY place the original is ever requested.
+    selectedGalleryItem={src:item.full,full:item.full,thumb:galleryThumbFor(item),cap:item.cap,badge:item.kind,kind:item.kind};
     openGalleryLightbox();
   });
   measure(); paint();
@@ -3777,16 +3891,31 @@ function closeArtworkBrowser(){
 function openGalleryLightbox(){
   closeGalleryLightbox();
   const item=selectedGalleryItem; if(!item) return;
+  const fullSrc=item.full||item.src;
   const ov=el("div"); ov.className="gallery-lb";
   ov.innerHTML=`<div class="gallery-lb-card">
-      <img src="${item.src}" alt="${item.cap}">
+      <div class="gallery-lb-stage">
+        <div class="gallery-lb-spinner" role="status" aria-label="Loading full-resolution artwork"></div>
+        <img class="gallery-lb-img" alt="${esc(item.cap)}" decoding="async" fetchpriority="high">
+      </div>
       <div class="gallery-lb-cap">
-        <span class="tg-kind">${item.badge}</span>
-        <h4 class="gallery-lb-title">${item.cap}</h4>
+        <span class="tg-kind">${esc(item.badge)}</span>
+        <h4 class="gallery-lb-title">${esc(item.cap)}</h4>
       </div>
       <button type="button" class="pop-x" aria-label="Close">×</button>
     </div>`;
   document.body.appendChild(ov); galleryLB=ov;
+  const stage=ov.querySelector(".gallery-lb-stage");
+  const fullImg=ov.querySelector(".gallery-lb-img");
+  const spinner=ov.querySelector(".gallery-lb-spinner");
+  const showFull=()=>{ stage.classList.add("is-ready"); };
+  fullImg.addEventListener("load",showFull);
+  fullImg.addEventListener("error",showFull);
+  // Decode the original before swapping it in, so the spinner stays until the
+  // full-resolution artwork is actually paintable.
+  fullImg.src=fullSrc;
+  if(fullImg.decode) fullImg.decode().then(showFull).catch(()=>{});
+  if(spinner) spinner.setAttribute("aria-hidden","false");
   ov.querySelector(".pop-x").onclick=()=>closeGalleryLightbox();
   ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closeGalleryLightbox(); });
   document.addEventListener("keydown",galleryLBKey);
@@ -4699,7 +4828,19 @@ function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").repla
 /* ============================================================
    COUNTDOWN TICK
    ============================================================ */
+/* Early-bird cutoff — locked to 28 December 2026, 07:00 PST (Asia/Manila).
+   Once the clock passes it the promo line is removed from the DOM entirely
+   (el.remove(), not hidden) so no empty gap is left under the countdown. */
+const EARLY_BIRD_CUTOFF = new Date('2026-12-28T07:00:00+08:00').getTime();
+function purgeEarlyBirdPromo(){
+  if(Date.now() < EARLY_BIRD_CUTOFF) return;
+  const node=document.getElementById("earlyBirdPromo");
+  if(node && node.remove) node.remove();
+}
+purgeEarlyBirdPromo();   // immediately on load
+
 function tickCountdowns(){
+  purgeEarlyBirdPromo(); // and on every 1s tick
   const now=new Date();
   document.querySelectorAll("[data-cd]").forEach(node=>{
     const parts=countdownParts(node.dataset.cd,now);
