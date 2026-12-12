@@ -655,8 +655,8 @@ window.addEventListener("appinstalled",function(){
      on every side — the artwork's own cut edges sit outside the frame and
      the horns pass through the top border instead of ending on it. `scale`
      is deliberately NOT used: the parallax engine writes an inline
-     `transform` on this element every frame, and the horizontal drift is
-     composed into that same transform, so the zoom has to live in the box.
+     `transform` on this element every frame, so the zoom has to live in the
+     box rather than fight that transform.
 
      Portrait is untouched: that orientation keeps its own rule above.
      ------------------------------------------------------------------ */
@@ -673,8 +673,9 @@ window.addEventListener("appinstalled",function(){
       max-width:none;max-height:none;
       inset:auto;left:-9%;top:-9%;
       object-fit:cover;object-position:62% 24%;
-      /* The old ambient keyframe would fight the JS drift that now owns
-         horizontal motion in this orientation. */
+      /* The plate rests still in landscape: the base ambient keyframe is
+         switched off so nothing slides horizontally on its own. Only the
+         interactive pointer/gyroscope parallax moves it. */
       animation:none;
     }
   }
@@ -4247,69 +4248,6 @@ function heroSetGyroTarget(){
   p.tx=Math.max(-1,Math.min(1,p.gxTarget));
   p.ty=Math.max(-1,Math.min(1,p.gyTarget));
 }
-/* ----------------------------------------------------------------------------
-   LANDSCAPE FRONT DRIFT — one slow ambient sweep, 20s round trip.
-
-   Landscape only: a continuous sinusoid, so 10s travelling left and 10s
-   travelling right with an ease-in-out turnaround at each endpoint. The
-   amplitude is measured, not guessed — it is set from how much overscan the
-   plate actually has, minus a 32px reserve for the pointer/gyroscope write,
-   so no edge can pull inside the viewport no matter where the two motions
-   combine.
-
-   The drift is NOT a second animation. It is a number added into the
-   foreground's existing translate3d each frame, so the parallax and the
-   sweep compose instead of one overwriting the other. Outside landscape it
-   returns exactly 0, which is why portrait keeps its behaviour byte for byte.
-   ---------------------------------------------------------------------------- */
-const HERO_FRONT_DRIFT = { periodMs:20000, lateralReserve:32 };
-let heroFrontDriftOn = false;
-if(window.matchMedia){
-  try{
-    const mq=window.matchMedia("(orientation: landscape)");
-    heroFrontDriftOn=!!mq.matches;
-    const onMq=function(e){ heroFrontDriftOn=!!e.matches; };
-    if(mq.addEventListener) mq.addEventListener("change",onMq);
-    else if(mq.addListener) mq.addListener(onMq);
-  }catch(e){ heroFrontDriftOn=false; }
-}
-let heroFrontDriftAmp=0;
-/* Measured from LAYOUT, never from the live rect: the rect already carries the
-   drift applied last frame, so reading it back would make the amplitude chase
-   itself and diverge. offsetLeft/offsetWidth ignore transforms; the stage's
-   own offset and the desktop `translate` push are added explicitly.
-   The sweep is centred on the rest position, so the budget is whichever
-   overscan is smaller — right room against the viewport edge, or left room
-   against 0 — less the pointer/gyro budget that also travels sideways. */
-function heroFrontDriftMeasure(){
-  heroFrontDriftAmp=0;
-  if(!heroFrontDriftOn) return;
-  const stage=document.querySelector(".hero .hero-stage");
-  const front=stage&&stage.querySelector(".layer-front");
-  if(!front) return;
-  const sr=stage.getBoundingClientRect();
-  let push=0;
-  try{
-    const t=getComputedStyle(front).translate||"";
-    const m=t.match(/-?[\d.]+px/);
-    if(m) push=parseFloat(m[0])||0;
-  }catch(e){ push=0; }
-  const leftEdge=sr.left + front.offsetLeft + push;
-  const rightEdge=leftEdge + front.offsetWidth;
-  const vw=window.innerWidth||0;
-  const rightRoom=rightEdge - vw;
-  const leftRoom=-leftEdge;
-  const limit=Math.min(rightRoom, leftRoom) - HERO_FRONT_DRIFT.lateralReserve;
-  heroFrontDriftAmp=Math.max(0, limit);
-}
-function heroFrontDriftPx(){
-  if(!heroFrontDriftOn || !heroFrontDriftAmp) return 0;
-  // cos() starts at the far-right endpoint, eases through the far-left
-  // turnaround at half-period, and returns: 10s right, 10s left.
-  const phase=(Date.now() % HERO_FRONT_DRIFT.periodMs) / HERO_FRONT_DRIFT.periodMs;
-  return heroFrontDriftAmp * Math.cos(phase*Math.PI*2);
-}
-
 function startHeroParallax(){
   const heroRoot=document.querySelector(".hero");
   // Reduced motion: no loop, no transforms — the plates are pinned flat.
@@ -4457,11 +4395,8 @@ function startHeroParallax(){
     }
   }
   lockForegroundClearOfLogo();
-  // The drift budget depends on the push, so measure after it is settled.
-  heroFrontDriftMeasure();
-  window.addEventListener("resize", function(){ lockForegroundClearOfLogo(); heroFrontDriftMeasure(); }, {passive:true});
-  window.addEventListener("load", function(){ lockForegroundClearOfLogo(); heroFrontDriftMeasure(); }, {once:true});
-  window.addEventListener("orientationchange", heroFrontDriftMeasure, {passive:true});
+  window.addEventListener("resize", lockForegroundClearOfLogo, {passive:true});
+  window.addEventListener("load", lockForegroundClearOfLogo, {once:true});
   const paintLayers=function(){
     const L=HERO_PARALLAX;
     // Low-pass damping — one smoothing stage, shared by pointer and sensor.
@@ -4489,11 +4424,7 @@ function startHeroParallax(){
       const ry=heroClamp(-p.cx*L.front.tiltMax, -L.front.tiltMax, L.front.tiltMax);
       const rx=heroClamp(p.cy*L.front.tiltMax, -L.front.tiltMax, L.front.tiltMax);
       const tilt=` rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-      // Landscape adds a slow ambient drift to the SAME transform, so the two
-      // motions compose instead of overwriting each other. Portrait and every
-      // other orientation get exactly the value they had before (drift 0).
-      const drift=heroFrontDriftPx();
-      front.style.transform="translate3d("+(fx+drift).toFixed(2)+"px,"+fy.toFixed(2)+"px,0)"+(L.front.tiltMax>0?tilt:"");
+      front.style.transform="translate3d("+fx.toFixed(2)+"px,"+fy.toFixed(2)+"px,0)"+(L.front.tiltMax>0?tilt:"");
     }
   };
   window.addEventListener("resize", paintLayers, {passive:true});
@@ -4513,8 +4444,7 @@ function startHeroParallax(){
     if(HERO_REDUCED_MOTION){
       p.running=false; p.raf=0;
       if(bg) bg.style.transform="scale("+HERO_PARALLAX.bg.overscan+") translate3d(0,0,0)";
-      heroFrontDriftMeasure();
-      if(front) front.style.transform="translate3d("+heroFrontDriftPx().toFixed(2)+"px,0,0)";
+      if(front) front.style.transform="translate3d(0,0,0)";
       if(logo){ logo.style.translate=""; }
       if(ui){ ui.style.transform="translate3d(0,0,0)"; ui.style.translate=""; }
       return;
