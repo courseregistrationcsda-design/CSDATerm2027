@@ -660,6 +660,9 @@ window.addEventListener("appinstalled",function(){
     text-align:left;color:#FFFFFF;hyphens:none;
     text-shadow:0 2px 10px rgba(15,28,38,.92),0 1px 3px rgba(0,0,0,.85);
   }
+  /* Gap window: no live promo between a cutoff and the next opening. Hidden
+     with display:none so the flex column leaves zero blank spacing. */
+  #earlyBirdPromo.is-gap{display:none!important}
   .hero-panel .eb-text .eb-seg{display:inline-block;flex:0 0 auto}
   .hero-panel .eb-text .eb-off{color:#E01A59;font-weight:700}
   .hero-panel .eb-text .eb-sep{color:#FFFFFF;flex:0 0 auto;padding:0 .5em;opacity:.72}
@@ -2062,24 +2065,27 @@ const TERM_GOALS=[
    output:"2D cutout sequences, Japanese-animation pieces, 3D character acting, and an Original Animated Short capstone."}
 ];
 const TERMS=[
-  {id:"term-1",index:1,name:"Character Concept Design to 3D",color:"#c2410c",startDate:"2027-01-11",endDate:"2027-04-17",weeks:14,sessions:42,benefit:"Build a complete character portfolio",benefits:["12+ portfolio pieces","A rigged 3D character","Walk & run cycles"],
-   publishedOn:"2026-12-01",earlyBirdUntil:"2026-12-27",enrollmentFrom:"2026-12-01",enrollmentTo:"2027-04-17",
+  {id:"term-1",index:1,name:"Character Concept Design to 3D",color:"#c2410c",startDate:"2027-01-11",endDate:"2027-04-21",openingDate:"2027-01-11",weeks:14,sessions:42,holidays:["2027-03-26","2027-04-09"],benefit:"Build a complete character portfolio",benefits:["12+ portfolio pieces","A rigged 3D character","Walk & run cycles"],
+   heroTargets:["2027-01-11T17:00:00+08:00"],
+   publishedOn:"2026-12-01",earlyBirdUntil:"2026-12-27",earlyBirdCutoff:"2026-12-28T07:00:00+08:00",enrollmentFrom:"2026-12-01",enrollmentTo:"2027-04-21",
    modules:[
      {name:"Character Design Fundamentals",sessions:7,mode:"Online",slot:"5:00 – 7:00 PM"},
      {name:"Concept Art for Character Design",sessions:10,mode:"F2F",slot:"9:00 AM – 12:00 NN"},
      {name:"2D Character Animation",sessions:10,mode:"F2F",slot:"1:00 – 4:00 PM"},
      {name:"3D Character Build and Rig",sessions:15,mode:"F2F",slot:"9:00 AM – 12:00 NN"}
    ]},
-  {id:"term-2",index:2,name:"Original Content Production and Worldbuilding",color:"#0e7490",startDate:"2027-05-03",endDate:"2027-08-06",weeks:14,sessions:42,benefit:"Design a world from scratch",benefits:["Prop & color-key sheets","2D backgrounds","A lit 3D environment"],
-   publishedOn:null,enrollmentFrom:"2027-05-10",enrollmentTo:"2027-08-06",
+  {id:"term-2",index:2,name:"Original Content Production and Worldbuilding",color:"#0e7490",startDate:"2027-05-10",endDate:"2027-08-13",openingDate:"2027-05-10",weeks:14,sessions:42,holidays:[],benefit:"Design a world from scratch",benefits:["Prop & color-key sheets","2D backgrounds","A lit 3D environment"],
+   heroTargets:["2027-05-10T17:00:00+08:00"],
+   publishedOn:null,earlyBirdUntil:"2027-04-25",earlyBirdCutoff:"2027-04-26T07:00:00+08:00",enrollmentFrom:"2027-01-12",enrollmentTo:"2027-08-13",
    modules:[
      {name:"Prop and Environment Design Fundamentals",sessions:7,mode:"Online",slot:"5:00 – 7:00 PM"},
      {name:"Visual Development (incl. Storytelling & Creative Writing)",sessions:10,mode:"F2F",slot:"9:00 AM – 12:00 NN"},
      {name:"2D Background Design",sessions:10,mode:"F2F",slot:"1:00 – 4:00 PM"},
      {name:"3D Environment Build",sessions:15,mode:"F2F",slot:"9:00 AM – 12:00 NN"}
    ]},
-  {id:"term-3",index:3,name:"Animation Production: 2D to 3D",color:"#7c3aed",startDate:"2027-08-23",endDate:"2027-11-27",weeks:14,sessions:42,benefit:"Finish an original animated short",benefits:["2D cutout sequences","3D character acting","Animated short capstone"],
-   publishedOn:null,enrollmentFrom:"2027-08-30",enrollmentTo:"2027-11-27",
+  {id:"term-3",index:3,name:"Animation Production: 2D to 3D",color:"#7c3aed",startDate:"2027-09-03",endDate:"2027-12-17",openingDate:"2027-08-30",weeks:14,sessions:42,holidays:["2027-08-30","2027-09-01","2027-11-01","2027-12-08"],benefit:"Finish an original animated short",benefits:["2D cutout sequences","3D character acting","Animated short capstone"],
+   heroTargets:["2027-08-30T17:00:00+08:00","2027-09-03T17:00:00+08:00"],
+   publishedOn:null,earlyBirdUntil:"2027-08-15",earlyBirdCutoff:"2027-08-16T07:00:00+08:00",enrollmentFrom:"2027-05-11",enrollmentTo:"2027-12-17",
    culminatingOutput:"Final Capstone — Original Animated Short",
    modules:[
      {name:"Animation Fundamentals",sessions:7,mode:"Online",slot:"5:00 – 7:00 PM"},
@@ -2161,7 +2167,7 @@ const FAQS=[
   {category:"General & Program Track",q:"Do I need prior art or 3D experience to join?",a:"No. Every term begins with a 7-session Fundamentals module designed to build your core drawing, perspective, or animation basics from the ground up before moving into advanced studio production. If you already have experience, you can also enroll modularly in intermediate 2D or 3D modules."},
   {category:"General & Program Track",q:"Where are classes held?",a:"Face-to-face classes take place at the Cordillera School of Digital Arts (CSDA) Studio Lab, 3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio City."},
   {category:"Schedules & Hybrid Delivery",q:"How does the Weekday Masterclass schedule work?",a:"Each of the three 14-week terms (42 sessions each) runs Monday, Wednesday, and Friday (MWF) using a hybrid-to-studio funnel:\n• Module 1 (7 Sessions — Online): Runs 5:00 PM – 7:00 PM MWF so you can ease in from home—whether you're in Baguio, La Trinidad, Itogon, or Tuba—while finalizing your semester or work schedule.\n• Modules 2–4 (35 Sessions — Face-to-Face): Shifts to our Upper Bonifacio Studio Lab with Morning (9:00 AM – 12:00 NN) and Afternoon (1:00 PM – 4:00 PM) blocks.\n• Need evening or fully online hours? An After-Office / Online MWF track is available for Modules 2–4 with a +10% schedule markup."},
-  {category:"Schedules & Hybrid Delivery",q:"When do the 2027 terms start?",a:"• Term 1 (Character): Starts Monday, January 11, 2027\n• Term 2 (Worldbuilding): Starts Monday, May 3, 2027\n• Term 3 (Animation): Starts Monday, August 23, 2027"},
+  {category:"Schedules & Hybrid Delivery",q:"When do the 2027 terms start?",a:"• Term 1 (Character): Starts Monday, January 11, 2027 — January 11 to April 21, 2027 (42 MWF sessions, holidays skipped)\n• Term 2 (Worldbuilding): Starts Monday, May 10, 2027 — May 10 to August 13, 2027 (42 MWF sessions)\n• Term 3 (Animation): Opens Monday, August 30, 2027; first class meets Friday, September 3, 2027 — September 3 to December 17, 2027 (42 MWF sessions, holidays skipped)"},
   {category:"Schedules & Hybrid Delivery",q:"What happens if I miss a class?",a:"Every session is recorded and uploaded online so missing a day never means falling behind. Enrolled students can access the session replay and catch-up instructions anytime through the class portal."},
   {category:"Equipment & Studio Perks",q:"Do I need to buy an expensive laptop or drawing tablet before enrolling?",a:"No—especially if you attend Face-to-Face. Our Upper Bonifacio Studio Lab is equipped with studio workstations and pen displays. Active enrollees also get FREE Off-Peak Studio Lab Access (valued at ₱80/hr) outside class hours so you can complete your 2D and 3D assignments on campus without buying gear upfront. (For online sessions, a basic PC/laptop and entry-level pen tablet are recommended.)"},
   {category:"Equipment & Studio Perks",q:"What will I actually finish by the end of each term?",a:"Every module ends with concrete, studio-ready portfolio deliverables:\n• Term 1 (Character): 12+ pieces including anatomy studies, turnarounds, splash art, walk/run cycles, and a rigged 3D character.\n• Term 2 (Worldbuilding): Prop sheets, visual development color keys, 2D backgrounds, and a lit, textured 3D environment.\n• Term 3 (Animation): 2D cutout sequences, Japanese animation (genga/douga + VFX), 3D character acting, and an Original Animated Short capstone."},
@@ -2303,6 +2309,14 @@ function parseDate(iso){ const [y,m,d]=iso.split("-").map(Number); return new Da
 function toIso(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 function addDays(iso,n){ const d=parseDate(iso); d.setDate(d.getDate()+n); return toIso(d); }
 function todayIso(){ const d=new Date(); return toIso(d); }
+/* "Today" in Asia/Manila (UTC+8). Enrollment windows, promo cutoffs and term
+   phases are all published in Philippine time, so a visitor in another
+   timezone must still see the same phase a Baguio parent sees. */
+function todayManilaIso(){
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Manila",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const get=k=>parts.find(p=>p.type===k).value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
 // Human-readable date, e.g. "February 22, 2027" — used for every date display.
 function fmtDate(iso){ if(!iso) return ""; const d=parseDate(iso); return d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}); }
 // The pool opening date, the way a parent reads it. Mirrors
@@ -2312,33 +2326,75 @@ function formatPoolDate(pool){ if(!pool) return ""; return fmtDate(pool); }
 // window when set (the data-driven rule: opening/closing a term needs no
 // code edit, only the window dates). Falls back to startDate + 7 days for
 // terms that rely on the launch-derived default.
-function enrollmentOpenOf(term){ return term.enrollmentFrom||(term.startDate?addDays(term.startDate,7):null); }
+function enrollmentOpenOf(term){ return term.enrollmentFrom||(term.openingDate||term.startDate||null); }
 // Use a term-specific early-bird deadline when configured; otherwise keep
 // the default 10-day window after enrollment opens.
 function earlyBirdUntilOf(term){ if(term.earlyBirdUntil) return term.earlyBirdUntil; const open=enrollmentOpenOf(term); return open?addDays(open,10):null; }
+/* The exact instant the promo dies: 07:00 Asia/Manila the morning after the
+   published deadline (Dec 27 -> Dec 28 07:00 +08:00, Apr 25 -> Apr 26, …).
+   Parsed as an absolute offset so it is identical in every timezone. */
+function earlyBirdCutoffMs(term){
+  if(!term) return null;
+  if(term.earlyBirdCutoff) return new Date(term.earlyBirdCutoff).getTime();
+  const until=earlyBirdUntilOf(term);
+  return until?new Date(addDays(until,1)+"T07:00:00+08:00").getTime():null;
+}
+/* Gap window: the promo is gone but the term has not started yet, so the
+   countdown keeps ticking toward that term's opening while no promo is shown. */
+function inEarlyBirdGap(term,now){
+  const t=(now instanceof Date?now:new Date(now)).getTime();
+  const cutoff=earlyBirdCutoffMs(term);
+  const open=term&&term.openingDate?new Date(term.openingDate+"T00:00:00+08:00").getTime():null;
+  return Boolean(cutoff&&open&&t>=cutoff&&t<open);
+}
+/* Which term (if any) we are currently inside a gap window for. This is what
+   hides the promo line, so it looks at the term whose cutoff has just passed,
+   not at the term whose promo happens to be next. */
+function gapTermAt(now){
+  const t=(now instanceof Date?now:new Date(now)).getTime();
+  const gapless=TERMS.filter(term=>inEarlyBirdGap(term,t))
+    .sort((a,b)=>earlyBirdCutoffMs(b)-earlyBirdCutoffMs(a));
+  return gapless[0]||null;
+}
 
 /* ============================================================
-   SESSION CALENDAR
+   SESSION CALENDAR — holiday-adjusted 2027 MWF
+   ------------------------------------------------------------
    Class days are Monday / Wednesday / Friday for 14 weeks — 42 sessions,
-   the number every term is sold and priced on. The published term windows
-   (Jan 11 – Apr 17, May 3 – Aug 6, Aug 23 – Nov 27) are sized for exactly
-   that walk, and the 2-week breaks between them follow on directly, so the
-   last session of every term lands inside its own window.
+   the number every term is sold and priced on. Every term window is sized
+   for exactly that walk *after* skipping the 2027 Philippine national
+   holidays (Proclamation No. 1427) and RA 6710 Baguio Charter Day that
+   land on a class day:
 
-   This walk used to skip national holidays. Two of those fall on a class
-   day in Term 1 and two more in Term 3, which pushed those terms' last
-   class past their own end date — Term 1 ran on to April 21 while the
-   term was published as ending April 17 — and shrank the 2-week break
-   after it to 11 days. The published calendar wins.
+     Term 1  Jan 11 – Apr 21   skips Mar 26 (Good Friday), Apr 9 (Kagitingan)
+     Term 2  May 10 – Aug 13   no MWF holiday (May 1 and Jun 12 are Saturdays)
+     Term 3  Sep 3  – Dec 17   skips Nov 1 (All Saints), Dec 8 (Immaculate
+                               Conception); its opening Mon Aug 30 (National
+                               Heroes Day) and Wed Sep 1 (Baguio Charter Day)
+                               are skipped too, so the first class meets Sep 3.
 
    Dates are built from local calendar parts, never a UTC conversion, so
    every date reads the same in every timezone.
    ============================================================ */
+/* The single shared holiday array — every generator below reads this. */
+const HOLIDAYS_2027=[
+  "2027-03-26",   // Good Friday
+  "2027-04-09",   // Araw ng Kagitingan
+  "2027-08-30",   // National Heroes Day (Term 3 opening day)
+  "2027-09-01",   // Baguio Charter Day (RA 6710)
+  "2027-11-01",   // All Saints' Day
+  "2027-12-08"    // Feast of the Immaculate Conception
+];
+function isHoliday(iso){ return HOLIDAYS_2027.indexOf(iso)>=0; }
 function isClassDay(d){ const g=d.getDay(); return g===1||g===3||g===5; } // Mon/Wed/Fri
-/** Walk MWF days from `startIso`, returning N session Dates. */
+/** Walk MWF days from `startIso`, returning N session Dates (holidays skipped). */
 function sessionDates(startIso, n){
   const out=[]; let d=parseDate(startIso);
-  while(out.length<n){ if(isClassDay(d)) out.push(new Date(d)); d.setDate(d.getDate()+1); }
+  while(out.length<n){
+    const iso=toIso(d);
+    if(isClassDay(d) && !isHoliday(iso)) out.push(new Date(d));
+    d.setDate(d.getDate()+1);
+  }
   return out;
 }
 /** The 42 session dates for a term, as ISO strings. */
@@ -2367,7 +2423,7 @@ function effectivePublishedOn(term){
   return prev?prev.enrollmentFrom:null;
 }
 function phaseForTerm(term,now){
-  const today=toIso(now instanceof Date?now:parseDate(now.toISOString().slice(0,10)));
+  const today=todayManilaIso();
   const published=effectivePublishedOn(term);
   const ebEnd=earlyBirdUntilOf(term);
   const enrollFrom=enrollmentOpenOf(term), enrollTo=term.enrollmentTo;
@@ -2379,30 +2435,63 @@ function phaseForTerm(term,now){
   const running=term.startDate&&term.endDate&&today>=term.startDate&&today<=term.endDate;
   return {phase:running?"active":"closed",enrollable:false,poolOpen:false,earlyBird:false,publishedOn:published,earlyBirdUntil:ebEnd,closesOn:enrollTo};
 }
+/* Countdown targets are absolute instants — "2027-01-11T17:00:00+08:00" — so the
+   hero hits the exact opening session in Manila time. A bare "YYYY-MM-DD" still
+   works and resolves to local midnight. */
+function parseInstant(iso){
+  if(!iso) return null;
+  if(String(iso).length>10){ const d=new Date(iso); if(!isNaN(d.getTime())) return d; }
+  return parseDate(iso);
+}
 function countdownParts(iso,now){
   // Reference to the REAL current time (not midnight) so days/hours/minutes/seconds
   // all tick live, linked to the actual clock and the calendar target date.
-  const target=parseDate(iso);
+  const target=parseInstant(iso);
   const ms=target.getTime()-now.getTime();
   const future=ms>0;
   const totalSeconds=Math.max(0,Math.floor(ms/1000));
   return {future,days:Math.floor(totalSeconds/86400),hours:Math.floor(totalSeconds%86400/3600),
     minutes:Math.floor(totalSeconds%3600/60),seconds:totalSeconds%60,totalSeconds:Math.max(0,ms)};
 }
-function nextTermStart(now){
-  const today=todayIso();
-  return TERMS.filter(t=>t.startDate>today).sort((a,b)=>a.startDate.localeCompare(b.startDate))[0]||null;
+/* The date the hero counts down to: the term's opening session in Manila
+   time (17:00 +08:00), falling through to the next target once one passes.
+   Term 3 carries two — Aug 30 opening, then its first class meeting Sep 3. */
+function heroTargetOf(term,now){
+  const targets=term&&term.heroTargets?term.heroTargets:[];
+  const t=now instanceof Date?now:new Date(now);
+  for(const iso of targets){ if(new Date(iso).getTime()>t.getTime()) return iso; }
+  return targets.length?targets[targets.length-1]:null;
 }
+/* The term the hero is counting down to — the soonest opening still ahead. */
+function countdownTerm(now){
+  const t=now instanceof Date?now:new Date(now);
+  const upcoming=TERMS
+    .map(term=>({term,target:heroTargetOf(term,t)}))
+    .filter(x=>x.target&&new Date(x.target).getTime()>t.getTime())
+    .sort((a,b)=>new Date(a.target)-new Date(b.target));
+  if(upcoming.length) return upcoming[0].term;
+  // Nothing ahead (the 2027 pipeline has finished): keep the last term so the
+  // page never loses its countdown slot.
+  return TERMS[TERMS.length-1];
+}
+function nextTermStart(now){ return countdownTerm(now); }
 function isEarlyBirdActive(term,now){
-  const today=todayIso();
-  const eb=earlyBirdUntilOf(term);
-  return Boolean(eb)&&today<=eb&&phaseForTerm(term,now).enrollable;
+  const t=(now instanceof Date?now:new Date(now)).getTime();
+  const cutoff=earlyBirdCutoffMs(term);
+  if(!cutoff||t>=cutoff) return false;          // promo closed at 07:00 +08:00
+  if(!phaseForTerm(term,now).enrollable) return false;
+  // A promo is never live while any other term is inside its gap window.
+  const gap=gapTermAt(now);
+  if(gap&&gap.id!==term.id) return false;
+  if(inEarlyBirdGap(term,now)) return false;
+  return true;
 }
 function activeEarlyBirdTerm(now){ return TERMS.find(t=>isEarlyBirdActive(t,now))||null; }
 function nextEarlyBirdWindow(now){
-  const today=todayIso();
-  return TERMS.map(t=>({term:t,opensOn:t.enrollmentFrom,closesOn:earlyBirdUntilOf(t)}))
-    .filter(w=>w.closesOn&&w.closesOn>today).sort((a,b)=>a.closesOn.localeCompare(b.closesOn))[0]||null;
+  const t=(now instanceof Date?now:new Date(now)).getTime();
+  return TERMS.map(term=>({term,opensOn:enrollmentOpenOf(term),closesOn:earlyBirdUntilOf(term),cutoff:earlyBirdCutoffMs(term)}))
+    .filter(w=>w.cutoff&&w.cutoff>t)
+    .sort((a,b)=>a.cutoff-b.cutoff)[0]||null;
 }
 function phaseLabel(term,now){
   const p=phaseForTerm(term,now);
@@ -2620,7 +2709,10 @@ function renderHome(app){
   wordmark.decoding="sync";
   wordmark.setAttribute("fetchpriority","high");
   panel.appendChild(wordmark);
-  const nxtTerm=nextTermStart(now)||TERMS[0];
+  // The countdown always ticks toward the next term's OPENING session; the
+  // promo line reflects whichever term's early bird is live (or next up).
+  const nxtTerm=countdownTerm(now);
+  const cdTarget=heroTargetOf(nxtTerm,now)||nxtTerm.startDate;
   const schedulePhrase=`${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio`;
   const desc=el("p"); desc.className="hero-description";
   desc.innerHTML=`Three 14-week terms of creative digital arts — <strong>${schedulePhrase}</strong>. <strong>One seat at a time.</strong>`;
@@ -2639,11 +2731,13 @@ function renderHome(app){
   // Tactile CTA wiring (magnetic pull, ripple, press spring).
   initHeroCtas(ctaRow);
   const nxt=nxtTerm;
-  const cd=el("div"); cd.className="cd-big"; cd.dataset.cdBig=nxt.startDate;
-  cd.appendChild(cdUnitsBig(countdownParts(nxt.startDate,now)));
+  const cd=el("div"); cd.className="cd-big"; cd.dataset.cdBig=cdTarget;
+  cd.appendChild(cdUnitsBig(countdownParts(cdTarget,now)));
   panel.appendChild(cd);
   const ebActive=Boolean(activeEbTerm);
+  const ebGap=!ebActive&&Boolean(gapTermAt(now)||inEarlyBirdGap(ebTerm,now));
   const eb=el("div"); eb.className="eb-text"; eb.id="earlyBirdPromo";
+  eb.dataset.ebTermId=ebTerm.id;
   const sp='<span class="eb-sep" aria-hidden="true">•</span>';
   const saveAmt=php(FEES.bundles.earlyBird.save.f2f);
   const until=fmtDate(earlyBirdUntilOf(ebTerm)).toUpperCase();
@@ -2659,6 +2753,10 @@ function renderHome(app){
        seg(`OPENS ${fmtDate(enrollmentOpenOf(ebTerm)).toUpperCase()}`),
        seg(`SAVE ${saveAmt}`), seg(`ENDS ${until}`)];
   eb.innerHTML=segs.join(sp);
+  // Between a cutoff and the next term's opening there is no live promo: the
+  // line is display:none (zero blank spacing) while the countdown keeps
+  // ticking toward that term's opening date.
+  if(ebGap) eb.classList.add("is-gap");
   panel.appendChild(eb);
   ht.appendChild(panel);
   app.appendChild(ht);
@@ -2674,7 +2772,7 @@ function renderHome(app){
 // The promo/bundle plans + Individual Modules the roadmap estimator offers,
 // mapped to app plan ids. (testDrive is a separate flow, excluded here.)
 const RM_PLANS=[
-  {id:"early_bird", app:"earlyBird",  label:"Early Bird Term 1",  discount:15,   terms:1, tag:"15% OFF · Live now", detail:"Valid until Dec 15, 2026 • Save 15% on Term 1 tuition when reserving early."},
+  {id:"early_bird", app:"earlyBird",  label:"Early Bird Term 1",  discount:15,   terms:1, tag:"15% OFF · Live now", detail:"ROLLING_EARLY_BIRD"},
   {id:"single",     app:"single",     label:"Single Term",        discount:0,    terms:1, tag:"Standard", detail:"Standard base rate for a single 14-week term (42 sessions)."},
   {id:"barkada",    app:"barkada",    label:"Barkada / Sibling",  discount:10,   terms:1, tag:"10% OFF / head", detail:"10% OFF per student when enrolling with a friend or family member."},
   {id:"two_term",   app:"combo",      label:"2-Term Combo",       discount:12.5, terms:2, tag:"12.5% OFF · 84 sessions", detail:"12.5% OFF when bundling two terms together (84 sessions)."},
@@ -2682,6 +2780,16 @@ const RM_PLANS=[
   {id:"legacy",     app:"legacy",     label:"CSDA Legacy",        discount:20,   terms:1, tag:"20% OFF · alumni", detail:"20% OFF loyalty discount for returning CSDA students and alumni."},
   {id:"modules",    app:"modules",    label:"Individual Modules", discount:0,    terms:0, tag:"Pick your modules", detail:"Customize your schedule by selecting individual modules only."}
 ];
+/* The Early Bird pill's fine print is ROLLING: it always names the term whose
+   promo is live (or next up) and that term's holiday-adjusted deadline. */
+function rmEarlyBirdDetail(){
+  const now=new Date();
+  const term=activeEarlyBirdTerm(now)||nextEarlyBirdWindow(now)?.term||TERMS[0];
+  const d=parseDate(earlyBirdUntilOf(term));
+  const deadline=d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+  return `Valid until ${deadline} • Save 15% on Term ${term.index} tuition when reserving early.`;
+}
+function rmPlanDetail(p){ return p.detail==="ROLLING_EARLY_BIRD"?rmEarlyBirdDetail():p.detail; }
 const RM_SPOTLIGHTS={
   "term-1":[
     {src:"/art/ibaga-character-sheet-csda-png.webp",alt:"Ibaga character design sheet"},
@@ -2740,7 +2848,9 @@ function renderRoadmap(app){
     const badgeOpen=p.phase==="earlyBird"||p.phase==="open"||p.phase==="active";
     const badgeText=badgeOpen
       ? (p.phase==="earlyBird"?`TERM ${t.index} · EARLY BIRD LIVE`:`TERM ${t.index} · ${p.phase==="open"?"OPEN NOW":"IN PROGRESS"}`)
-      : `TERM ${t.index} · OPENS ${rmShortDate(t.enrollmentFrom)}`;
+      : p.phase==="closed"
+        ? `TERM ${t.index} · CLOSED`
+        : `TERM ${t.index} · OPENS ${rmShortDate(t.openingDate||t.startDate)}`;
     const b=el("button"); b.type="button"; b.className="rm-stage"+(isSelected?" selected":"");
     b.innerHTML=`<span class="rm-badge ${badgeOpen?"open":"soon"}">${badgeText}</span>
       <h3>${esc(t.name)}</h3>
@@ -2774,7 +2884,7 @@ function renderRoadmap(app){
   const spotlightSlide=spotlightSlides[spotlightIndex];
   left.innerHTML=`<div class="rm-mod-head">
       <div>
-        <span class="rm-badge ${badgeOpenL?"open":"soon"}">${badgeOpenL?(ph.phase==="earlyBird"?`TERM ${activeTerm.index} · EARLY BIRD LIVE`:`TERM ${activeTerm.index} · OPEN NOW`):`TERM ${activeTerm.index} · OPENS ${rmShortDate(activeTerm.enrollmentFrom)}`}</span>
+        <span class="rm-badge ${badgeOpenL?"open":"soon"}">${badgeOpenL?(ph.phase==="earlyBird"?`TERM ${activeTerm.index} · EARLY BIRD LIVE`:`TERM ${activeTerm.index} · ${ph.phase==="open"?"OPEN NOW":"IN PROGRESS"}`):ph.phase==="closed"?`TERM ${activeTerm.index} · CLOSED`:`TERM ${activeTerm.index} · OPENS ${rmShortDate(activeTerm.openingDate||activeTerm.startDate)}`}</span>
         <h4>${esc(activeTerm.name)} — 4 Progressive Stages</h4>
       </div>
     </div>
@@ -2913,10 +3023,10 @@ function renderRoadmap(app){
         <button type="button" class="rm-pill ${p.id===rmState.planId?"active":""}" data-rmp="${p.id}" aria-describedby="rm-promo-tip-${p.id}">
           <span class="rm-pill-title"><span class="lbl">${p.label}</span><span class="rm-pill-info" aria-hidden="true">ⓘ</span></span>
           <span class="tag">${p.tag}</span>
-          <span class="rm-pill-tooltip" role="tooltip" id="rm-promo-tip-${p.id}">${esc(p.detail)}</span>
+          <span class="rm-pill-tooltip" role="tooltip" id="rm-promo-tip-${p.id}">${esc(rmPlanDetail(p))}</span>
         </button>`).join("")}
       </div>
-      <p class="rm-promo-detail" aria-live="polite">${esc(rmPlan.detail)}</p>
+      <p class="rm-promo-detail" aria-live="polite">${esc(rmPlanDetail(rmPlan))}</p>
       ${modSel}
       <p class="rm-label">Delivery Track</p>
       <div class="rm-toggles">
@@ -3475,9 +3585,19 @@ function renderTermLeft(app,t){
 
   // ---------- INFORMATION: editorial header + fee/promise notes ----------
   const head=el("div"); head.className="tld-head";
-  head.innerHTML=`<div class="tld-eyebrow">Term ${t.index}</div>
+  const nowTd=new Date();
+  const phaseTd=phaseForTerm(t,nowTd);
+  const opensLbl=rmShortDate(t.openingDate||t.startDate).toUpperCase();
+  const ebBadge=isEarlyBirdActive(t,nowTd)?`TERM ${t.index} • EARLY BIRD LIVE`
+    :inEarlyBirdGap(t,nowTd)?`TERM ${t.index} • OPENING ${opensLbl}`
+    :phaseTd.phase==="active"?`TERM ${t.index} • IN PROGRESS`
+    :phaseTd.phase==="closed"?`TERM ${t.index} • CLOSED`
+    :phaseTd.phase==="open"?`TERM ${t.index} • OPEN NOW`
+    :`TERM ${t.index} • OPENS ${opensLbl}`;
+  const holidayNote=t.holidays&&t.holidays.length?` • ${t.sessions} MWF sessions, holidays skipped`:` • ${t.sessions} MWF sessions`;
+  head.innerHTML=`<div class="tld-eyebrow">${ebBadge}</div>
     <h1 class="tld-title">${t.name}</h1>
-    <p class="tld-meta">Term ${t.index}: ${fmtDate(t.startDate)} – ${fmtDate(t.endDate)} • ${t.weeks} Weeks • ${t.sessions} Sessions</p>
+    <p class="tld-meta">Term ${t.index}: ${fmtDate(t.startDate)} – ${fmtDate(t.endDate)}${holidayNote}</p>
     <div class="tld-badges">
       <span class="tld-pill">Included: Free Off-Peak Studio Lab Access at Upper Bonifacio Studio</span>
       ${cd.future?`<span class="tld-pill tld-pill-clock">Starts in <b data-cd-inline="${t.startDate}"></b></span>`:`<span class="tld-pill tld-pill-clock">Term in progress</span>`}
@@ -4321,7 +4441,7 @@ function renderEnroll(app){
   if(!phase.enrollable){
     const d=el("div"); d.className="card"; d.style.marginBottom="16px";
     d.innerHTML=phase.poolOpen
-      ? `<p class="muted" style="font-size:14px;margin:0"><b>Add to pool —</b> ${term.name} opens for enrollment on ${fmtDate(phase.publishedOn)}. Join the pool now to reserve your interest. No payment is due yet, and you'll automatically receive alerts for future updates and promos as the term approaches.</p>`
+      ? `<p class="muted" style="font-size:14px;margin:0"><b>Add to pool —</b> ${term.name} opens for enrollment on ${fmtDate(enrollmentOpenOf(term))}. Join the pool now to reserve your interest. No payment is due yet, and you'll automatically receive alerts for future updates and promos as the term approaches.</p>`
       : `<p class="muted" style="font-size:14px;margin:0">Enrollment is not open for ${term.name} yet. It opens on ${fmtDate(phase.publishedOn)}. You can still submit below to join the pool.</p>`;
     main.appendChild(d);
   }
@@ -4488,7 +4608,7 @@ function renderEnrollPayment(box,term,phase){
   if(poolMode){
     const pool=el("div"); pool.className="amber"; pool.style.marginTop="0";
     pool.innerHTML=`<p style="font-weight:700;margin:0">Pool enrollment — no payment due yet</p>
-      <p class="xtiny" style="margin:6px 0 0">${term?term.name:""} opens for enrollment on ${fmtDate(phase.publishedOn)}. The schedule below is your prospective plan; nothing is charged until the registrar confirms your seat when enrollment opens.</p>`;
+      <p class="xtiny" style="margin:6px 0 0">${term?term.name:""} opens for enrollment on ${fmtDate(enrollmentOpenOf(term))}. The schedule below is your prospective plan; nothing is charged until the registrar confirms your seat when enrollment opens.</p>`;
     box.appendChild(pool);
   }
   if(q){
@@ -4771,14 +4891,26 @@ function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").repla
 /* ============================================================
    COUNTDOWN TICK
    ============================================================ */
-/* Early-bird cutoff — locked to 28 December 2026, 07:00 PST (Asia/Manila).
-   Once the clock passes it the promo line is removed from the DOM entirely
-   (el.remove(), not hidden) so no empty gap is left under the countdown. */
-const EARLY_BIRD_CUTOFF = new Date('2026-12-28T07:00:00+08:00').getTime();
+/* Early-bird cutoff — ROLLING, in Asia/Manila (UTC+8). Each term carries its
+   own deadline: Dec 27 2026 -> dies 28 Dec 07:00, Apr 25 2027 -> 26 Apr
+   07:00, Aug 15 2027 -> 16 Aug 07:00. Once the clock passes the live term's
+   cutoff the promo line is removed from the DOM entirely (el.remove(), not
+   hidden) so no empty gap is left under the countdown — and the hero keeps
+   counting down to that term's opening date throughout the gap window. */
+function earlyBirdCutoffMsNow(){
+  const term=activeEarlyBirdTerm(new Date())||TERMS[0];
+  return earlyBirdCutoffMs(term);
+}
+const EARLY_BIRD_CUTOFF = earlyBirdCutoffMsNow();
 function purgeEarlyBirdPromo(){
-  if(Date.now() < EARLY_BIRD_CUTOFF) return;
   const node=document.getElementById("earlyBirdPromo");
-  if(node && node.remove) node.remove();
+  if(!node) return;
+  const term=TERMS.find(t=>t.id===node.dataset.ebTermId)||TERMS[0];
+  if(Date.now() < earlyBirdCutoffMs(term)) return;
+  // Inside a gap window the line is display:none (zero blank spacing) while the
+  // countdown keeps ticking; once the term has opened it leaves the DOM.
+  if(inEarlyBirdGap(term,new Date())){ node.classList.add("is-gap"); return; }
+  node.remove();
 }
 purgeEarlyBirdPromo();   // immediately on load
 

@@ -134,7 +134,7 @@ ok("hero countdown fills the shared width with four equal columns", /\.hero-pane
 ok("countdown boxes are Glacial Mist in Light Mode and Stormy Slate in Dark Mode", /\.hero-panel .cd-big .u\{[^}]*background:rgba\(220,230,236,\.88\)/.test(HTML) && /\[data-theme="dark"\] \.hero-panel \.cd-big \.u\{[^}]*background:rgba\(37,61,77,\.78\)/.test(HTML) && /\.hero-panel \.cd-big \.u span\{[^}]*color:var\(--cord-slate\)/.test(HTML));
 ok("promo is one full-width, edge-to-edge floating line (no box/pill) on desktop", /#earlyBirdPromo\{[\s\S]{0,500}?background:none;border:none;box-shadow:none/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?width:100%;max-width:100%/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?display:flex;align-items:center;justify-content:space-between/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?white-space:nowrap/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?font-size:clamp\(\.76rem,\.92vw,\.96rem\);font-weight:700/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?letter-spacing:\.05em;line-height:1\.5/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?text-shadow:0 2px 10px rgba\(15,28,38,\.92\),0 1px 3px rgba\(0,0,0,\.85\)/.test(HTML));
 ok("promo wraps to a clean centred two-line stack on phones (<=768px)", /@media\(max-width:768px\)\{\s*\.hero-panel \.eb-text,#earlyBirdPromo\{[\s\S]{0,200}?flex-wrap:wrap;justify-content:center/.test(HTML) && /gap:4px 10px;white-space:normal;text-align:center/.test(HTML));
-ok("countdown locked to next upcoming term start (Term 1 = 2027-01-11 on pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11");
+ok("countdown locked to the next term's opening session (Term 1 = 2027-01-11T17:00+08:00 on the pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11T17:00:00+08:00");
 ok("countdown sits directly below the CTA pair (no label between)", (() => {
   const cta = doc.querySelector(".hero-text .cta-box");
   const cd = doc.querySelector(".hero-text .cd-big");
@@ -375,7 +375,7 @@ ok("roadmap uses a shared compact header zone", !!doc.querySelector("#app .rm-he
 ok("roadmap estimator separates selections from checkout for tablet layout", !!doc.querySelector("#app .rm-est-options .rm-pills") && !!doc.querySelector("#app .rm-est-checkout #rm-reserve"));
 ok("tuition summary helper is one quiet line (round-5 declutter)", doc.querySelector("#app .rm-est-helper")?.textContent==="Pick a bundle and a delivery track. The total updates as you go.");
 const expectedPromoDetails=[
-  "Valid until Dec 15, 2026 • Save 15% on Term 1 tuition when reserving early.",
+  "Valid until Dec 27, 2026 • Save 15% on Term 1 tuition when reserving early.",
   "Standard base rate for a single 14-week term (42 sessions).",
   "10% OFF per student when enrolling with a friend or family member.",
   "12.5% OFF when bundling two terms together (84 sessions).",
