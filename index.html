@@ -1575,23 +1575,16 @@ window.addEventListener("appinstalled",function(){
     position:relative;flex:0 0 auto;margin:0;overflow:hidden;
     border:none;border-radius:12px;
     aspect-ratio:16 / 10;                 /* fixed frame — layout never jumps */
-    background:var(--ed-nest);
-    animation:tdShimmer 1.6s ease-in-out infinite;
+    background:#DCE6EC;                   /* Glacial Mist placeholder */
   }
-  .td-card:has(img.is-loaded){animation:none;background:var(--ed-nest)}
   .td-card img{
     display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;
-    opacity:0;transition:opacity 250ms ease;
+    opacity:0;transition:opacity 220ms ease;
   }
   .td-card img.is-loaded{opacity:1}
-  /* Glacial Mist → mist tint shimmer placeholder */
-  @keyframes tdShimmer{
-    0%,100%{background-color:#EDF2F6}
-    50%{background-color:#DCE6EC}
-  }
-  @media(prefers-reduced-motion:reduce){
-    .td-card{animation:none;background:var(--ed-nest)}
-  }
+  /* A missing/failed file leaves a clean mist card — no broken-image icon. */
+  .td-card.is-missing{background:#DCE6EC}
+  .td-card.is-missing figcaption{opacity:.55}
   .td-card figcaption{
     position:absolute;left:0;right:0;bottom:0;
     padding:26px 14px 12px;
@@ -1685,7 +1678,7 @@ window.addEventListener("appinstalled",function(){
   .gallery-lb-stage{position:relative;display:flex;align-items:center;justify-content:center;
     min-width:min(520px,80vw);min-height:min(320px,50vh)}
   .gallery-lb-card img{box-shadow:0 18px 48px rgba(15,28,38,.16);border-radius:10px;
-    opacity:0;transition:opacity 250ms ease}
+    opacity:0;transition:opacity 220ms ease}
   .gallery-lb-stage.is-ready img{opacity:1}
   /* Loading spinner — shown until the full-resolution artwork decodes. */
   .gallery-lb-spinner{
@@ -3562,106 +3555,56 @@ function renderTermTimeline(app,t){
 /* Right rails: a full-height vertical filmstrip of real work. One-to-one
    pointer/touch drag with momentum inertia; a click under the 5px threshold
    opens the lightbox. Trainer and student work are tagged in the caption. */
-/* Term gallery strip. `full` is the multi-megabyte original and is ONLY ever
-   fetched by the lightbox; `thumb` is the ~25–55 KB WebP built by
-   scripts/build-gallery-thumbs.mjs (520px max, 0.68 quality). When `thumb` is
-   absent, galleryThumbFor() derives one (CDN transform → generated path →
-   canvas downsampler). */
+/* Term gallery strip — the EXACT original local files, used verbatim as the
+   card `src`. No query strings, no extension swaps, no generated variants. */
 const TD_STRIP=[
-  {full:"/art/ibaga-character-sheet-csda-png.webp", thumb:"/art/thumbs/ibaga-character-sheet-csda-png.webp", cap:"Ibaga character sheet", kind:"Trainer Work"},
-  {full:"/art/art-23.jpg", thumb:"/art/thumbs/art-23.webp", cap:"Composition No. 23", kind:"Student Work"},
-  {full:"/art/3d-showcase-csda-jpg.webp", thumb:"/art/thumbs/3d-showcase-csda-jpg.webp", cap:"Rigged 3D showcase", kind:"Trainer Work"},
-  {full:"/art/art-splash.jpg", thumb:"/art/thumbs/art-splash.webp", cap:"Splash study — colour & form", kind:"Student Work"},
-  {full:"/art/pinnading-character-process-csda-png.webp", thumb:"/art/thumbs/pinnading-character-process-csda-png.webp", cap:"Pinading process", kind:"Trainer Work"},
-  {full:"/art/art-25.jpg", thumb:"/art/thumbs/art-25.webp", cap:"Composition No. 25", kind:"Student Work"},
-  {full:"/art/inv-lou09-csda-png.webp", thumb:"/art/thumbs/inv-lou09-csda-png.webp", cap:"Environment archway", kind:"Student Work"},
-  {full:"/art/sea-slugs-character-sheet-csda-png.webp", thumb:"/art/thumbs/sea-slugs-character-sheet-csda-png.webp", cap:"Sea Slugs sheet", kind:"Trainer Work"}
+  {src:"/art/ibaga-character-sheet-csda-png.webp", cap:"Ibaga character sheet", kind:"Trainer Work"},
+  {src:"/art/art-23.jpg", cap:"Composition No. 23", kind:"Student Work"},
+  {src:"/art/3d-showcase-csda-jpg.webp", cap:"Rigged 3D showcase", kind:"Trainer Work"},
+  {src:"/art/art-splash.jpg", cap:"Splash study — colour & form", kind:"Student Work"},
+  {src:"/art/pinnading-character-process-csda-png.webp", cap:"Pinading process", kind:"Trainer Work"},
+  {src:"/art/art-25.jpg", cap:"Composition No. 25", kind:"Student Work"},
+  {src:"/art/inv-lou09-csda-png.webp", cap:"Environment archway", kind:"Student Work"},
+  {src:"/art/sea-slugs-character-sheet-csda-png.webp", cap:"Sea Slugs sheet", kind:"Trainer Work"}
 ];
-
-/* ---- Thumbnail resolution ------------------------------------------------
-   1. explicit `thumb` wins;
-   2. Supabase Storage URLs get width/quality/format transform params;
-   3. any /art/<name>.<ext> falls back to the generated /art/thumbs/<name>.webp;
-   4. anything else is downsampled in the browser (canvas, 520px, WebP .68).
-   Nothing here ever returns the full-resolution original. */
-const THUMB_MAX_W = 520;
-function isSupabaseUrl(u){ return /supabase\.co\/storage\/v1\/object\//.test(u); }
-function supabaseThumbPath(u){
-  const base=u.split("?")[0];
-  return `${base}?width=${THUMB_MAX_W}&quality=68&format=webp`;
-}
-function generatedThumbPath(u){
-  if(!/^\/art\//.test(u)) return null;
-  const file=u.slice("/art/".length);
-  if(file.indexOf("thumbs/")===0) return u;
-  const name=file.replace(/\.[^./]+$/,"")+".webp";
-  return "/art/thumbs/"+(file.indexOf("/")>=0?file.split("/").pop().replace(/\.[^./]+$/,"")+".webp":name);
-}
-function galleryThumbFor(item){
-  if(!item) return "";
-  const full=item.full||item.src||"";
-  if(item.thumb) return item.thumb;
-  if(isSupabaseUrl(full)) return supabaseThumbPath(full);
-  const gen=generatedThumbPath(full);
-  return gen||full;              // canvas downsampler covers anything else
-}
 
 function renderTermFilmstrip(host){
   const strip=el("div"); strip.className="td-strip";
   strip.setAttribute("role","group"); strip.setAttribute("aria-label","Term gallery — drag to browse");
   const track=el("div"); track.className="td-strip-track";
-  // repeat the set so the loop always has cards bleeding past both edges.
-  // NOTHING is fetched here: cards are empty shimmer frames. The thumbnails are
-  // assigned below, only for cards that are visible (first 3 eager) or that
-  // scroll into the strip; the full-resolution original is never requested
-  // until the lightbox opens.
-  const cards=[];
+  // Repeat the set so the loop always has cards bleeding past both edges.
+  // Every card points straight at its original local file — no query strings,
+  // no extension swaps, no generated variants. Only the native loading hints
+  // differ: the first 3 visible cards are eager/high, the rest lazy/low.
   TD_STRIP.concat(TD_STRIP).forEach((item,i)=>{
     const idx=i%TD_STRIP.length;
-    const card=el("figure"); card.className="td-card"; card.dataset.stripIndex=idx;
-    card.dataset.fullSrc=item.full;                       // original, lightbox only
-    // Exactly the first three cards in the viewport window are eager; every
-    // remaining card (including the duplicated loop set) is deferred.
+    const card=el("figure"); card.className="td-card";
+    card.dataset.stripIndex=idx;
+    card.dataset.fullSrc=item.src;
     const eager=i<3;
-    const kind=eager?"eager":"lazy";
     const img=document.createElement("img");
-    img.alt=esc(item.cap);
+    img.alt=item.cap;                         // raw text: no &amp; double-encoding
+    img.src=item.src;                         // exact original local path
     img.draggable=false;
+    img.loading=eager?"eager":"lazy";
     img.decoding="async";
-    img.loading=kind;
     img.setAttribute("fetchpriority",eager?"high":"low");
-    img.dataset.src=galleryThumbFor(item);
-    img.addEventListener("load",()=>{ img.classList.add("is-loaded"); });
-    img.addEventListener("error",()=>{ img.classList.add("is-loaded"); });
+    // Fade in on load; if it is already cached (complete), show it immediately.
+    const reveal=()=>{ img.classList.add("is-loaded"); };
+    if(img.complete && img.naturalWidth>0) reveal();
+    else img.addEventListener("load",reveal);
+    // Clean failure state: hide the broken-image glyph and leave the Glacial
+    // Mist card showing instead of a torn icon or raw alt text.
+    img.addEventListener("error",()=>{
+      img.style.display="none";
+      card.classList.add("is-missing");
+    });
     const cap=document.createElement("figcaption");
     cap.innerHTML=`<span>${esc(item.kind)}</span>`;
     card.appendChild(img); card.appendChild(cap);
     track.appendChild(card);
-    cards.push(img);
   });
   strip.appendChild(track); host.appendChild(strip);
-
-  /* Lazy thumbnail assignment — a card only gets a src when it is inside (or
-     near) the visible strip window. First 3 cards are painted immediately. */
-  const loadThumb=(img)=>{
-    if(!img||img.dataset.loaded||!img.dataset.src) return;
-    img.dataset.loaded="1";
-    img.src=img.dataset.src;
-  };
-  const primeThumbs=()=>{
-    cards.slice(0,3).forEach(loadThumb);
-    if(typeof IntersectionObserver==="undefined"){ cards.forEach(loadThumb); return; }
-    const io=new IntersectionObserver((entries)=>{
-      entries.forEach((en)=>{
-        if(!en.isIntersecting) return;
-        loadThumb(en.target);
-        io.unobserve(en.target);
-      });
-    },{root:strip,rootMargin:"300px 0px"});
-    cards.slice(3).forEach((img)=>io.observe(img));
-  };
-  if(typeof requestAnimationFrame==="function") requestAnimationFrame(primeThumbs);
-  else primeThumbs();
 
   const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let pos=0, vel=0, raf=0, dragging=false, moved=0, startY=0, startPos=0, lastY=0, lastT=0, pointerId=null;
@@ -3721,8 +3664,7 @@ function renderTermFilmstrip(host){
     const card=e.target.closest&&e.target.closest(".td-card");
     if(!card) return;
     const item=TD_STRIP[Number(card.dataset.stripIndex)]||TD_STRIP[0];
-    // The lightbox is the ONLY place the original is ever requested.
-    selectedGalleryItem={src:item.full,full:item.full,thumb:galleryThumbFor(item),cap:item.cap,badge:item.kind,kind:item.kind};
+    selectedGalleryItem={src:item.src,cap:item.cap,badge:item.kind,kind:item.kind};
     openGalleryLightbox();
   });
   measure(); paint();

@@ -130,12 +130,6 @@ const server = http.createServer(async (req, res) => {
   let rel = pathname === "/" ? "/index.html" : pathname;
   // Prevent path traversal
   let filePath = path.normalize(path.join(ROOT, rel));
-  // /public/* is the build's static root, so /art/thumbs/* lives there while
-  // the originals live in /art/*. Fall back to public/ when the root is empty.
-  if (!fs.existsSync(filePath)) {
-    const pubPath = path.normalize(path.join(ROOT, "public", rel));
-    if (pubPath.startsWith(ROOT) && fs.existsSync(pubPath)) filePath = pubPath;
-  }
   if (!filePath.startsWith(ROOT)) {
     res.writeHead(403); res.end("Forbidden"); return;
   }
