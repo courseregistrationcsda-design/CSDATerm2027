@@ -575,7 +575,7 @@ window.addEventListener("appinstalled",function(){
      pair reads as one system while ENROLL NOW stays dominant. */
   .hero-panel .cta-box--primary,
   .hero-panel .cta-box--secondary{
-    background-color:#E01A59;color:#FFFFFF;border:none;
+    background-color:#E01A59!important;color:#FFFFFF;font-weight:700;border:none;
   }
   .hero-panel .cta-box--primary{
     box-shadow:0 8px 24px rgba(224,26,89,.28),inset 0 1px 0 rgba(255,255,255,.24);
@@ -585,13 +585,13 @@ window.addEventListener("appinstalled",function(){
   }
   .hero-panel .cta-box--primary:hover,.hero-panel .cta-box--primary:focus-visible,
   .hero-panel .cta-box--secondary:hover,.hero-panel .cta-box--secondary:focus-visible{
-    background-color:#E01A59;color:#FFFFFF;border:none;
-    box-shadow:0 12px 32px rgba(224,26,89,.40),0 0 0 4px rgba(224,26,89,.18),0 0 26px rgba(224,26,89,.30);
+    background-color:#C8144E!important;color:#FFFFFF;border:none;
+    box-shadow:0 12px 28px rgba(224,26,89,.38);
   }
   .hero-panel .cta-box--primary:active,.hero-panel .cta-box--primary.is-pressed,
   .hero-panel .cta-box--secondary:active,.hero-panel .cta-box--secondary.is-pressed{
-    background-color:#E01A59;color:#FFFFFF;
-    box-shadow:0 4px 14px rgba(224,26,89,.34),0 0 0 2px rgba(224,26,89,.34);
+    background-color:#B01044!important;color:#FFFFFF;
+    box-shadow:0 6px 16px rgba(224,26,89,.30);
   }
   /* Shared tactile mechanics (see the global .btn-fx block for the rest) */
   .hero-panel .cta-box::before{
@@ -639,26 +639,26 @@ window.addEventListener("appinstalled",function(){
   /* The hero sits on the dark forest floor in BOTH themes, so the early-bird
      line is Glacial Mist for readable contrast — legibility comes from the
      local bottom-anchored wash, not from a full-screen light gradient. */
-  /* Two explicit lines, centred, locked to the hero column width (= the four
-     countdown boxes above). Nothing here may wrap or overhang that measure. */
+  /* Two explicit lines, flush LEFT on the first countdown box, floating text:
+     no background, no pill and no border. Locked to the hero column width so
+     neither line can overhang the countdown row above it. */
   .hero-panel .eb-text{
-    margin:0;padding:0;width:100%;max-width:100%;
-    display:flex;flex-direction:column;align-items:center;gap:2px;
-    font-size:clamp(.68rem,.82vw,.82rem);font-weight:800;
-    letter-spacing:.08em;line-height:1.5;text-transform:uppercase;
-    text-align:center;color:var(--cord-mist);hyphens:none;
-    text-shadow:0 1px 8px rgba(15,28,38,.55);
+    margin:0;padding:0;background:none;border:none;box-shadow:none;
+    width:100%;max-width:100%;
+    display:flex;flex-direction:column;align-items:flex-start;gap:0;
+    font-size:clamp(.88rem,1.05vw,1.05rem);font-weight:700;
+    letter-spacing:.06em;line-height:1.5;text-transform:uppercase;
+    text-align:left;color:#FFFFFF;hyphens:none;
+    text-shadow:0 2px 10px rgba(15,28,38,.9),0 1px 3px rgba(0,0,0,.85);
   }
   .hero-panel .eb-line{
-    display:block;width:100%;max-width:100%;
+    display:block;width:100%;max-width:100%;text-align:left;
     white-space:nowrap;overflow:hidden;text-overflow:clip;
   }
-  .hero-panel .eb-text .eb-off{color:#E01A59;font-weight:800}
-  .hero-panel .eb-text .eb-hi{color:var(--cord-mist);font-weight:800}
-  .hero-panel .eb-text .eb-sep{color:rgba(220,230,236,.62);padding:0 .34em}
-  [data-theme="dark"] .hero-panel .eb-text{color:var(--cord-mist)}
+  .hero-panel .eb-text .eb-off{color:#E01A59;font-weight:700}
+  .hero-panel .eb-text .eb-sep{color:#FFFFFF;padding:0 .34em}
+  [data-theme="dark"] .hero-panel .eb-text{color:#FFFFFF}
   [data-theme="dark"] .hero-panel .eb-text .eb-off{color:#E01A59}
-  [data-theme="dark"] .hero-panel .eb-text .eb-hi{color:var(--cord-mist)}
 
   /* Phones: the column goes full width and sits above the bottom edge. */
   @media(max-width:767px){
@@ -668,7 +668,8 @@ window.addEventListener("appinstalled",function(){
     .hero-logo{max-width:min(100%,420px);margin-bottom:14px}
     .hero-panel .cta-row{gap:9px}
     .hero-panel .cta-row .cta-box{padding:11px 10px;font-size:.5625rem;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:normal;text-align:center}
-    .hero-panel .eb-text{text-align:center;font-size:clamp(.6rem,2.6vw,.72rem);letter-spacing:.06em}
+    .hero-panel .eb-text{text-align:left;align-items:flex-start;
+      font-size:clamp(.72rem,3.1vw,.88rem);letter-spacing:.04em}
     .hero-panel .eb-line{overflow:visible}
   }
   /* Short landscape viewports (laptops, phones on their side). */
@@ -2618,13 +2619,15 @@ function renderHome(app){
   // Exactly two lines, each locked to the hero column (the countdown measure):
   //   L1  EARLY BIRD • 15% OFF • LIVE NOW      (15% OFF in #E01A59)
   //   L2  SAVE ₱3,790 • ENDS DECEMBER 27, 2026
+  // (When the early-bird window has not opened yet, L1 says OPENS <date> and
+  //  L2 drops the saving line — same two-line shape, same typography.)
   const ebLine1=document.createElement("span"); ebLine1.className="eb-line eb-line-1";
   ebLine1.innerHTML=ebActive
     ? `EARLY BIRD ${sp} <span class="eb-off">15% OFF</span> ${sp} LIVE NOW`
     : `EARLY BIRD ${sp} <span class="eb-off">15% OFF</span> ${sp} OPENS ${fmtDate(enrollmentOpenOf(ebTerm))}`;
   const ebLine2=document.createElement("span"); ebLine2.className="eb-line eb-line-2";
   ebLine2.innerHTML=ebActive
-    ? `<span class="eb-hi">SAVE ${saveAmt}</span> ${sp} ENDS ${until}`
+    ? `SAVE ${saveAmt} ${sp} ENDS ${until}`
     : `SAVE ${saveAmt} ${sp} ENDS ${until}`;
   eb.appendChild(ebLine1); eb.appendChild(ebLine2);
   panel.appendChild(eb);

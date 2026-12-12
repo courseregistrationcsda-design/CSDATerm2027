@@ -122,7 +122,9 @@ ok("hero dark artboard keeps a screen-reader heading for the landing",
   doc.querySelector(".hero-text .sr-only")?.tagName === "H1");
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
 ok("CTA is 'Enroll now'", /^Enroll now/.test((doc.querySelector(".hero-text .cta-box")?.textContent || "").trim()) && !!doc.querySelector(".hero-text .cta-box .btn-label"));
-ok("CTA pair is an equal 2-col grid (1fr 1fr / 14px gap), both #E01A59 with white copy and no border", /\.hero-panel \.cta-row\{[\s\S]{0,200}?display:grid;grid-template-columns:1fr 1fr;gap:14px/.test(HTML) && /\.hero-panel \.cta-box--primary,\s*\n?\s*\.hero-panel \.cta-box--secondary\{[^}]*background-color:#E01A59;color:#FFFFFF;border:none/.test(HTML) && /\.hero-panel .cta-row \.cta-box\{[^}]*white-space:nowrap;word-break:keep-all/.test(HTML) && /\.hero-panel \.cta-box:hover \.btn-arrow/.test(HTML));
+ok("CTA pair is an equal 2-col grid (1fr 1fr / 14px gap), both solid #E01A59 with white bold copy, no border", /\.hero-panel \.cta-row\{[\s\S]{0,200}?display:grid;grid-template-columns:1fr 1fr;gap:14px/.test(HTML) && /\.hero-panel \.cta-box--primary,\s*\n?\s*\.hero-panel \.cta-box--secondary\{[^}]*background-color:#E01A59!important;color:#FFFFFF;font-weight:700;border:none/.test(HTML) && /\.hero-panel .cta-row \.cta-box\{[^}]*white-space:nowrap;word-break:keep-all/.test(HTML) && /\.hero-panel \.cta-box:hover \.btn-arrow/.test(HTML));
+ok("CTA hover is #C8144E with the soft magenta glow, active press is #B01044", /:hover,/.test(HTML) && /background-color:#C8144E!important/.test(HTML) && /box-shadow:0 12px 28px rgba\(224,26,89,\.38\)/.test(HTML) && /background-color:#B01044!important/.test(HTML));
+ok("CTA sheen sweep, magnetic pull and ripple are all still wired", /\.hero-panel \.cta-box::before\{[\s\S]{0,200}?linear-gradient\(105deg/.test(HTML) && /\.hero-panel \.cta-box:hover::before\{left:145%\}/.test(HTML) && /function initHeroCtas/.test(HTML) && /btn-ripple/.test(HTML));
 
 // Ordered block under the CTA: label -> countdown -> early bird
 ok("the 'Term N starts in' label is gone from above the countdown", !doc.querySelector(".hero-text .cd-label"));
@@ -130,7 +132,7 @@ ok("countdown present (.cd-big)", !!doc.querySelector(".hero-text .cd-big"));
 ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero-text .cd-big .u").length === 4);
 ok("hero countdown fills the shared width with four equal columns", /\.hero-panel \.cd-big\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-panel \.cd-big \.cd-units\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:clamp\(8px,\.7vw,12px\);width:100%\}/.test(HTML));
 ok("countdown boxes are Glacial Mist in Light Mode and Stormy Slate in Dark Mode", /\.hero-panel .cd-big .u\{[^}]*background:rgba\(220,230,236,\.88\)/.test(HTML) && /\[data-theme="dark"\] \.hero-panel \.cd-big \.u\{[^}]*background:rgba\(37,61,77,\.78\)/.test(HTML) && /\.hero-panel \.cd-big \.u span\{[^}]*color:var\(--cord-slate\)/.test(HTML));
-ok("promo block spans the column width, centred, on exactly two explicit lines", /\.hero-panel \.eb-text\{[\s\S]{0,400}?width:100%;max-width:100%/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,400}?text-align:center/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,400}?font-size:clamp\(\.68rem,\.82vw,\.82rem\)/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,400}?letter-spacing:\.08em;line-height:1\.5/.test(HTML) && /\.hero-panel \.eb-line\{[\s\S]{0,200}?white-space:nowrap/.test(HTML) && /eb-line eb-line-1/.test(HTML) && /eb-line eb-line-2/.test(HTML));
+ok("promo is floating left-aligned text (no box/pill) on exactly two explicit lines", /\.hero-panel \.eb-text\{[\s\S]{0,500}?background:none;border:none;box-shadow:none/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,500}?width:100%;max-width:100%/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,500}?text-align:left;color:#FFFFFF/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,500}?font-size:clamp\(\.88rem,1\.05vw,1\.05rem\);font-weight:700/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,500}?letter-spacing:\.06em;line-height:1\.5/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,500}?text-shadow:0 2px 10px rgba\(15,28,38,\.9\),0 1px 3px rgba\(0,0,0,\.85\)/.test(HTML) && /\.hero-panel \.eb-line\{[\s\S]{0,200}?white-space:nowrap/.test(HTML) && /eb-line eb-line-1/.test(HTML) && /eb-line eb-line-2/.test(HTML));
 ok("countdown locked to next upcoming term start (Term 1 = 2027-01-11 on pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11");
 ok("countdown sits directly below the CTA pair (no label between)", (() => {
   const cta = doc.querySelector(".hero-text .cta-box");
@@ -151,7 +153,7 @@ ok("early-bird line 1 reads EARLY BIRD • 15% OFF • LIVE NOW", (() => {
 })());
 ok("early-bird line 2 reads SAVE ₱3,790 • ENDS <date>", (() => {
   const l2 = doc.querySelector(".hero-text .eb-text .eb-line-2")?.textContent || "";
-  return /SAVE ₱3,790/.test(l2) && /ENDS/.test(l2) && /\.eb-hi/.test(HTML);
+  return /SAVE ₱3,790 • ENDS /.test(l2.trim());
 })());
 ok("landing announces the December 27 early-bird deadline", /ENDS DECEMBER 27, 2026/i.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
 ok("early-bird is plain text (no .tag box element)", !doc.querySelector(".hero-text .tag"));
@@ -240,7 +242,7 @@ ok("palette: dark mode surfaces are Stormy Slate with 16% mist borders", /--pape
 ok("palette: dark mode type is Glacial Mist brightened to white for emphasis", /--ink:var\(--cord-mist\)/.test(HTML) && /--ink-strong:#FFFFFF/.test(HTML));
 ok("palette: legacy ochre/pink tokens alias the new magenta", /--brand-pink:var\(--cord-magenta\)/.test(HTML) && /--brand-pink-deep:var\(--cord-magenta-deep\)/.test(HTML));
 ok("palette: hero overlay copy follows the theme ink token", /\.hero-text\{[\s\S]{0,400}?color:var\(--ink\)/.test(HTML));
-ok("round 5: early-bird line is Glacial Mist on the dark forest floor (no light wash to lean on)", /\.hero-panel \.eb-text\{[\s\S]{0,400}?color:var\(--cord-mist\)/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,400}?text-shadow:0 1px 8px/.test(HTML));
+ok("round 5: early-bird copy is crisp white with a dark drop-shadow (no light wash to lean on)", /\.hero-panel \.eb-text\{[\s\S]{0,500}?text-align:left;color:#FFFFFF/.test(HTML) && /\.hero-panel \.eb-text\{[\s\S]{0,500}?text-shadow:0 2px 10px rgba\(15,28,38,\.9\)/.test(HTML));
 ok("round 5: no legacy top-left install button is appended to .chrome", !/document\.querySelector\("\.chrome"\)[\s\S]{0,120}?appendChild\(btn\)/.test(HTML) && !/btn\.className="corner-btn hidden"/.test(HTML));
 
 // ======================= CORE FEATURES — live countdown, readable dates, fullscreen, responsive =======================
