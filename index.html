@@ -515,16 +515,65 @@ window.addEventListener("appinstalled",function(){
      ------------------------------------------------------------------ */
   @media (orientation: portrait){
     .layer-front{
-      /* Full-height cover fit: the plate always reaches both edges, so its
-         own bottom edge can never be left stranded mid-screen. */
-      width:100%;height:100%;inset:0;
+      /* TOP-EDGE BOUNDARY LOCK.
+         The plate must never expose a flat horizontal cut at the top of the
+         screen. Two things enforce that: the box starts above the viewport
+         (top:-4%) and it is oversized (138%) so the 0.77 zoom still leaves
+         it overhanging the far edge. A plain 100% box scaled to 77% covers
+         only 81% of the height and strands its own bottom edge mid-screen;
+         the oversize puts the scaled plate back at ~106% of the viewport,
+         so BOTH edges stay outside the frame and the artwork continues
+         behind the UI stack with no seam anywhere.
+         Worst case is the +18px downward parallax/gyroscope extreme, which
+         pushes the top edge 18px toward 0 — the -4% start (~-32px on a
+         360x800 phone, ~-41px on a 768x1024 panel) still keeps it above the
+         border, and the ±4.5deg tilt's bounding-box growth is inside that
+         margin too. 141% keeps ~19px of slack under the bottom edge at the
+         opposite extreme, so the seam can't appear at that end either. */
+      width:100%;height:141%;inset:auto 0 auto 0;top:-4%;
       object-fit:cover;object-position:center 16%;
-      /* 30% further out than the close-up, pivoting near the top so the
-         head stays framed high in the stage. */
-      scale:.77;transform-origin:center 18%;
+      /* 30% further out from the close-up, pivoting on the top edge so the
+         creature rides high and the head reads as large as the frame
+         allows. `scale` (not `transform`) because the parallax engine owns
+         the inline transform on this element — see the note above. */
+      scale:.77;transform-origin:center top;
       /* The desktop right-push and the drift's horizontal lead are what
          threw the subject off-centre here; neither applies in portrait. */
       translate:none;
+    }
+  }
+  /* ------------------------------------------------------------------
+     PORTRAIT WORDMARK — strict horizontal centring.
+
+     The logo is a block in the hero column's flex stack, so the column's
+     own alignment decides where it lands: `align-items:flex-start` on
+     phones pins it to the start of the content box. Handing the logo
+     `margin-inline:auto` inside that column centres it on the same axis as
+     the description card, the CTA pair, the countdown and the promo strip
+     below it, so the whole stack reads as one symmetrical column. No
+     transform, translate or asymmetric margin is used — the box is centred
+     by margin alone, which cannot fight the focal-plane translate the
+     parallax engine writes onto the panel.
+
+     The logo's immediate wrapper is the flex column that also holds the UI
+     stack; this rule makes the logo the centred item inside it without
+     touching that column's own width, padding or alignment — those would
+     move the entire UI stack, not just the wordmark.
+     ------------------------------------------------------------------ */
+  @media (orientation: portrait){
+    .hero-logo{
+      display:block;width:100%;height:auto;
+      /* Keep the phone/tablet cap that already governs the wordmark's size,
+         so this rule centres the logo without quietly enlarging it. */
+      max-width:min(100%,420px);
+      /* Centred by margin alone — no transform, no asymmetric padding. */
+      margin-inline:auto;
+      object-fit:contain;
+      /* The base rule pins the art to `left center`. Harmless while the box
+         and the artwork share an aspect ratio, but the moment they diverge
+         that would silently shove the wordmark against the left edge, which
+         is exactly the lopsided look this is meant to rule out. */
+      object-position:center;
     }
   }
   /* Legibility scrim — darkens only the lower-left corner where the overlay
