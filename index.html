@@ -492,64 +492,40 @@ window.addEventListener("appinstalled",function(){
     .layer-front{transform:scale(.82)}
   }
   /* ------------------------------------------------------------------
-     PORTRAIT FOREGROUND PLATE — zoom the creature OUT.
+     PORTRAIT FOREGROUND PLATE — 30% further back from the close-up.
 
-     In portrait the artboard's 16:9 canvas is far wider than the screen
-     (a 360px-wide phone sits inside a ~1400px stage), so the landscape
-     `object-fit:cover` framing crops straight into the creature's cheek:
-     horns, ears and tusks all fall outside the viewport. Here the plate
-     stops filling the canvas and instead becomes a top-centred box inside
-     it, and `contain` fits the WHOLE 16:9 plate into that box — so the
-     entire head, both horns, both ears, the eyes and the tusks read
-     complete, uncropped, in the space above the wordmark.
+     In portrait the artboard's 16:9 canvas is far wider than the screen (a
+     360px phone sits inside a ~1400px canvas), so landscape's framing lands
+     the viewport on the middle of the artwork: a cheek-and-mane crop with
+     the horns, ears and tusks all outside the frame. The plate therefore
+     spans the full height as a cover fit, and a single uniform zoom-out
+     pulls the whole creature back into view at 77% of that distance — the
+     head, both horns, both ears, the eyes and the tusks all sit above the
+     wordmark, and the fur below runs on behind the UI stack.
 
-     Portrait only. Landscape/desktop keep the original cover framing
-     untouched. `left/right:0` + `margin:auto` centres the box without
-     using `transform`, which the parallax engine writes every frame, or
-     `translate`, which still carries the desktop push variable.
+     The zoom is written with the independent `scale` property, not
+     `transform`: the parallax/gyroscope engine writes an inline
+     `transform: translate3d(...) rotateX() rotateY()` on this very <img>
+     every frame, so a `transform: scale()` here would be overwritten the
+     first tick. `scale` composes ahead of `transform` instead — the plate
+     is scaled about the origin below, then moved by the engine's
+     translate3d, so parallax and zoom both survive untouched.
+
+     Portrait only. Landscape/desktop keep the original cover framing.
      ------------------------------------------------------------------ */
   @media (orientation: portrait){
     .layer-front{
-      /* Top-centred wrapper: flex row anchored to the top edge. */
-      display:flex;align-items:flex-start;justify-content:center;
-      padding-top:clamp(20px,4.5vh,48px);
-      /* A box, not a cover crop. */
-      inset:0 0 auto 0;
-      width:min(92vw,660px);height:auto;max-height:64dvh;
-      margin:0 auto;
-      /* Fit the whole plate inside the box; bias the content to the top. */
-      object-fit:contain;object-position:top center;
+      /* Full-height cover fit: the plate always reaches both edges, so its
+         own bottom edge can never be left stranded mid-screen. */
+      width:100%;height:100%;inset:0;
+      object-fit:cover;object-position:center 16%;
+      /* 30% further out than the close-up, pivoting near the top so the
+         head stays framed high in the stage. */
+      scale:.77;transform-origin:center 18%;
       /* The desktop right-push and the drift's horizontal lead are what
          threw the subject off-centre here; neither applies in portrait. */
       translate:none;
     }
-  }
-  /* Height caps — how tall the plate may be before the tusks start sliding
-     under the wordmark.
-     The hero column is vertically centred, so the room above the wordmark
-     scales very differently from the plate: a 360x800 phone leaves ~39% of
-     the screen, a 768x1024 panel leaves ~23%, and a 375x667 phone leaves
-     almost nothing. `contain` fits inside whatever box the cap leaves, so
-     lowering the cap narrows the creature without cropping a single horn —
-     it only ever costs size, never completeness.
-     The last 20.6% of the plate is the claw-and-smoke base under the face,
-     so the cap is set against the TUSK line (79.4% down the plate) rather
-     than its bottom edge, with ±18px of vertical parallax and the ±4.5deg
-     tilt's bounding-box growth already budgeted in. */
-  /* Portrait tablets: 768x1024 needs 21.5dvh; 20dvh keeps margin. */
-  @media (orientation: portrait) and (min-width:768px){
-    .layer-front{max-height:20dvh}
-  }
-  /* Short portrait phones (375x667, 390x664) need 27.6dvh to clear the tusks
-     statically; 26dvh keeps positive clearance even at the ±18px vertical
-     extreme. */
-  @media (orientation: portrait) and (max-height:700px){
-    .layer-front{max-height:26dvh}
-  }
-  /* The shortest phones (360x640) need 22.7dvh. Declared last so the
-     tighter cap wins where both height queries match. */
-  @media (orientation: portrait) and (max-height:660px){
-    .layer-front{max-height:22dvh}
   }
   /* Legibility scrim — darkens only the lower-left corner where the overlay
      lives, so the live CTAs and countdown stay readable over the bright "20"
