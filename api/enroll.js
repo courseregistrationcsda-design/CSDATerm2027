@@ -32,6 +32,7 @@ import {
   registrarEmail,
   familyEmail,
   enrollmentSubject,
+  familySubject,
   familyEmailTitle,
 } from "../lib/templates.js";
 import {
@@ -148,7 +149,12 @@ export default async function handler(req, res) {
         registrarText: registrar.text,
         familyHtml: family.html,
         familyText: family.text,
+        // Registrar tag stays bracketed on the internal copy only; the family
+        // copy goes out with the personal, untagged subject.
         subject,
+        familySubject: familySubject({ student, reference }),
+        reference,
+        student,
       });
 
       // The exact email the family receives, so the in-app preview shows the
@@ -163,7 +169,9 @@ export default async function handler(req, res) {
           registrarSent: registrarResult.sent,
         },
         email: {
-          subject: mailSubject(subject),
+          // What the family actually receives — the untagged personal subject,
+          // plus the Reply-To the in-app preview must show.
+          subject: familySubject({ student, reference }),
           fromName: identity.fromName,
           fromAddress: identity.fromAddress,
           replyTo: identity.replyTo,

@@ -848,7 +848,14 @@ ok("r8: enrollment inbox is the registrar's gmail", /enrollmentInbox:"horizonenr
 // ===== Check email shows the confirmation the recipient received ==========
 // It opens the email CSDA sent the parent — From CSDA, To the parent's
 // address — not a mailto that asks the parent to write to themselves.
-ok("r10: 'Check email' opens the received-email preview, not a mailto", /check-email-btn"\)\.onclick=\(\)=>\{\s*openCheckEmailPop\(r\)/.test(HTML) && !/check-email-btn"\)\.onclick[\s\S]{0,200}?mailto:/.test(HTML));
+// r22: "Check email" now opens the recipient's own inbox (pre-targeted to
+// their address) AND still shows the in-app copy of the message. It is never a
+// bare mailto:, and never a generic mail.google.com URL.
+ok("r22: 'Check email' opens the recipient's own provider inbox, not a mailto",
+  /check-email-btn"\)\.onclick=\(\)=>\{\s*openRecipientEmail\(recip\);/.test(HTML) &&
+  /function openRecipientEmail\(recipientEmail\)/.test(HTML) &&
+  !/check-email-btn"\)\.onclick[\s\S]{0,200}?mailto:/.test(HTML) &&
+  !/https:\/\/mail\.google\.com\/mail\/\?authuser=/.test(HTML.replace(/mail\.google\.com\/mail\/u\/\?authuser=/g, "")));
 ok("r10: the preview is built by familyEmailHtml(r)", /function familyEmailHtml\(r\)/.test(HTML) && /openCheckEmailPop[\s\S]{0,1400}?familyEmailHtml\(r\)/.test(HTML));
 ok("r10: the preview is addressed from CSDA to the recipient", /mail-row[\s\S]{0,400}?From[\s\S]{0,200}?To/.test(HTML));
 ok("r10: the preview's sender and reply-to come from the server's email metadata",
