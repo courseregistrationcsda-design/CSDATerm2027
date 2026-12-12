@@ -44,36 +44,100 @@ window.addEventListener("appinstalled",function(){
   window.dispatchEvent(new Event("csda:installed"));
 });
 </script>
-<style>  :root{
-    --brand-pink:#FC2B83; --brand-pink-deep:#E01370; --brand-pink-soft:#FF5CA3;
-    --bg:#F5EFE6; --paper:#FFFDF9; --paper-2:#FFFDF9; --surface:#FFFDF9;
-    --ink:#231F20; --ink-strong:#231F20; --ink6:#736B62; --ink5:#9A9189;
-    --line:#E7DCCE; --line2:#D9CCB9;
-    --charcoal:#231F20; --charcoal-2:#2A2420; --charcoal-soft:#3A322B;
-    --brand:#231F20; --on-brand:#FFFDF9; --on-dark:#FFFDF9;
-    --accent:#D97706; --accent-ink:#B45309; --accent-on-dark:#F5B15C; --accent-bg:#FBF1E2; --accent-line:#EAD9B8;
-    --link:#B45309; --error:#B45309; --focus:#D97706;
-    --tab-bg:rgba(255,253,249,.96);
-    --shadow:rgba(35,31,32,.10); --shadow-lg:rgba(35,31,32,.22);
-    --emerald:#059669; --emerald-bg:#ecfdf5; --emerald-line:#a7f3d0; --emerald-ink:#064e3b; --emerald-soft:#065f46;
-    --sky:#0369a1; --sky-bg:#f0f9ff; --sky-line:#bae6fd; --sky-ink:#075985;
-    --amber:#B45309; --amber-bg:#FBF1E2; --amber-line:#EAD9B8; --amber-ink:#92400e;
-    --t1:#C2410C; --t2:#9A6700; --t3:#7E2D1B;
+<style>  /* =============================================================================
+     CORDILLERA PALETTE — the five swatches extracted from the hero artwork,
+     applied app-wide on the 60-30-10 rule.
+       60%  --cord-midnight  #0F1C26   canvas / atmospheric scrims / deep shadow
+       30%  --cord-slate     #253D4D   elevated surfaces, cards, countdown boxes
+       30%  --cord-mist      #DCE6EC   reading surface + body typography
+       10%  --cord-magenta   #E01A59   primary action / active state / discount
+       10%  --cord-cyan      #5CE1E6   glow, milestone, start-date, focus ring
+     Surfaced to the component layer through the semantic --bg/--paper/--ink/…
+     tokens each mode maps below. */
+  :root{
+    /* --- the five swatches --------------------------------------------- */
+    --cord-midnight:#0F1C26;
+    --cord-slate:#253D4D;
+    --cord-mist:#DCE6EC;
+    --cord-magenta:#E01A59;
+    --cord-cyan:#5CE1E6;
+    /* derived, mode-independent ramps */
+    --cord-midnight-lift:#14252F;
+    --cord-midnight-sink:#0A131A;
+    --cord-slate-hi:#2E4A5C;
+    --cord-mist-60:rgba(220,230,236,.60);
+    --cord-mist-16:rgba(220,230,236,.16);
+    --cord-mist-10:rgba(220,230,236,.10);
+    --cord-magenta-deep:#B8134A;
+    --cord-magenta-soft:#FF4780;
+    --cord-cyan-deep:#2FB6BC;
+    --cord-editorial:#F4F8FA;   /* the LIGHT reading surface */
+    --cord-editorial-2:#E7EFF4;
+
+    /* --- accent aliases (magenta supersedes the old pink / ochre) ------ */
+    --brand-pink:var(--cord-magenta);
+    --brand-pink-deep:var(--cord-magenta-deep);
+    --brand-pink-soft:var(--cord-magenta-soft);
+    --accent-magenta:var(--cord-magenta);
+    --accent-cyan:var(--cord-cyan);
+    --glow-magenta:rgba(224,26,89,.42);
+    --glow-cyan:rgba(92,225,230,.42);
+  }
+  /* ---------------------------------------------------------------- LIGHT
+     Light Editorial Mode — inner syllabus / curriculum reading cards and
+     information tabs: Glacial Mist reading surface, Abyssal Midnight headers,
+     Stormy Slate body copy, cyan + magenta for active/interactive state. */
+  :root{
+    --bg:var(--cord-editorial); --paper:#FFFFFF; --paper-2:var(--cord-editorial);
+    --surface:var(--cord-editorial-2);
+    --ink:var(--cord-midnight); --ink-strong:var(--cord-midnight);
+    --ink6:var(--cord-slate); --ink5:#4A6478;
+    --line:rgba(37,61,77,.16); --line2:rgba(37,61,77,.28);
+    --charcoal:var(--cord-midnight); --charcoal-2:#0B1620; --charcoal-soft:var(--cord-slate);
+    --brand:var(--cord-midnight); --on-brand:var(--cord-mist); --on-dark:#FFFFFF;
+    --accent:var(--cord-magenta); --accent-ink:var(--cord-magenta-deep);
+    --accent-on-dark:var(--cord-cyan); --accent-bg:rgba(224,26,89,.09);
+    --accent-line:rgba(224,26,89,.30);
+    --link:var(--cord-cyan-deep); --error:var(--cord-magenta-deep);
+    --focus:var(--cord-cyan);
+    --tab-bg:rgba(255,255,255,.96);
+    --shadow:rgba(15,28,38,.10); --shadow-lg:rgba(15,28,38,.22);
+    --emerald:#0F766E; --emerald-bg:#ECFDF5; --emerald-line:#A7F3D0;
+    --emerald-ink:#064E3B; --emerald-soft:#065F46;
+    --sky:var(--cord-slate); --sky-bg:#EFF6FA; --sky-line:rgba(37,61,77,.22);
+    --sky-ink:var(--cord-slate);
+    --amber:var(--cord-magenta-deep); --amber-bg:rgba(224,26,89,.08);
+    --amber-line:rgba(224,26,89,.24); --amber-ink:#8E0F3C;
+    --t1:var(--cord-magenta); --t2:var(--cord-cyan-deep); --t3:var(--cord-slate);
     --r:16px;
   }
-  [data-theme="dark"]{
-    --bg:#1C1917; --paper:#2A2420; --paper-2:#2E2722; --surface:#2A2420;
-    --ink:#F5EFE6; --ink-strong:#FFFDF9; --ink6:#C2B6A3; --ink5:#A89B89;
-    --line:#4A3F36; --line2:#5C5046;
-    --charcoal:#1C1917; --charcoal-2:#151210; --charcoal-soft:#2A2420;
-    --brand:#E7D9C5; --on-brand:#1C1917; --on-dark:#FFFDF9;
-    --accent:#F59E0B; --accent-ink:#FBBF24; --accent-on-dark:#FBBF24; --accent-bg:#3A2A12; --accent-line:#5A4416;
-    --link:#FBBF24; --error:#FBBF24; --focus:#F59E0B;
-    --tab-bg:rgba(28,25,23,.94);
-    --shadow:rgba(0,0,0,.5); --shadow-lg:rgba(0,0,0,.6);
-    --emerald:#10b981; --emerald-bg:#0c2a22; --emerald-line:#1f5e4a; --emerald-ink:#d1fae5; --emerald-soft:#a7f3d0;
-    --sky:#38bdf8; --sky-bg:#0c2740; --sky-line:#1e4a73; --sky-ink:#bae6fd;
-    --amber:#FBBF24; --amber-bg:#3a2a12; --amber-line:#5a4416; --amber-ink:#fde68a;
+  /* ----------------------------------------------------------------- DARK
+     Dark Mode — the hero landing page, the Masterclass Roadmap dark shell,
+     modals and the lightbox. Abyssal Midnight canvas, Stormy Slate surfaces,
+     Glacial Mist type, magenta + cyan accents. */
+  [data-theme="dark"], body.screen-home, body.screen-roadmap{
+    --bg:var(--cord-midnight); --paper:var(--cord-slate);
+    --paper-2:var(--cord-midnight-lift); --surface:var(--cord-slate);
+    --ink:var(--cord-mist); --ink-strong:#FFFFFF;
+    --ink6:#B4C6D2; --ink5:#8FA6B5;
+    --line:var(--cord-mist-16); --line2:rgba(220,230,236,.28);
+    --charcoal:var(--cord-midnight); --charcoal-2:var(--cord-midnight-sink);
+    --charcoal-soft:var(--cord-slate);
+    --brand:var(--cord-mist); --on-brand:var(--cord-midnight); --on-dark:#FFFFFF;
+    --accent:var(--cord-magenta); --accent-ink:var(--cord-magenta-soft);
+    --accent-on-dark:var(--cord-cyan); --accent-bg:rgba(224,26,89,.16);
+    --accent-line:rgba(224,26,89,.38);
+    --link:var(--cord-cyan); --error:var(--cord-magenta-soft);
+    --focus:var(--cord-cyan);
+    --tab-bg:rgba(15,28,38,.94);
+    --shadow:rgba(0,0,0,.45); --shadow-lg:rgba(0,0,0,.62);
+    --emerald:#4ADE80; --emerald-bg:#0C2A22; --emerald-line:#1F5E4A;
+    --emerald-ink:#D1FAE5; --emerald-soft:#A7F3D0;
+    --sky:var(--cord-cyan); --sky-bg:rgba(92,225,230,.12);
+    --sky-line:rgba(92,225,230,.34); --sky-ink:var(--cord-cyan);
+    --amber:var(--cord-cyan); --amber-bg:rgba(92,225,230,.12);
+    --amber-line:rgba(92,225,230,.32); --amber-ink:var(--cord-cyan);
+    --t1:var(--cord-magenta); --t2:var(--cord-cyan); --t3:var(--cord-mist);
   }
   /* =============================================================================
      RESPONSIVE FOUNDATION — fluid type, accessible scaling, breakpoints
@@ -365,37 +429,135 @@ window.addEventListener("appinstalled",function(){
   .hero-scrim{
     position:absolute;inset:0;z-index:10;pointer-events:none;
     background:
-      radial-gradient(78% 92% at 0% 62%, rgba(8,10,18,.80) 0%, rgba(8,10,18,.58) 34%, rgba(8,10,18,.24) 62%, rgba(8,10,18,0) 82%),
-      linear-gradient(96deg, rgba(8,10,18,.66) 0%, rgba(8,10,18,.30) 34%, rgba(8,10,18,0) 58%);
+      /* A wider left wash keeps the wordmark crisp without eating the art. */
+      radial-gradient(86% 96% at 0% 66%, rgba(15,28,38,.78) 0%, rgba(15,28,38,.52) 32%, rgba(15,28,38,.20) 62%, rgba(15,28,38,0) 84%);
   }
+  /* The lower-left backdrop the stack sits on. The spec's 180deg wash is
+     applied here and horizontally masked, so it deepens the forest floor
+     under the copy without dimming the creature on the right. */
+  .hero-scrim::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(180deg, rgba(15,28,38,.10) 0%, rgba(15,28,38,.85) 50%, rgba(15,28,38,.96) 100%);
+    -webkit-mask-image:linear-gradient(to right, #000 0%, #000 42%, rgba(0,0,0,.45) 60%, transparent 76%);
+    mask-image:linear-gradient(to right, #000 0%, #000 42%, rgba(0,0,0,.45) 60%, transparent 76%);
+  }
+  /* iOS-only fallback: a quiet control that unlocks tilt parallax when the
+     automatic first-tap permission prompt was not enough. */
+  .motion-pill{
+    position:absolute;z-index:30;right:clamp(14px,2vw,26px);bottom:clamp(16px,2.4vh,28px);
+    display:inline-flex;align-items:center;gap:8px;
+    padding:9px 15px;border-radius:999px;
+    border:1px solid rgba(92,225,230,.55);background:rgba(37,61,77,.82);
+    color:var(--cord-cyan);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+    box-shadow:0 8px 24px rgba(15,28,38,.45);backdrop-filter:blur(8px);
+    animation:popin .3s ease;
+  }
+  .motion-pill:hover{background:var(--cord-slate-hi);box-shadow:0 12px 30px var(--glow-cyan)}
+  @media(min-width:1024px){ .motion-pill{display:none} }
   /* Phones: the overlay is a centred column, so weigh the scrim to the bottom. */
+  @media(max-width:767px){
+    /* The start-date pill is nowrap on desktop so it reads as one announcement;
+       on a phone it has to wrap inside the column instead of overflowing. */
+    .hero-panel .hero-start{white-space:normal;font-size:.6875rem;letter-spacing:.1em;line-height:1.35;align-items:flex-start}
+    .hero-panel .hero-start .dot{margin-top:4px}
+    .hero-panel .hero-description{font-size:clamp(.875rem,.8rem + .6vw,1rem);line-height:1.5}
+    /* Two half-width pills cannot hold "NAVIGATE MASTERCLASS ROADMAP" at phone
+       widths, so the labels wrap at WORD boundaries only — word-break:keep-all
+       keeps MASTERCLASS intact (the hard requirement) while letting the two
+       long words stack. */
+    .hero-panel .cta-row .cta-box{padding:11px 12px;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:normal;text-align:center}
+    .hero-panel .cta-row .cta-box .btn-label{text-align:center}
+  }
+  @media(max-width:400px){
+    .hero-panel .cta-row{gap:8px}
+    .hero-panel .cta-row .cta-box{font-size:.5625rem;padding:10px 8px}
+  }
   @media(max-width:767px){
     .hero-scrim{
       background:
-        linear-gradient(to top, rgba(8,10,18,.92) 0%, rgba(8,10,18,.72) 32%, rgba(8,10,18,.28) 58%, rgba(8,10,18,0) 80%);
+        linear-gradient(to top, rgba(15,28,38,.96) 0%, rgba(15,28,38,.82) 30%, rgba(15,28,38,.34) 58%, rgba(15,28,38,0) 82%);
     }
   }
-  .hero-text{position:relative;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;width:100%;max-width:460px;margin:0 auto;padding:0 18px calc(24px + env(safe-area-inset-bottom));color:#FAF7F2;hyphens:none;height:100%}
+  .hero-text{position:relative;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;width:100%;max-width:460px;margin:0 auto;padding:0 18px calc(24px + env(safe-area-inset-bottom));color:var(--cord-mist);hyphens:none;height:100%}
   .hero-panel{width:100%;max-width:460px;margin:0 auto;padding:0;text-align:left}
   .hero-panel .hero-logo{display:block;width:100%;max-width:none;height:auto;margin:0 0 12px;padding:0;border-radius:0;background:transparent;filter:none}
-  .hero-panel .hero-logo-fallback{display:flex;align-items:center;justify-content:center;aspect-ratio:1471/459;width:100%;max-width:none;margin:0 0 12px;padding:0 4px;color:#1E1C1A;font-size:clamp(1.35rem,5vw,2rem);font-weight:900;letter-spacing:.04em;line-height:1.05;text-align:center;text-wrap:balance}
-  .hero-panel .hero-description{width:100%;max-width:100%;margin:0 0 16px;font-size:clamp(12px,.9vw,14px);line-height:1.5;font-weight:500;overflow-wrap:break-word;text-align:center;text-wrap:balance;color:rgba(250,247,242,.92);text-shadow:0 1px 12px rgba(0,0,0,.55)}
-  /* CTA pills — brand pink (#FC2B83) from the wordmark. Glass sheen, sliding
-     arrow, magnetic hover, press spring and a click ripple (all progressive
-     enhancements layered on top of a plain, accessible <button>). */
+  .hero-panel .hero-logo-fallback{display:flex;align-items:center;justify-content:center;aspect-ratio:1471/459;width:100%;max-width:none;margin:0 0 12px;padding:0 4px;color:var(--cord-mist);font-size:clamp(1.35rem,5vw,2rem);font-weight:900;letter-spacing:.04em;line-height:1.05;text-align:center;text-wrap:balance}
+
+  /* ---- 1. Start-date announcement callout -------------------------------- */
+  .hero-panel .hero-start{
+    display:inline-flex;align-items:center;gap:10px;
+    margin:0 0 clamp(9px,1.2vh,14px);padding:7px 14px 7px 12px;
+    border:1px solid rgba(224,26,89,.55);border-radius:999px;
+    background:rgba(224,26,89,.14);
+    font-size:clamp(.6875rem,.62rem + .34vw,.84375rem);font-weight:800;
+    letter-spacing:.14em;text-transform:uppercase;line-height:1.2;
+    color:var(--cord-cyan);white-space:nowrap;
+    text-shadow:0 0 18px rgba(92,225,230,.45);
+    box-shadow:0 0 0 1px rgba(15,28,38,.35),0 6px 20px rgba(15,28,38,.42);
+  }
+  .hero-panel .hero-start .dot{
+    flex:0 0 auto;width:8px;height:8px;border-radius:999px;
+    background:var(--cord-magenta);box-shadow:0 0 0 3px rgba(224,26,89,.22),0 0 12px var(--cord-magenta);
+    animation:heroStartPulse 2.4s ease-in-out infinite;
+  }
+  @keyframes heroStartPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.82)}}
+  @media(prefers-reduced-motion:reduce){.hero-panel .hero-start .dot{animation:none}}
+
+  /* ---- 2. Emphasized program subtext ------------------------------------- */
+  .hero-panel .hero-description{
+    width:100%;max-width:100%;margin:0 0 clamp(11px,1.4vh,16px);
+    padding:clamp(9px,1.1vh,14px) clamp(12px,1vw,16px);
+    border-left:3px solid var(--cord-cyan);
+    border-radius:0 12px 12px 0;
+    background:rgba(37,61,77,.72);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    font-size:clamp(.95rem,1.12vw,1.12rem);line-height:1.55;font-weight:500;
+    overflow-wrap:break-word;text-align:left;
+    color:var(--cord-mist);
+    text-shadow:0 1px 10px rgba(15,28,38,.55);
+    box-shadow:inset 0 1px 0 rgba(220,230,236,.10),0 10px 26px rgba(15,28,38,.28);
+  }
+  .hero-panel .hero-description strong{color:#FFFFFF;font-weight:800}
+
+  /* ---- 3. CTA row — side by side across the wordmark width --------------- */
+  .hero-panel .cta-row{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1vw,16px);width:100%;max-width:100%;margin:0 0 clamp(12px,1.6vh,18px)}
   .hero-panel .cta-row .cta-box{
     position:relative;overflow:hidden;
     margin:0;display:flex;width:100%;max-width:none;min-width:0;align-items:center;justify-content:center;
-    background:var(--brand-pink);color:#fff;border:1.5px solid var(--brand-pink-soft);border-radius:999px;
-    padding:clamp(11px,.9vw,16px) 28px;
+    border-radius:999px;
+    padding:clamp(11px,.9vw,16px) 26px;
     font-size:clamp(.58rem,.72vw,.82rem);font-weight:700;letter-spacing:.1em;text-transform:uppercase;
     white-space:nowrap;word-break:keep-all;overflow-wrap:normal;
-    box-shadow:0 8px 24px rgba(224,19,112,.32),inset 0 1px 0 rgba(255,255,255,.32);
     touch-action:manipulation;-webkit-tap-highlight-color:transparent;
     will-change:transform,box-shadow,background-color;
     transition:transform .32s cubic-bezier(.22,1,.36,1),background-color .28s ease,color .28s ease,border-color .28s ease,box-shadow .32s cubic-bezier(.22,1,.36,1);
   }
-  /* Sheen sweep */
+  /* Primary — solid Electric Magenta */
+  .hero-panel .cta-box--primary{
+    background:var(--cord-magenta);color:#FFFFFF;border:1.5px solid var(--cord-magenta-soft);
+    box-shadow:0 8px 24px var(--glow-magenta),inset 0 1px 0 rgba(255,255,255,.30);
+  }
+  .hero-panel .cta-box--primary:hover,.hero-panel .cta-box--primary:focus-visible{
+    background:var(--cord-magenta-deep);border-color:var(--cord-magenta);color:#FFFFFF;
+    box-shadow:0 14px 34px var(--glow-magenta),0 0 0 4px rgba(224,26,89,.18),0 8px 20px rgba(15,28,38,.32);
+  }
+  .hero-panel .cta-box--primary:active,.hero-panel .cta-box--primary.is-pressed{
+    background:var(--cord-magenta-deep);
+    box-shadow:0 4px 14px var(--glow-magenta),0 0 0 2px rgba(224,26,89,.45);
+  }
+  /* Secondary — Stormy Slate with a Spirit Cyan rim */
+  .hero-panel .cta-box--secondary{
+    background:rgba(37,61,77,.88);color:var(--cord-mist);border:1.5px solid var(--cord-cyan);
+    box-shadow:0 8px 24px rgba(15,28,38,.34),inset 0 1px 0 rgba(220,230,236,.12);
+  }
+  .hero-panel .cta-box--secondary:hover,.hero-panel .cta-box--secondary:focus-visible{
+    background:var(--cord-slate-hi);border-color:var(--cord-cyan);color:#FFFFFF;
+    box-shadow:0 14px 34px var(--glow-cyan),0 0 0 4px rgba(92,225,230,.16),0 8px 20px rgba(15,28,38,.32);
+  }
+  .hero-panel .cta-box--secondary:active,.hero-panel .cta-box--secondary.is-pressed{
+    background:var(--cord-slate);box-shadow:0 4px 14px var(--glow-cyan);
+  }
+  /* Shared tactile mechanics (see the global .btn-fx block for the rest) */
   .hero-panel .cta-box::before{
     content:"";position:absolute;top:0;left:-120%;width:75%;height:100%;pointer-events:none;
     background:linear-gradient(105deg,transparent 0%,rgba(255,255,255,.55) 50%,transparent 100%);
@@ -407,43 +569,140 @@ window.addEventListener("appinstalled",function(){
   .hero-panel .cta-box .btn-arrow{display:inline-block;width:0;opacity:0;overflow:hidden;transform:translateX(-6px);font-weight:700;letter-spacing:0;transition:width .3s cubic-bezier(.22,1,.36,1),opacity .25s ease,transform .3s cubic-bezier(.22,1,.36,1)}
   .hero-panel .cta-box:hover .btn-label{gap:10px}
   .hero-panel .cta-box:hover .btn-arrow{width:16px;opacity:1;transform:translateX(0)}
-  .hero-panel .cta-box:hover{background:var(--brand-pink-deep);border-color:var(--brand-pink);color:#fff;box-shadow:0 14px 34px rgba(252,43,131,.45),0 0 0 4px rgba(252,43,131,.16),0 8px 20px rgba(0,0,0,.32)}
-  .hero-panel .cta-box:active,.hero-panel .cta-box.is-pressed{transform:translateY(1px) scale(.965);background:#C10D5E;box-shadow:0 4px 14px rgba(224,19,112,.5),0 0 0 2px rgba(252,43,131,.45);transition-duration:.09s}
-  .hero-panel .cta-box:focus-visible{outline:none;box-shadow:0 0 0 3px #0E1017,0 0 0 6px var(--brand-pink)}
+  .hero-panel .cta-box:active,.hero-panel .cta-box.is-pressed{transform:translateY(1px) scale(.965);transition-duration:.09s}
+  .hero-panel .cta-box:focus-visible{outline:none;box-shadow:0 0 0 3px var(--cord-midnight),0 0 0 6px var(--cord-cyan)}
   .hero-panel .btn-ripple{position:absolute;border-radius:50%;transform:scale(0);pointer-events:none;z-index:1;background:radial-gradient(circle,rgba(255,255,255,.55) 0%,rgba(255,255,255,0) 70%);animation:ctaRipple .65s cubic-bezier(.22,1,.36,1) forwards}
   @keyframes ctaRipple{to{transform:scale(2.8);opacity:0}}
-  .hero-panel .cta-row{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1vw,16px);width:100%;max-width:100%;margin:0 0 clamp(12px,1.6vh,18px)}
-  .hero-panel .cd-label{margin:clamp(10px,1.4vh,18px) 0 6px;width:100%;max-width:100%;font-size:clamp(.6875rem,.64rem + .3vw,.875rem);font-weight:700;letter-spacing:.14em;text-transform:uppercase;overflow-wrap:break-word;text-align:center;color:rgba(250,247,242,.85);text-shadow:0 1px 12px rgba(0,0,0,.55)}
-  .hero-panel .cd-big{display:block;margin:0 0 12px;width:100%;max-width:100%}
+
+  /* ---- 4. Compact countdown + early-bird line --------------------------- */
+  .hero-panel .cd-label{margin:0 0 6px;width:100%;max-width:100%;font-size:clamp(.6875rem,.64rem + .3vw,.875rem);font-weight:700;letter-spacing:.14em;text-transform:uppercase;overflow-wrap:break-word;text-align:center;color:var(--cord-mist-60);text-shadow:0 1px 12px rgba(15,28,38,.6)}
+  .hero-panel .cd-big{display:block;margin:0 0 clamp(9px,1.2vh,14px);width:100%;max-width:100%}
   .hero-panel .cd-big .cd-units{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,.9vw,16px);width:100%}
-  .hero-panel .cd-big .u{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-width:0;padding:10px 6px;background:rgba(14,16,23,.55);border:1px solid rgba(255,255,255,.22);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.28);color:#FAF7F2;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-  .hero-panel .cd-big .u b{display:block;width:100%;min-width:0;padding:0;background:transparent;border-radius:0;color:#fff;box-shadow:none;font-size:clamp(16px,2.4vw,24px)}
-  .hero-panel .cd-big .u span{margin-top:2px;color:rgba(250,247,242,.72);opacity:1}
-  .hero-panel .eb-text{margin:0 0 12px;width:100%;max-width:100%;font-size:clamp(.625rem,.58rem + .3vw,.85rem);font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:1;text-align:center;color:#FFD9A8;text-shadow:0 1px 12px rgba(0,0,0,.6);white-space:normal;overflow-wrap:break-word;hyphens:none}
-  .hero-panel .hero-footer{margin:0;width:100%;font-size:.65rem;font-weight:500;line-height:1.3;color:rgba(250,247,242,.62);text-shadow:0 1px 10px rgba(0,0,0,.6)}
-  /* Tablet & Desktop (768px+): matches the artboard reference — the wordmark
-     sits in the upper-left, and the CTA pair starts just beneath it at 16.8%
-     from the left, 55.2% down. The countdown/promo follow the CTA column. */
+  .hero-panel .cd-big .u{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    width:100%;min-width:0;padding:10px 6px;
+    background:rgba(37,61,77,.78);border:1px solid rgba(220,230,236,.16);border-radius:12px;
+    box-shadow:0 4px 16px rgba(15,28,38,.34);color:var(--cord-mist);
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  }
+  .hero-panel .cd-big .u b{display:block;width:100%;min-width:0;padding:0;background:transparent;border-radius:0;color:var(--cord-mist);box-shadow:none;font-size:clamp(16px,2.4vw,24px)}
+  .hero-panel .cd-big .u span{margin-top:2px;color:var(--cord-cyan);opacity:1;font-weight:800;letter-spacing:.1em}
+  .hero-panel .eb-text{
+    margin:0;width:100%;max-width:100%;
+    font-size:clamp(.625rem,.58rem + .3vw,.85rem);font-weight:800;
+    letter-spacing:.1em;text-transform:uppercase;opacity:1;text-align:center;
+    color:var(--cord-mist);text-shadow:0 1px 12px rgba(15,28,38,.6);
+    white-space:normal;overflow-wrap:break-word;hyphens:none;
+  }
+  .hero-panel .eb-text .eb-off{color:var(--cord-magenta-soft)}
+  .hero-panel .eb-text .eb-hi{color:var(--cord-cyan)}
+  .hero-panel .eb-text .eb-sep{color:rgba(220,230,236,.42);padding:0 .18em}
+  .hero-panel .hero-footer{margin:0;width:100%;font-size:.65rem;font-weight:500;line-height:1.3;color:rgba(220,230,236,.62);text-shadow:0 1px 10px rgba(15,28,38,.6)}
+
+  /* Tablet & Desktop (768px+): the UI stack is pushed BELOW the wordmark's
+     bottom edge by a 18–24px breathing gap and matches its full width, so no
+     text, button or timer ever sits on the logo artwork. */
   @media(min-width:768px){
     body.screen-home #app{align-items:flex-start}
     .layer-front{object-position:center}
-    /* The UI stack spans exactly the wordmark: same left inset, same width,
-       so the column runs from the "2" of 2027 to the "S" of CLASSES. */
     body.screen-home .hero-text{
       grid-area:3 / 2 / 4 / 3;
       align-items:flex-start;justify-content:flex-start;text-align:left;
       width:100%;max-width:900px;margin:0;align-self:start;
-      padding:clamp(10px,1.6vh,22px) 0 0 0;
+      padding:clamp(18px,2.2vh,24px) 0 0 0;
       height:auto;box-sizing:border-box;
     }
     body.screen-home .hero-panel{width:100%;max-width:100%;margin:0;text-align:left}
-    body.screen-home .hero-panel .hero-description{text-align:left;margin:0 0 clamp(10px,1.3vh,16px);font-size:clamp(11px,.82vw,14px);line-height:1.5}
-    body.screen-home .hero-panel .cta-row{margin:0 0 clamp(12px,1.6vh,18px)}
+    body.screen-home .hero-panel .hero-description{text-align:left;margin:0 0 clamp(10px,1.3vh,15px)}
+    body.screen-home .hero-panel .cta-row{margin:0 0 clamp(11px,1.5vh,16px)}
     body.screen-home .hero-panel .cd-label{text-align:left;margin:0 0 6px}
-    body.screen-home .hero-panel .eb-text{text-align:left;margin:0}
+    body.screen-home .hero-panel .eb-text{text-align:left}
+  }
+  /* Short landscape viewports (common laptops, phones on their side): lift the
+     wordmark a little and compress the stack so logo + copy + both CTAs +
+     countdown + promo still clear the bottom edge inside 100vh. */
+  @media(min-width:768px) and (max-height:820px){
+    .hero-stage,body.screen-home #app{--hero-logo-top:17%}
+    body.screen-home .hero-text{padding-top:18px}
+    body.screen-home .hero-panel .hero-description{
+      font-size:clamp(.9rem,.95vw,1rem);line-height:1.45;padding:8px 12px;margin-bottom:10px;
+    }
+    body.screen-home .hero-panel .hero-start{margin-bottom:8px;padding:5px 12px 5px 10px;font-size:.65625rem}
+    body.screen-home .hero-panel .cta-row{margin-bottom:10px}
+    body.screen-home .hero-panel .cta-row .cta-box{padding:10px 20px}
+    body.screen-home .hero-panel .cd-big{margin-bottom:9px}
+    body.screen-home .hero-panel .cd-big .u{padding:7px 6px}
+    body.screen-home .hero-panel .cd-label{margin-bottom:5px}
   }
 
-  /* Course-workflow + module-selection modals */
+/* Course-workflow + module-selection modals */
+  /* Modals, sheets and the lightbox are part of the Dark Mode / Studio shell
+     even when opened from a Light Editorial view, so they re-declare the dark
+     token set on their own roots. */
+  .wf-pop,.mod-pop,.legal-pop,.install-pop,.gallery-lb{
+    --bg:var(--cord-midnight); --paper:var(--cord-slate);
+    --paper-2:var(--cord-midnight-lift); --surface:var(--cord-slate-hi);
+    --ink:var(--cord-mist); --ink-strong:#FFFFFF; --ink6:#B4C6D2; --ink5:#8FA6B5;
+    --line:var(--cord-mist-16); --line2:rgba(220,230,236,.28);
+    --charcoal:var(--cord-midnight); --on-dark:#FFFFFF;
+    --accent:var(--cord-magenta); --accent-ink:var(--cord-magenta-soft);
+    --accent-bg:rgba(224,26,89,.16); --accent-line:rgba(224,26,89,.38);
+    --shadow:rgba(0,0,0,.45); --shadow-lg:rgba(0,0,0,.62);
+    background:rgba(10,19,26,.72);
+  }
+  .wf-card,.mod-card,.legal-card,.install-card{
+    background:var(--cord-slate);
+    border:1px solid var(--cord-mist-16);
+    box-shadow:0 24px 60px rgba(0,0,0,.55);
+  }
+  .pop-x{background:var(--cord-slate-hi);border-color:var(--cord-mist-16);color:var(--cord-mist)}
+  .pop-x:hover{background:var(--cord-midnight-lift)}
+
+  /* ============================================================================
+     GLOBAL TACTILE BUTTON PHYSICS — every button and pill in the app.
+     Opted in at runtime by event delegation (no per-view wiring): any <button>,
+     or any element carrying [data-interactive-btn], gets
+        · magnetic cursor pull (3–6px) that springs back on mouseleave
+        · diagonal specular sheen sweep
+        · dual-accent aura — magenta for primary actions, cyan for secondary
+        · pointer-origin ripple + scale(.965) press spring
+     Appearance only: `data-btn-fx` is stamped by JS so unenhanced markup stays
+     clean, and the hero CTAs (which own a richer variant) are excluded.
+     ========================================================================== */
+  .btn-fx{position:relative;overflow:hidden;isolation:isolate;
+    transition:transform .34s cubic-bezier(.22,1,.36,1),box-shadow .3s ease,border-color .24s ease,background-color .24s ease,color .24s ease;
+    will-change:transform}
+  .btn-fx::after{
+    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;
+    background:linear-gradient(105deg,transparent 18%,rgba(255,255,255,.42) 48%,rgba(220,230,236,.16) 58%,transparent 82%);
+    transform:translateX(-130%) skewX(-18deg);
+    transition:transform .72s cubic-bezier(.22,1,.36,1);
+  }
+  .btn-fx:hover::after,.btn-fx:focus-visible::after{transform:translateX(130%) skewX(-18deg)}
+  .btn-fx:active{transition-duration:.09s}
+  .btn-fx[data-btn-fx="primary"]:hover,
+  .btn-fx[data-btn-fx="primary"]:focus-visible{
+    box-shadow:0 0 0 1px rgba(224,26,89,.45),0 10px 28px var(--glow-magenta),0 0 22px rgba(224,26,89,.30)}
+  .btn-fx[data-btn-fx="secondary"]:hover,
+  .btn-fx[data-btn-fx="secondary"]:focus-visible,
+  .btn-fx[data-btn-fx="neutral"]:hover,
+  .btn-fx[data-btn-fx="neutral"]:focus-visible{
+    box-shadow:0 0 0 1px rgba(92,225,230,.42),0 10px 28px var(--glow-cyan),0 0 22px rgba(92,225,230,.26)}
+  .btn-fx:focus-visible{outline:2px solid var(--cord-cyan);outline-offset:2px}
+  .btn-fx.is-pressed{transform:scale(.965)!important;transition-duration:.09s}
+  .btn-fx-ripple{position:absolute;z-index:1;border-radius:50%;pointer-events:none;transform:scale(0);
+    background:radial-gradient(circle,rgba(92,225,230,.55) 0%,rgba(92,225,230,.18) 52%,rgba(92,225,230,0) 72%);
+    animation:btnFxRipple .62s cubic-bezier(.22,1,.36,1) forwards}
+  .btn-fx[data-btn-fx="primary"] .btn-fx-ripple,
+  .cta-box--primary .btn-fx-ripple{
+    background:radial-gradient(circle,rgba(255,255,255,.62) 0%,rgba(255,214,230,.30) 50%,rgba(255,255,255,0) 74%)}
+  @keyframes btnFxRipple{to{transform:scale(2.9);opacity:0}}
+  @media(prefers-reduced-motion:reduce){
+    .btn-fx::after{transition:none}
+    .btn-fx.is-pressed{transform:none!important}
+    .btn-fx-ripple{animation-duration:.01ms}
+  }
+
   .wf-pop,.mod-pop{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;padding:56px 16px 40px;background:rgba(15,12,30,.55);backdrop-filter:blur(2px);overflow-y:auto;animation:popin .16s ease}
   .wf-pop{z-index:90}
   .mod-pop{z-index:95}
@@ -469,13 +728,13 @@ window.addEventListener("appinstalled",function(){
   .btn-wf:hover{background:var(--brand);color:#fff}
   .btn-wf:active{transform:scale(.97)}
   .pill{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:11px 16px;font-size:14px;margin-top:18px;flex-wrap:wrap;color:#f4f7ff}
-  .pill .u b{background:#fff;color:#231F20}
+  .pill .u b{background:#fff;color:var(--cord-midnight)}
   .btn{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:12px 22px;font-size:14px;font-weight:700;transition:transform .08s ease,background .15s}
   .btn:active{transform:scale(.97)}
-  .btn-light{background:#fff;color:#231F20;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .btn-light{background:#fff;color:var(--cord-midnight);box-shadow:0 2px 8px rgba(0,0,0,.15)}
   .btn-xl{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:16px 34px;font-size:17px;font-weight:800;transition:transform .08s ease,background .15s;letter-spacing:.01em}
   .btn-xl:active{transform:scale(.97)}
-  .btn-xl-light{background:#fff;color:#231F20;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  .btn-xl-light{background:#fff;color:var(--cord-midnight);box-shadow:0 4px 16px rgba(0,0,0,.25)}
   .btn-xl-emerald{background:var(--emerald);color:#fff;box-shadow:0 4px 16px rgba(5,150,105,.4)}
   .btn-dark{background:var(--brand);color:var(--on-brand)}
   .btn-emerald{background:var(--emerald);color:#fff}
@@ -485,7 +744,7 @@ window.addEventListener("appinstalled",function(){
   /* Countdown units */
   .cd{display:flex;align-items:center;gap:6px}
   .cd .u{display:flex;flex-direction:column;align-items:center;min-width:34px}
-  .cd .u b{display:inline-block;background:#fff;color:#231F20;border-radius:8px;padding:4px 6px;font:700 14px/1.2 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;min-width:34px;text-align:center}
+  .cd .u b{display:inline-block;background:#fff;color:var(--cord-midnight);border-radius:8px;padding:4px 6px;font:700 14px/1.2 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;min-width:34px;text-align:center}
   .cd .u span{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#dbe4fb}
 
   /* Early bird CTA */
@@ -541,7 +800,7 @@ window.addEventListener("appinstalled",function(){
   .cd-big .lbl{font-size:clamp(10px,.8vw,12px);font-weight:800;color:var(--emerald-ink);align-self:center;margin-right:clamp(4px,.8vw,8px);white-space:nowrap}
   .cd-units{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
   .cd-big .u{display:flex;flex-direction:column;align-items:center;min-width:clamp(32px,6vw,46px)}
-  .cd-big .u b{display:inline-block;background:#fff;color:#231F20;border-radius:9px;padding:clamp(4px,.7vw,9px) clamp(4px,.6vw,8px);font:800 clamp(16px,2.6vw,28px)/1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;min-width:clamp(32px,6vw,46px);text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+  .cd-big .u b{display:inline-block;background:#fff;color:var(--cord-midnight);border-radius:9px;padding:clamp(4px,.7vw,9px) clamp(4px,.6vw,8px);font:800 clamp(16px,2.6vw,28px)/1 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;min-width:clamp(32px,6vw,46px);text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.18)}
   .cd-big .u span{font-size:clamp(.5625rem,.52rem + .25vw,.75rem);font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#F5B15C;margin-top:clamp(2px,.4vw,5px)}
   @media(max-width:420px){ .cd-big .u{min-width:30px} .cd-big .u b{font-size:15px;padding:4px 4px;min-width:30px} }
 
@@ -552,7 +811,7 @@ window.addEventListener("appinstalled",function(){
   /* Graphic term pipeline (terms tab) */
   .pipe-graph{display:flex;flex-direction:column;gap:12px;margin-top:18px}
   .pg-node{position:relative;border-radius:16px;padding:16px 16px 16px 54px;color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.16);display:flex;flex-direction:column;gap:6px;min-width:0;overflow:hidden}
-  .pg-node .pg-dot{position:absolute;left:18px;top:18px;width:26px;height:26px;border-radius:999px;background:#fff;color:#231F20;display:flex;align-items:center;justify-content:center;font:800 13px/1 ui-monospace,Menlo,monospace}
+  .pg-node .pg-dot{position:absolute;left:18px;top:18px;width:26px;height:26px;border-radius:999px;background:var(--paper);color:var(--ink-strong);display:flex;align-items:center;justify-content:center;font:800 13px/1 ui-monospace,Menlo,monospace}
   .pg-node::before{content:"";position:absolute;left:29px;top:50px;bottom:-14px;width:2px;background:var(--line2)}
   .pipe-graph .pg-node:last-child::before{display:none}
   .pg-node .pg-t{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
@@ -578,24 +837,24 @@ window.addEventListener("appinstalled",function(){
   /* Value-added perk — top of the term page, compact enrollment nudge */
   .perk-top{margin-top:18px;border:1px solid #6ee7b7;border-radius:16px;background:linear-gradient(135deg,#ecfdf5,#d1fae5);padding:16px}
   /* ===== Term-detail: Swiss-inspired minimalist two-column layout ===== */
-  .term-layout{background:#F7F1E8;border:1px solid var(--line);border-radius:22px;padding:var(--sp-4) var(--sp-3)}
+  .term-layout{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:var(--sp-4) var(--sp-3)}
   .term-main{min-width:0}
   .term-side{position:sticky;top:74px;align-self:start}
   .tg-kind{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink)}
-  .gallery-lb{position:fixed;inset:0;z-index:60;background:rgba(20,18,16,.86);display:flex;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(4px)}
-  .gallery-lb-card{position:relative;max-width:min(720px,92vw);max-height:92vh;display:flex;flex-direction:column;align-items:center;gap:14px;overflow:hidden;background:#fff}
+  .gallery-lb{position:fixed;inset:0;z-index:60;background:rgba(10,19,26,.90);display:flex;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(4px)}
+  .gallery-lb-card{position:relative;max-width:min(720px,92vw);max-height:92vh;display:flex;flex-direction:column;align-items:center;gap:14px;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}
   .gallery-lb-card img{max-width:100%;max-height:74vh;object-fit:contain;box-shadow:0 20px 60px rgba(0,0,0,.5)}
   .gallery-lb-cap{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:#fff}
   .gallery-lb-cap .tg-kind{color:var(--accent-on-dark)}
   /* Header */
   .tld-eyebrow{font:700 11px ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--ink5)}
-  .tld-title{font-size:var(--fs-2xl);font-weight:800;letter-spacing:-.02em;color:#231F20;margin:6px 0 0;line-height:1.15}
+  .tld-title{font-size:var(--fs-2xl);font-weight:800;letter-spacing:-.02em;color:var(--ink-strong);margin:6px 0 0;line-height:1.15}
   .tld-meta{font-size:var(--fs-base);color:var(--ink6);margin:10px 0 0}
   .tld-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
   .tld-pill{display:inline-flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:var(--fs-sm);font-weight:600;color:var(--ink)}
   .tld-pill-dot{width:8px;height:8px;border-radius:999px;flex:0 0 auto}
   .tld-pill-clock{color:var(--ink5)}
-  .tld-pill-clock b{font:800 13px ui-monospace,monospace;color:#231F20;font-variant-numeric:tabular-nums}
+  .tld-pill-clock b{font:800 13px ui-monospace,monospace;color:var(--ink-strong);font-variant-numeric:tabular-nums}
   /* Sections */
   .tld-sec{margin-top:28px}
   .tld-h2{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink5);margin:0 0 14px}
@@ -608,7 +867,7 @@ window.addEventListener("appinstalled",function(){
   .curr-body{display:flex;gap:12px;flex:1;min-width:0}
   .curr-num{font:800 15px ui-monospace,monospace;color:var(--ink5);flex:0 0 auto;line-height:1.45;padding-top:2px}
   .curr-text{min-width:0}
-  .curr-name{font-size:var(--fs-md);font-weight:700;color:#231F20;margin:0;line-height:1.25}
+  .curr-name{font-size:var(--fs-md);font-weight:700;color:var(--ink-strong);margin:0;line-height:1.25}
   .curr-sub{font-size:12.5px;color:var(--ink6);margin:5px 0 0;line-height:1.5}
   /* Timeline */
   .tl-track{position:relative;height:76px;margin-top:4px}
@@ -626,22 +885,22 @@ window.addEventListener("appinstalled",function(){
   }
   /* Tuition sidebar */
   .tuition-card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:var(--sp-4)}
-  .tc-title{font-size:var(--fs-md);font-weight:800;color:#231F20;margin:0 0 16px}
+  .tc-title{font-size:var(--fs-md);font-weight:800;color:var(--ink-strong);margin:0 0 16px}
   .tc-field{margin-bottom:16px}
   .tc-label{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ink5);margin-bottom:8px}
   .tuition-card .opt{padding:8px 12px;font-size:12.5px;font-weight:600}
-  .tuition-card .opt.active{background:#231F20;color:#fff;border-color:#231F20;box-shadow:none}
+  .tuition-card .opt.active{background:var(--charcoal);color:var(--on-dark);border-color:var(--charcoal);box-shadow:none}
   .tuition-card .opt.active::after{content:" ✓";font-weight:800}
   .tuition-card .opt:disabled{opacity:.4;cursor:not-allowed}
   .tc-price{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
   .tc-price-label{font-size:12px;color:var(--ink6);display:block}
-  .tc-price-amt{font-size:32px;font-weight:800;color:#231F20;letter-spacing:-.02em;line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums}
+  .tc-price-amt{font-size:32px;font-weight:800;color:var(--ink-strong);letter-spacing:-.02em;line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums}
   .tc-save{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#B45309}
-  .btn-black{background:#231F20;color:#fff}
+  .btn-black{background:var(--charcoal);color:var(--on-dark)}
   .btn-black:hover{background:#1C1917}
   /* Course flow (merged) */
   .course-flow{margin-top:0}
-  .cf-title{font-size:var(--fs-lg);font-weight:800;color:#231F20;margin:0}
+  .cf-title{font-size:var(--fs-lg);font-weight:800;color:var(--ink-strong);margin:0}
   .cf-lead{font-size:13px;color:var(--ink6);margin:4px 0 0}
   .course-flow .fld{margin-top:18px}
   .fld-legend{display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ink5);margin-bottom:8px}
@@ -659,12 +918,12 @@ window.addEventListener("appinstalled",function(){
   .cf-rules{margin:0;padding-left:18px;font-size:13px;color:var(--ink6);line-height:1.7}
   .cf-rules b{color:var(--ink)}
   /* Test Drive promo (prominent) */
-  .cf-testdrive{margin-top:26px;display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#231F20,#2b2622);color:#fff;border-radius:16px;padding:18px}
+  .cf-testdrive{margin-top:26px;display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,var(--cord-midnight),var(--cord-slate));color:#fff;border-radius:16px;padding:18px}
   .cf-td-ico{flex:0 0 auto;width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:18px}
   .cf-td-body{flex:1;min-width:0}
   .cf-td-title{font-size:15px;font-weight:800;margin:0}
   .cf-td-sub{font-size:12.5px;color:rgba(255,255,255,.82);margin:4px 0 0;line-height:1.45}
-  .cf-testdrive .btn{margin-top:0;flex:0 0 auto;background:#fff;color:#231F20}
+  .cf-testdrive .btn{margin-top:0;flex:0 0 auto;background:var(--cord-mist);color:var(--cord-midnight)}
   .cf-testdrive .btn:hover{background:#f2f2f2}
   @media(max-width:520px){ .cf-testdrive{flex-wrap:wrap} .cf-testdrive .btn{width:100%;order:3} }
   /* Benefits-first, low-stress term classes — light, airy, warm */
@@ -744,7 +1003,7 @@ window.addEventListener("appinstalled",function(){
   .rm-mod .num{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:var(--paper);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--ink6)}
   .rm-mod .name{font-size:var(--fs-sm);font-weight:700;margin:0}
   .rm-mod .meta{font-size:11px;color:var(--ink5);margin:2px 0 0}
-  .rm-spotlight{position:relative;display:flex;flex:1 1 0;min-height:160px;align-items:center;justify-content:center;margin:12px 0;overflow:hidden;border:1px solid #E2DDD3;border-radius:14px;background:#EFECE6;user-select:none;touch-action:pan-y;cursor:grab}
+  .rm-spotlight{position:relative;display:flex;flex:1 1 0;min-height:160px;align-items:center;justify-content:center;margin:12px 0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--cord-midnight-sink);user-select:none;touch-action:pan-y;cursor:grab}
   .rm-spotlight.dragging{cursor:grabbing}
   .rm-spotlight-image{display:block;width:100%;height:100%;min-height:160px;object-fit:contain;padding:8px;transition:transform .18s ease,opacity .18s ease;pointer-events:none}
   .rm-spotlight-image.is-entering{animation:rm-spotlight-enter .24s ease both}
@@ -787,7 +1046,7 @@ window.addEventListener("appinstalled",function(){
   .rm-pill.active .rm-pill-info{color:var(--accent-on-dark)}
   .rm-pill .tag{font-size:9.5px;margin-top:2px;display:block;opacity:.85}
   .rm-pill.active .tag{color:var(--accent-on-dark)}
-  .rm-pill-tooltip{position:absolute;bottom:calc(100% + 6px);left:0;z-index:30;display:block;width:max-content;max-width:min(280px,75vw);padding:10px;border-radius:8px;background:#2C2824;color:#FAF7F2;font-size:11px;font-weight:500;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.24);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s,visibility .15s}
+  .rm-pill-tooltip{position:absolute;bottom:calc(100% + 6px);left:0;z-index:30;display:block;width:max-content;max-width:min(280px,75vw);padding:10px;border-radius:8px;background:var(--cord-midnight-sink);color:var(--cord-mist);font-size:11px;font-weight:500;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.24);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s,visibility .15s}
   .rm-pill:hover .rm-pill-tooltip,.rm-pill:focus-visible .rm-pill-tooltip{opacity:1;visibility:visible}
   .rm-promo-detail{margin:8px 0 0;padding:8px 12px;border:1px solid #E2DDD3;border-radius:9px;background:#EFECE6;color:#5C554C;font-size:11px;line-height:1.4}
   /* Inline individual-module selection (same 2+ → 10% off rule as enroll) */
@@ -817,7 +1076,7 @@ window.addEventListener("appinstalled",function(){
   .rm-price-total{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
   .rm-price-total-label{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink5);margin:0}
   .rm-price .total{font-size:22px;font-weight:800;line-height:1.1;color:var(--ink-strong);margin-top:2px}
-  .rm-savings-pill{flex:0 0 auto;border-radius:999px;padding:6px 10px;background:#DCFCE7;color:#047857;font-size:11px;font-weight:800;white-space:nowrap}
+  .rm-savings-pill{flex:0 0 auto;border-radius:999px;padding:6px 10px;background:rgba(92,225,230,.16);color:var(--cord-cyan);border:1px solid rgba(92,225,230,.34);font-size:11px;font-weight:800;white-space:nowrap}
   .rm-price .td-note{font-size:11px;color:var(--accent-ink);margin-top:6px;font-weight:700}
   .rm-cta{width:100%;margin-top:0;border:none;border-radius:999px;padding:13px;font-size:14px;font-weight:800;background:var(--accent);color:#fff;cursor:pointer;transition:background .15s,transform .08s}
   .rm-cta:hover{background:var(--accent-ink)}
@@ -1100,14 +1359,14 @@ window.addEventListener("appinstalled",function(){
   .gallery-filters{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
   .gallery-filter-btn{font-size:11px;font-weight:700;border-radius:999px;padding:8px 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink6);cursor:pointer;transition:all .2s}
   .gallery-filter-btn:hover{background:var(--paper);border-color:var(--line2)}
-  .gallery-filter-btn-active{background:#231F20;color:#fff;border-color:#231F20}
+  .gallery-filter-btn-active{background:var(--accent);color:#fff;border-color:var(--accent)}
     /* Syllabus gallery — masonry grid with drift animation */
   .home-gallery-header { margin-bottom: 20px; }
   .home-gallery-kicker { font: 700 11px ui-monospace, monospace; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink5); margin: 0 0 8px; }
   .home-gallery-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
   .home-gallery-filter-btn { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 8px 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink6); cursor: pointer; transition: all 0.2s; }
   .home-gallery-filter-btn:hover { background: var(--paper); border-color: var(--line2); }
-  .home-gallery-filter-btn-active { background: #231F20; color: #fff; border-color: #231F20; }
+  .home-gallery-filter-btn-active { background: var(--accent); color: #fff; border-color: var(--accent); }
   .home-gallery-grid { columns: 1; gap: 16px; }
   @media (min-width: 640px) { .home-gallery-grid { columns: 2; } }
   @media (min-width: 1024px) { .home-gallery-grid { columns: 3; } }
@@ -1130,7 +1389,7 @@ window.addEventListener("appinstalled",function(){
   .artwork-browser-gallery .home-gallery-header{margin-bottom:14px}
 
   /* Lightbox title */
-  .gallery-lb-title{font-size:15px;font-weight:700;color:#231F20;margin:6px 0 0;line-height:1.3}
+  .gallery-lb-title{font-size:15px;font-weight:700;color:var(--ink-strong);margin:6px 0 0;line-height:1.3}
 </style>
 </head>
 <body>
@@ -1759,16 +2018,24 @@ function renderHome(app){
   // the countdown, and the early-bird line.
   const ht=el("div"); ht.className="hero-text";
   const panel=el("div"); panel.className="hero-panel";
-  panel.innerHTML=`<p class="hero-description">Three 14-week terms of creative digital arts — ${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio. One seat at a time.</p>`;
+  // Hero stack, top to bottom: start-date callout → emphasized program
+  // subtext → CTA pair → compact countdown → early-bird line. The whole block
+  // is lowered beneath the wordmark by the grid (see .hero-text), never on it.
+  const nxtTerm=nextTermStart(now)||TERMS[0];
+  const schedulePhrase=`${SCHEDULE.days.join(", ")}, ${SCHEDULE.format.toLowerCase()}, in Baguio`;
+  panel.innerHTML=
+    `<p class="hero-start"><span class="dot" aria-hidden="true"></span><span>Term ${nxtTerm.index} starts ${fmtDate(nxtTerm.startDate)}!</span></p>`+
+    `<p class="hero-description">Three 14-week terms of creative digital arts — <strong>${schedulePhrase}</strong>. <strong>One seat at a time.</strong></p>`;
   // A visually hidden but readable title keeps the hero's accessible name
   // even though the wordmark now lives in the artboard image layer.
   const srTitle=el("h1"); srTitle.className="sr-only"; srTitle.textContent="CSDA 2027 Term Classes — Cordillera School of Digital Arts";
   panel.insertBefore(srTitle, panel.firstChild);
   const ctaRow=el("div"); ctaRow.className="cta-row";
-  const cta=el("button"); cta.className="cta-box cta-box--primary";
+  const cta=el("button"); cta.className="cta-box cta-box--primary"; cta.setAttribute("data-interactive-btn","primary");
   cta.innerHTML='<span class="btn-label">Enroll now<span class="btn-arrow" aria-hidden="true">→</span></span>';
   cta.onclick=()=>{ openTermId=ebTerm.id; screen="terms"; render(); scrollTop(); };
   const navCta=el("button"); navCta.className="cta-box cta-box--secondary"; navCta.type="button";
+  navCta.setAttribute("data-interactive-btn","secondary");
   navCta.innerHTML='<span class="btn-label">Navigate Masterclass Roadmap<span class="btn-arrow" aria-hidden="true">→</span></span>';
   navCta.onclick=()=>{ screen="roadmap"; render(); scrollTop(); };
   ctaRow.appendChild(cta);
@@ -1776,14 +2043,20 @@ function renderHome(app){
   panel.appendChild(ctaRow);
   // Tactile CTA wiring (magnetic pull, ripple, press spring).
   initHeroCtas(ctaRow);
-  const nxt=nextTermStart(now)||ebTerm;
+  const nxt=nxtTerm;
   const cdLabel=el("div"); cdLabel.className="cd-label"; cdLabel.textContent=`Term ${nxt.index} starts in`;
   panel.appendChild(cdLabel);
   const cd=el("div"); cd.className="cd-big"; cd.dataset.cdBig=nxt.startDate;
   cd.appendChild(cdUnitsBig(countdownParts(nxt.startDate,now)));
   panel.appendChild(cd);
   const ebActive=Boolean(activeEbTerm);
-  const eb=el("div"); eb.className="eb-text"; eb.textContent=ebActive?`EARLY BIRD . 15%OFF. LIVE NOW · SAVE ${php(FEES.bundles.earlyBird.save.f2f)} · ENDS ${fmtDate(earlyBirdUntilOf(ebTerm))}`:`EARLY BIRD . 15%OFF. STARTS ${fmtDate(enrollmentOpenOf(ebTerm))} · ENDS ${fmtDate(earlyBirdUntilOf(ebTerm))}`;
+  const eb=el("div"); eb.className="eb-text";
+  const sp='<span class="eb-sep">•</span>';
+  const saveAmt=php(FEES.bundles.earlyBird.save.f2f);
+  const until=fmtDate(earlyBirdUntilOf(ebTerm));
+  eb.innerHTML=ebActive
+    ? `EARLY BIRD . <span class="eb-off">15%OFF.</span> LIVE NOW ${sp} <span class="eb-hi">SAVE ${saveAmt}</span> ${sp} ENDS ${until}`
+    : `EARLY BIRD . <span class="eb-off">15%OFF.</span> STARTS ${fmtDate(enrollmentOpenOf(ebTerm))} ${sp} ENDS ${until}`;
   panel.appendChild(eb);
   ht.appendChild(panel);
   app.appendChild(ht);
@@ -2118,6 +2391,135 @@ const HERO_PLATES = [
 const HERO_REDUCED_MOTION = window.matchMedia
   ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
   : false;
+/* ============================================================
+   GLOBAL BUTTON PHYSICS — one delegated engine for every button.
+   Any <button> (or [data-interactive-btn]) in any view gets the magnetic
+   pull, accent aura, ripple and press spring, including views rendered
+   later, because nothing is bound per element: the pointer events are
+   captured once on the document and the target is resolved per event.
+   Hero CTAs keep initHeroCtas() (richer, wider pull) and are skipped here.
+   ============================================================ */
+const btnFx = { active:null, target:null, raf:0, wantX:0, wantY:0, curX:0, curY:0 };
+function btnFxTone(elm){
+  const mark=(elm.getAttribute && elm.getAttribute("data-interactive-btn"))||"";
+  if(mark) return mark;
+  if(elm.classList.contains("cta-box--secondary")) return "secondary";
+  if(elm.classList.contains("cta-box--primary")) return "primary";
+  if(elm.matches(".btn-black,.btn-wf,.btn-block,.legal-tab.is-active,.gallery-filter-btn-active,.home-gallery-filter-btn-active")) return "primary";
+  return "neutral";
+}
+/* Only the HERO CTAs are excluded (initHeroCtas gives them a wider pull).
+   The syllabus "Join the pool / Enroll now" CTA is also a .cta-box but lives
+   outside .hero-panel, so it gets the global treatment like every other button. */
+function btnFxIsHeroCta(elm){
+  return elm.classList.contains("cta-box") && !!elm.closest(".hero-panel");
+}
+function btnFxTarget(node){
+  if(!node || node.nodeType!==1 || !node.closest) return null;
+  const elm=node.closest("button,[data-interactive-btn]");
+  if(!elm) return null;
+  if(elm.disabled) return null;
+  if(btnFxIsHeroCta(elm)) return null;
+  if(elm.closest(".hero-stage")) return null;              // never the artboard
+  return elm;
+}
+function btnFxEnhance(elm){
+  if(!elm || elm.dataset.btnFx) return;
+  // The hero CTAs own a richer variant (initHeroCtas); never double-stamp them.
+  if(btnFxIsHeroCta(elm)) return;
+  if(elm.closest && elm.closest(".hero-stage")) return;
+  elm.dataset.btnFx = btnFxTone(elm);
+  elm.classList.add("btn-fx");
+}
+function btnFxStep(){
+  btnFx.raf=0;
+  const elm=btnFx.active;
+  if(!elm) return;
+  const dx=btnFx.wantX-btnFx.curX, dy=btnFx.wantY-btnFx.curY;
+  btnFx.curX+=dx*0.24; btnFx.curY+=dy*0.24;
+  elm.style.transform="translate3d("+btnFx.curX.toFixed(2)+"px,"+btnFx.curY.toFixed(2)+"px,0) scale(1.015)";
+  if(Math.abs(dx)>0.08||Math.abs(dy)>0.08) btnFx.raf=requestAnimationFrame(btnFxStep);
+}
+function btnFxKick(){ if(!btnFx.raf) btnFx.raf=requestAnimationFrame(btnFxStep); }
+function initButtonPhysics(){
+  if(HERO_REDUCED_MOTION) {
+    // Still ripple + spring on press, but never move the button under the cursor.
+  }
+  document.addEventListener("pointermove", function(e){
+    if(e.pointerType==="touch") return;
+    const elm=btnFxTarget(e.target);
+    if(elm!==btnFx.active){
+      btnFxRelease();
+      btnFx.active=elm;
+      btnFx.curX=0; btnFx.curY=0; btnFx.wantX=0; btnFx.wantY=0;
+      if(elm) btnFxEnhance(elm);
+    }
+    if(!elm || HERO_REDUCED_MOTION) return;
+    const r=elm.getBoundingClientRect();
+    if(!r.width||!r.height) return;
+    // 3–6px of travel, scaled by distance from the centre.
+    const relX=(e.clientX-r.left)/r.width-0.5;
+    const relY=(e.clientY-r.top)/r.height-0.5;
+    btnFx.wantX=Math.max(-6,Math.min(6,relX*11));
+    btnFx.wantY=Math.max(-4,Math.min(4,relY*8));
+    btnFxKick();
+  }, {passive:true});
+  document.addEventListener("pointerout", function(e){
+    if(!btnFx.active) return;
+    if(e.relatedTarget && btnFx.active.contains(e.relatedTarget)) return;
+    if(btnFxTarget(e.relatedTarget)===btnFx.active) return;
+    btnFxRelease();
+  }, {passive:true});
+  document.addEventListener("pointerdown", function(e){
+    const elm=btnFxTarget(e.target);
+    if(!elm) return;
+    btnFxEnhance(elm);
+    elm.classList.add("is-pressed");
+    const r=elm.getBoundingClientRect();
+    const size=Math.max(r.width,r.height)*1.05;
+    const ripple=el("span"); ripple.className="btn-fx-ripple";
+    ripple.style.width=size+"px"; ripple.style.height=size+"px";
+    ripple.style.left=(e.clientX-r.left-size/2)+"px";
+    ripple.style.top=(e.clientY-r.top-size/2)+"px";
+    elm.appendChild(ripple);
+    ripple.addEventListener("animationend", function(){ ripple.remove(); }, {once:true});
+    window.setTimeout(function(){ ripple.remove(); }, 900);
+  }, {passive:true});
+  document.addEventListener("pointerup", function(e){
+    if(!btnFx.active) return;
+    window.setTimeout(function(){ btnFx.active && btnFx.active.classList.remove("is-pressed"); },110);
+  }, {passive:true});
+  document.addEventListener("pointercancel", btnFxRelease, {passive:true});
+  // Focus/keyboard users get the aura + sheen without a cursor.
+  document.addEventListener("focusin", function(e){
+    const elm=btnFxTarget(e.target); if(elm) btnFxEnhance(elm);
+  });
+  // Sweep the DOM once for anything already present, then keep observing so
+  // inner views, modals and lightboxes are covered without extra wiring.
+  document.querySelectorAll("button,[data-interactive-btn]").forEach(btnFxEnhance);
+  if(window.MutationObserver){
+    const mo=new MutationObserver(function(records){
+      records.forEach(function(rec){
+        rec.addedNodes && rec.addedNodes.forEach(function(n){
+          if(!n||n.nodeType!==1) return;
+          if(n.matches && n.matches("button,[data-interactive-btn]")) btnFxEnhance(n);
+          if(n.querySelectorAll) n.querySelectorAll("button,[data-interactive-btn]").forEach(btnFxEnhance);
+        });
+      });
+    });
+    mo.observe(document.body,{childList:true,subtree:true});
+  }
+}
+function btnFxRelease(){
+  const elm=btnFx.active;
+  if(elm){
+    elm.style.transform="";
+    elm.classList.remove("is-pressed");
+  }
+  btnFx.active=null;
+  if(btnFx.raf){ cancelAnimationFrame(btnFx.raf); btnFx.raf=0; }
+}
+
 function initHeroCtas(scope){
   const buttons = scope.querySelectorAll(".cta-box");
   buttons.forEach(function(btn){
@@ -2159,7 +2561,30 @@ function initHeroCtas(scope){
    Pointer (or swipe) drives a small counter-movement across the three
    plates: the forest drifts against the cursor, the wordmark eases with it,
    and the creature leads slightly. Rendered dead-still for reduced motion. */
-const heroParallax = { tx:0, ty:0, cx:0, cy:0, touching:false, startX:0, startY:0, running:false };
+const heroParallax = {
+  tx:0, ty:0, cx:0, cy:0,
+  touching:false, startX:0, startY:0,
+  running:false,
+  // device-orientation state: raw normalised tilt, calibrated neutral, and
+  // whether a real orientation event has ever produced a usable reading.
+  gx:0, gy:0, gxTarget:0, gyTarget:0,
+  neutralBeta:null, neutralGamma:null, gyroLive:false, gyroAsked:false
+};
+/* Blend the three input sources into one -1..1 target pair.
+   Priority: an active touch drag > live gyro tilt > desktop mouse. Each source
+   feeds the same rAF loop, so the layers never fight over the transform. */
+function heroInputSource(){
+  const p=heroParallax;
+  if(p.touching) return "touch";
+  if(p.gyroLive) return "gyro";
+  return "mouse";
+}
+function heroSetGyroTarget(){
+  const p=heroParallax;
+  if(heroInputSource()!=="gyro") return;
+  p.tx=Math.max(-1,Math.min(1,p.gxTarget));
+  p.ty=Math.max(-1,Math.min(1,p.gyTarget));
+}
 function startHeroParallax(){
   if(HERO_REDUCED_MOTION || heroParallax.running) return;
   const stage=document.querySelector(".hero .hero-stage");
@@ -2167,11 +2592,11 @@ function startHeroParallax(){
   heroParallax.running=true;
   const p=heroParallax;
   window.addEventListener("mousemove", function(e){
-    if(p.touching) return;
+    if(p.touching || p.gyroLive) return;
     p.tx=(e.clientX/window.innerWidth)*2-1;
     p.ty=(e.clientY/window.innerHeight)*2-1;
   }, {passive:true});
-  document.addEventListener("mouseleave", function(){ p.tx=0; p.ty=0; });
+  document.addEventListener("mouseleave", function(){ if(!p.gyroLive){ p.tx=0; p.ty=0; } });
   window.addEventListener("touchstart", function(e){
     if(!e.touches.length) return;
     p.touching=true; p.startX=e.touches[0].clientX; p.startY=e.touches[0].clientY;
@@ -2181,12 +2606,87 @@ function startHeroParallax(){
     p.tx=Math.max(-1,Math.min(1,(e.touches[0].clientX-p.startX)/(window.innerWidth*0.35)));
     p.ty=Math.max(-1,Math.min(1,(e.touches[0].clientY-p.startY)/(window.innerHeight*0.35)));
   }, {passive:true});
-  const endTouch=function(){ p.touching=false; p.tx=0; p.ty=0; };
+  const endTouch=function(){
+    p.touching=false;
+    // Fall back to the gyro (or rest) instead of snapping to centre.
+    if(p.gyroLive) heroSetGyroTarget(); else { p.tx=0; p.ty=0; }
+  };
   window.addEventListener("touchend", endTouch, {passive:true});
   window.addEventListener("touchcancel", endTouch, {passive:true});
+
+  /* ---------- DEVICE GYROSCOPE -------------------------------------------
+     beta  = front-to-back tilt, calibrated around a natural ~45° hold;
+     gamma = left-to-right tilt, calibrated around 0.
+     Both are normalised to -1..1 and then low-pass filtered in the rAF loop,
+     which is what keeps the layers smooth instead of jittery. */
+  function onOrientation(e){
+    const beta=e.beta, gamma=e.gamma;
+    if(beta===null||beta===undefined) return;
+    if(!p.gyroLive){
+      // First usable reading becomes the neutral pose, so the hero never
+      // lurches the moment permission is granted.
+      p.neutralBeta = Math.max(-20, Math.min(80, beta - 45));
+      p.neutralGamma = Math.max(-40, Math.min(40, gamma===null?0:gamma));
+      p.gyroLive=true;
+    }
+    const db=beta - 45 - p.neutralBeta;            // around the 45° hold
+    const dg=(gamma===null?0:gamma) - p.neutralGamma;
+    p.gxTarget=Math.max(-1,Math.min(1, dg/28));    // ±28° left/right
+    p.gyTarget=Math.max(-1,Math.min(1, db/28));    // ±28° front/back
+    heroSetGyroTarget();
+  }
+  function attachOrientation(){
+    if(p.gyroAsked) return;
+    p.gyroAsked=true;
+    window.addEventListener("deviceorientation", onOrientation, {passive:true});
+  }
+  function requestGyro(){
+    // iOS 13+ gates the sensor behind a user-gesture permission prompt.
+    const DOE=window.DeviceOrientationEvent;
+    if(!DOE){ return; }
+    if(typeof DOE.requestPermission==="function"){
+      try{
+        const res=DOE.requestPermission();
+        if(res && typeof res.then==="function"){
+          res.then(function(state){ if(state==="granted") attachOrientation(); }).catch(function(){});
+        }
+      }catch(_){}
+    }else{
+      attachOrientation();
+    }
+  }
+  // Android / already-permitted browsers: attach straight away.
+  attachOrientation();
+  if(window.DeviceOrientationEvent && typeof window.DeviceOrientationEvent.requestPermission==="function"){
+    // iOS: ask on the first tap on the hero, and fall back to a quiet pill.
+    const firstGesture=function(){
+      requestGyro();
+      ["pointerdown","touchstart","keydown"].forEach(function(t){
+        window.removeEventListener(t, firstGesture, true);
+      });
+      const pill=document.getElementById("motion-pill");
+      if(pill) pill.remove();
+    };
+    ["pointerdown","touchstart","keydown"].forEach(function(t){
+      window.addEventListener(t, firstGesture, {capture:true, passive:true, once:true});
+    });
+    window.setTimeout(function(){
+      if(p.gyroLive || !document.body.classList.contains("screen-home")) return;
+      if(document.getElementById("motion-pill")) return;
+      const pill=document.createElement("button");
+      pill.id="motion-pill"; pill.type="button"; pill.className="motion-pill";
+      pill.setAttribute("data-interactive-btn","secondary");
+      pill.innerHTML='<span aria-hidden="true">◎</span> Enable motion';
+      pill.onclick=function(){ requestGyro(); pill.remove(); };
+      const hero=document.querySelector(".hero");
+      if(hero) hero.appendChild(pill);
+    }, 1200);
+  }
+
   const bg=stage.querySelector(".layer-bg");
   const logo=stage.querySelector(".layer-logo");
   const front=stage.querySelector(".layer-front");
+  const ui=document.querySelector(".hero-text");
   /* Push the foreground plate clear of the wordmark.
      The creature already begins BELOW the logo vertically, but the antler is
      tall, so we also guarantee a comfortable horizontal gap: if any part of
@@ -2216,19 +2716,21 @@ function startHeroParallax(){
   window.addEventListener("load", lockForegroundClearOfLogo, {once:true});
   (function step(){
     if(!document.body.classList.contains("screen-home")){ p.running=false; return; }
+    // Low-pass damping — the single smoothing stage shared by all three inputs.
     const ease=p.touching?0.12:0.065;
     p.cx+=(p.tx-p.cx)*ease;
     p.cy+=(p.ty-p.cy)*ease;
-    // Parallax clamp: the creature may lead right, never back left.
+    // STRICT LOGO PROTECTION: the creature may lead right, never back left.
     const frontX=Math.max(0, p.cx*20);
     if(bg) bg.style.translate=(-p.cx*16).toFixed(2)+"px "+(-p.cy*10).toFixed(2)+"px";
     if(logo) logo.style.translate=(p.cx*7).toFixed(2)+"px "+(p.cy*5).toFixed(2)+"px";
+    // The lowered UI stack gets the shallowest depth so it stays legible.
+    if(ui) ui.style.translate=(p.cx*-3.5).toFixed(2)+"px "+(p.cy*-2.5).toFixed(2)+"px";
     if(front) front.style.transform="translate3d("+frontX.toFixed(2)+"px,"+(p.cy*12).toFixed(2)+"px,0)";
     requestAnimationFrame(step);
   })();
 }
 
-// Build the fixed full-bleed hero artboard once (behind all content).
 function buildHero(){
   if(document.querySelector(".hero")) return;
   const hero=el("section"); hero.className="hero";
@@ -3787,6 +4289,7 @@ initTheme();
 buildHero();
 buildChrome();
 initPWA();
+initButtonPhysics();
 render();
 startHeroParallax();
 tryAutoFullscreen();

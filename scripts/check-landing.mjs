@@ -112,14 +112,14 @@ ok("hero dark artboard keeps a screen-reader heading for the landing",
   doc.querySelector(".hero-text .sr-only")?.tagName === "H1");
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
 ok("CTA is 'Enroll now'", /^Enroll now/.test((doc.querySelector(".hero-text .cta-box")?.textContent || "").trim()) && !!doc.querySelector(".hero-text .cta-box .btn-label"));
-ok("CTA pair sits side-by-side as brand-pink pills that never break mid-word", /\.hero-panel .cta-row\{display:grid;grid-template-columns:1fr 1fr/.test(HTML) && /\.hero-panel .cta-row .cta-box\{[^}]*background:var\(--brand-pink\)[^}]*border-radius:999px/.test(HTML) && /--brand-pink:#FC2B83/.test(HTML) && /\.hero-panel \.cta-row \.cta-box\{[^}]*white-space:nowrap;word-break:keep-all/.test(HTML) && /\.hero-panel \.cta-box:hover \.btn-arrow/.test(HTML));
+ok("CTA pair sits side-by-side with no mid-word break: magenta primary + cyan-rimmed slate secondary", /\.hero-panel \.cta-row\{display:grid;grid-template-columns:1fr 1fr/.test(HTML) && /\.hero-panel \.cta-box--primary\{[^}]*background:var\(--cord-magenta\)/.test(HTML) && /\.hero-panel \.cta-box--secondary\{[^}]*background:rgba\(37,61,77,\.88\)[^}]*border:1\.5px solid var\(--cord-cyan\)/.test(HTML) && /\.hero-panel .cta-row \.cta-box\{[^}]*white-space:nowrap;word-break:keep-all/.test(HTML) && /\.hero-panel \.cta-box:hover \.btn-arrow/.test(HTML));
 
 // Ordered block under the CTA: label -> countdown -> early bird
 ok("countdown label text 'Term N starts in' under CTA (next upcoming term)", /Term \d+ starts in/.test(doc.querySelector(".hero-text .cd-label")?.textContent || ""));
 ok("countdown present (.cd-big)", !!doc.querySelector(".hero-text .cd-big"));
 ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero-text .cd-big .u").length === 4);
 ok("hero countdown fills the shared width with four equal columns", /\.hero-panel \.cd-big\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-panel \.cd-big \.cd-units\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:clamp\(10px,\.9vw,16px\);width:100%\}/.test(HTML));
-ok("countdown uses bordered glass cards with full-width digits", /.hero-panel .cd-big .u{[^}]*rgba\(14,16,23,\.55\)[^}]*border:1px solid rgba\(255,255,255,\.22\)/.test(HTML) && /.hero-panel .cd-big .u b{[^}]*width:100%;min-width:0;padding:0/.test(HTML));
+ok("countdown uses Stormy Slate cards with mist digits and cyan unit labels", /\.hero-panel .cd-big .u\{[^}]*background:rgba\(37,61,77,\.78\)/.test(HTML) && /\.hero-panel .cd-big .u b\{[^}]*color:var\(--cord-mist\)/.test(HTML) && /\.hero-panel .cd-big .u span\{[^}]*color:var\(--cord-cyan\)/.test(HTML));
 ok("promo footer line is centered across the shared width", /.hero-panel .eb-text{[^}]*width:100%[^}]*text-align:center/.test(HTML));
 ok("countdown locked to next upcoming term start (Term 1 = 2027-01-11 on pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11");
 ok("label sits directly below CTA", (() => {
@@ -186,12 +186,12 @@ ok("landing: hero has no Try Week 1 text", !/Try Week 1/.test(doc.querySelector(
 ok("hero scrim combines subtle linear and center radial gradients", /\.hero::before\{[^}]*pointer-events:none;background:radial-gradient\(ellipse at center,rgba\(20,18,16,\.30\) 0%,rgba\(20,18,16,\.12\) 65%,transparent 100%\),linear-gradient\(180deg,rgba\(0,0,0,\.28\) 0%,rgba\(0,0,0,\.22\) 50%,rgba\(0,0,0,\.40\) 100%\)/.test(HTML));
 ok("r8: hero scrim flips to vertical 180deg on small/portrait screens", /@media\(max-width:720px\){[\s\S]*?\.hero::before\{[^}]*linear-gradient\(180deg/.test(HTML));
 */
-ok("hero legibility scrim backs the left UI block above the artboard", /\.hero-scrim\{[\s\S]*?z-index:10[\s\S]*?radial-gradient\(78% 92% at 0% 62%/.test(HTML) && /hero\.appendChild\(stage\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
+ok("hero lower-left scrim is the Abyssal Midnight 10/85/96 vertical wash", /\.hero-scrim\{[\s\S]*?linear-gradient\(180deg, rgba\(15,28,38,\.10\) 0%, rgba\(15,28,38,\.85\) 50%, rgba\(15,28,38,\.96\) 100%\)/.test(HTML) && /radial-gradient\(86% 96% at 0% 66%/.test(HTML) && /hero\.appendChild\(stage\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
 ok("mobile keeps a single centred overlay column (no split panel)", /body\.screen-home \.hero-text\{[^}]*max-width:460px;margin:0 auto/.test(HTML) && !/hero-panel\{background:transparent/.test(HTML));
 ok("desktop anchors the overlay directly beneath the wordmark grid column", /@media\(min-width:768px\)\{[\s\S]*?body\.screen-home \.hero-text\{[\s\S]*?grid-area:3 \/ 2 \/ 4 \/ 3[\s\S]*?align-items:flex-start/.test(HTML) && /\.hero-stage\{[\s\S]*?grid-template-columns:var\(--hero-logo-left,9%\) var\(--hero-logo-w,38%\)/.test(HTML));
-ok("r8: hero overlay text is high-contrast light ink over the dark artboard", /\.hero-text\{[^}]*color:#FAF7F2/.test(HTML));
+ok("r8: hero overlay text is high-contrast Glacial Mist over the dark artboard", /\.hero-text\{[^}]*color:var\(--cord-mist\)/.test(HTML));
 ok("hero-specific title styling is removed", !/\.hero-text h1\{/.test(HTML));
-ok("r8: hero description is centered, fluid, balanced, and fills the logo measure", /.hero-panel .hero-description{[^}]*font-size:clamp\(/.test(HTML) && /.hero-panel .hero-description{[^}]*max-width:100%/.test(HTML) && /.hero-panel .hero-description{[^}]*text-wrap:balance/.test(HTML));
+ok("r8: hero description is a mist-on-slate callout with a cyan left rule and fluid type", /.hero-panel .hero-description{[\s\S]{0,600}?border-left:3px solid var\(--cord-cyan\)/.test(HTML) && /.hero-panel .hero-description{[\s\S]{0,600}?background:rgba\(37,61,77,\.72\)/.test(HTML) && /.hero-panel .hero-description{[\s\S]{0,600}?font-size:clamp\(\.95rem,1\.12vw,1\.12rem\)/.test(HTML) && /.hero-panel .hero-description{[\s\S]{0,600}?max-width:100%/.test(HTML));
 ok("r8: hero countdown label fluid clamp()", /.hero-panel .cd-label{[^}]*clamp\(/.test(HTML));
 ok("r8: hero early-bird text fluid clamp()", /.hero-panel .eb-text{[^}]*clamp\(/.test(HTML));
 ok("r8: hero CTA fluid clamp()", /\.hero-text \.cta-box\{[^}]*clamp\(/.test(HTML));
@@ -212,13 +212,15 @@ const footerText = doc.querySelector(".footer")?.textContent || "";
 ok("footer: 'Cordillera School of Digital Arts, Inc. 2027 All rights reserved.'", /Cordillera School of Digital Arts, Inc\. 2027 All rights reserved\./.test(footerText));
 
 // Theme — Warm Clay & Ink palette
-ok("palette: warm clay background (#F5EFE6) in :root", /--bg:#F5EFE6/.test(HTML));
-ok("palette: warm clay surface/card (#FFFDF9) in :root", /--paper:#FFFDF9/.test(HTML) && /--surface:#FFFDF9/.test(HTML));
-ok("palette: espresso ink main-text (#231F20) in :root", /--charcoal:#231F20/.test(HTML) && /--ink:#231F20/.test(HTML));
-ok("palette: taupe muted text (#736B62) in :root", /--ink6:#736B62/.test(HTML));
-ok("palette: ochre amber accent (#D97706) in :root", /--accent:#D97706/.test(HTML) && /--focus:#D97706/.test(HTML));
-ok("palette: warm dark theme cohesive (deep espresso + amber)", /--bg:#1C1917/.test(HTML) && /--accent:#F59E0B/.test(HTML));
-ok("palette: hero overlay uses light ink over the dark artboard", /\.hero-text\{[^}]*color:#FAF7F2/.test(HTML));
+ok("palette: the five Cordillera swatches are declared as tokens", /--cord-midnight:#0F1C26/.test(HTML) && /--cord-slate:#253D4D/.test(HTML) && /--cord-mist:#DCE6EC/.test(HTML) && /--cord-magenta:#E01A59/.test(HTML) && /--cord-cyan:#5CE1E6/.test(HTML));
+ok("palette: light editorial surface is Glacial Mist / #F4F8FA", /--cord-editorial:#F4F8FA/.test(HTML) && /--bg:var\(--cord-editorial\)/.test(HTML));
+ok("palette: light mode ink is Abyssal Midnight with Stormy Slate body copy", /--ink:var\(--cord-midnight\)/.test(HTML) && /--ink6:var\(--cord-slate\)/.test(HTML));
+ok("palette: light mode primary accent is Electric Magenta, focus is Spirit Cyan", /--accent:var\(--cord-magenta\)/.test(HTML) && /--focus:var\(--cord-cyan\)/.test(HTML));
+ok("palette: dark mode (hero + roadmap shell) inverts onto Abyssal Midnight", /\[data-theme="dark"\], body\.screen-home, body\.screen-roadmap\{[^}]*--bg:var\(--cord-midnight\)/.test(HTML));
+ok("palette: dark mode surfaces are Stormy Slate with 16% mist borders", /--paper:var\(--cord-slate\)/.test(HTML) && /--line:var\(--cord-mist-16\)/.test(HTML));
+ok("palette: dark mode type is Glacial Mist brightened to white for emphasis", /--ink:var\(--cord-mist\)/.test(HTML) && /--ink-strong:#FFFFFF/.test(HTML));
+ok("palette: legacy ochre/pink tokens alias the new magenta", /--brand-pink:var\(--cord-magenta\)/.test(HTML) && /--brand-pink-deep:var\(--cord-magenta-deep\)/.test(HTML));
+ok("palette: hero overlay text uses Glacial Mist over the dark artboard", /\.hero-text\{[^}]*color:var\(--cord-mist\)/.test(HTML));
 
 // ======================= CORE FEATURES — live countdown, readable dates, fullscreen, responsive =======================
 ok("countdown: counts against REAL current time (live d/h/m/s ticking)", /target\.getTime\(\)-now\.getTime\(\)/.test(HTML));
@@ -263,7 +265,7 @@ ok("responsive: mobile landing hero keeps the 460px column, background only on h
 // Round-13: cross icon replaced by an explicit "Navigate Masterclass Roadmap"
 // button beside "Enroll now" — to stop users confusing navigation with enrollment.
 ok("r13: explore popup removed entirely (cross icon + popup element gone)", !/className="explore-pop"/.test(HTML) && !/className="explore-fab"/.test(HTML));
-ok("r13: hero has a 'Navigate Masterclass Roadmap' button beside 'Enroll now'", /Navigate Masterclass Roadmap/.test(HTML) && /cta-row[\s\S]{0,300}?navCta[\s\S]{0,120}?Navigate Masterclass Roadmap/.test(HTML));
+ok("r13: hero has a 'Navigate Masterclass Roadmap' button beside 'Enroll now'", /Navigate Masterclass Roadmap/.test(HTML) && /navCta\.className="cta-box[\s\S]{0,200}?Navigate Masterclass Roadmap/.test(HTML));
 ok("r13: 'Navigate Masterclass Roadmap' button is styled identically to 'Enroll now' (both .cta-box)", /cta\.className="cta-box[^"]*"/.test(HTML) && /navCta\.className="cta-box[^"]*"/.test(HTML) && !/cta-nav/.test(HTML));
 ok("r13: 'Navigate Masterclass Roadmap' button routes to the roadmap", /navCta\.onclick=\(\)=>\{[^}]*screen="roadmap"/.test(HTML));
 ok("r13: no duplicate school-name eyebrow in the overlay", !doc.querySelector(".hero-text .kicker"));
@@ -294,8 +296,8 @@ ok("r9: countdown numbers reduced to compact single-line size", /\.cd-big \.u b\
 ok("r9: countdown min-width compacted", /\.cd-big \.u\{[^}]*min-width:clamp\(32px,6vw,46px\)/.test(HTML));
 ok("r9: ultra-wide countdown no longer oversized", !/@media\(min-width:1600px\)\{[\s\S]*?\.cd-big \.u b\{[^}]*clamp\(52px/.test(HTML));
 ok("r9: light theme is the default on <html>", /<html lang="en" data-theme="light">/.test(HTML));
-ok("r9: dark theme muted text brightened for AA (ink5 #A89B89)", /--ink5:#A89B89/.test(HTML));
-ok("r9: dark theme secondary text brightened (ink6 #C2B6A3)", /--ink6:#C2B6A3/.test(HTML));
+ok("r9: dark theme muted text brightened for AA (ink5 #8FA6B5)", /--ink5:#8FA6B5/.test(HTML));
+ok("r9: dark theme secondary text brightened (ink6 #B4C6D2)", /--ink6:#B4C6D2/.test(HTML));
 ok("r9: explore FAB icon removed (no .explore-fab CSS)", !/\.explore-fab\{/.test(HTML));
 ok("r9: explore popup CSS removed (no .explore-pop)", !/\.explore-pop\{/.test(HTML));
 ok("r9: tablet (880–1199) text scaled down ~20%", /@media\(min-width:880px\) and \(max-width:1199px\)\{ html\{font-size:80%\}/.test(HTML));
@@ -309,8 +311,8 @@ ok("r11: the spotlight carousel supports swipe, keyboard, and arrow navigation",
 ok("r11: spotlight keeps a single contained image and minimum usable height", /\.rm-spotlight\{[^}]*min-height:160px/.test(HTML) && /\.rm-spotlight-image\{[^}]*object-fit:contain/.test(HTML));
 ok("r11: only the explicit syllabus button opens the full syllabus", /left\.querySelector\("#rm-syllabus"\)\.onclick=/.test(HTML) && !/modsEl\.addEventListener\("click"/.test(HTML));
 ok("tuition summary uses compact vertical spacing without auto-pushing checkout", /\.rm-est\{[^}]*display:flex;flex-direction:column;gap:12px/.test(HTML) && !/rm-est-checkout\{margin-top:auto/.test(HTML));
-ok("promo pills expose warm detail strips and dark hover/focus tooltips", /\.rm-promo-detail\{[^}]*background:#EFECE6;color:#5C554C/.test(HTML) && /\.rm-pill-tooltip\{[^}]*background:#2C2824;color:#FAF7F2/.test(HTML) && /\.rm-pill:hover \.rm-pill-tooltip,\.rm-pill:focus-visible \.rm-pill-tooltip\{opacity:1;visibility:visible\}/.test(HTML));
-ok("test drive is grouped and savings are emphasized beside the total", /\.rm-testdrive\{[^}]*justify-content:space-between[^}]*background:rgba\(239,236,230,\.7\)/.test(HTML) && /\.rm-price-total\{[^}]*justify-content:space-between/.test(HTML) && /\.rm-savings-pill\{[^}]*background:#DCFCE7;color:#047857/.test(HTML));
+ok("promo pills expose detail strips and deep-midnight hover/focus tooltips", /\.rm-promo-detail\{[^}]*background:#EFECE6;color:#5C554C/.test(HTML) && /\.rm-pill-tooltip\{[^}]*background:var\(--cord-midnight-sink\);color:var\(--cord-mist\)/.test(HTML) && /\.rm-pill:hover \.rm-pill-tooltip,\.rm-pill:focus-visible \.rm-pill-tooltip\{opacity:1;visibility:visible\}/.test(HTML));
+ok("test drive is grouped and savings are emphasized beside the total", /\.rm-testdrive\{[^}]*justify-content:space-between[^}]*background:rgba\(239,236,230,\.7\)/.test(HTML) && /\.rm-price-total\{[^}]*justify-content:space-between/.test(HTML) && /\.rm-savings-pill\{[^}]*background:rgba\(92,225,230,\.16\);color:var\(--cord-cyan\)/.test(HTML));
 ok("r11: first back button below the enrollment form jumps to the masterclass roadmap", /if\(enroll\.step>0\) back\.onclick=.*else back\.onclick=\(\)=>\{ screen="roadmap"/s.test(HTML));
 ok("r7: flexible media — images/svg scale to container", /img,svg,video,canvas\{max-width:100%;height:auto/.test(HTML));
 ok("r7: flexible media — aspect-ratio on media containers", /aspect-ratio:1\/1/.test(HTML));
