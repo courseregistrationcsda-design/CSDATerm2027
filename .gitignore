@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# one-shot image optimization backup (heavy originals — never deploy)
+/_originals_backup/

@@ -13,8 +13,9 @@
 <!-- Installable app (PWA): manifest, icons, theme colour, iOS home-screen metadata. -->
 <!-- Hero plates: preload the three landing-page layers at high priority so the
      artboard paints immediately and never waits behind Term-page assets.
-     (The 2027 build ships these as optimized WebP: forest = bg, wordmark =
-     logo, creature = front.) -->
+     bg.png / logo.png / front.png ship in this build as the optimized plates
+     /art/hero-forest.webp (background), /art/hero-wordmark.webp (wordmark) and
+     /art/hero-creature.webp (foreground). -->
 <link rel="preload" as="image" href="/art/hero-forest.webp" fetchpriority="high" />
 <link rel="preload" as="image" href="/art/hero-wordmark.webp" fetchpriority="high" />
 <link rel="preload" as="image" href="/art/hero-creature.webp" fetchpriority="high" />
@@ -1579,7 +1580,7 @@ window.addEventListener("appinstalled",function(){
   }
   .td-card img{
     display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;
-    opacity:0;transition:opacity 220ms ease;
+    opacity:0;transition:opacity 200ms ease;
   }
   .td-card img.is-loaded{opacity:1}
   /* A missing/failed file leaves a clean mist card — no broken-image icon. */
@@ -1678,7 +1679,7 @@ window.addEventListener("appinstalled",function(){
   .gallery-lb-stage{position:relative;display:flex;align-items:center;justify-content:center;
     min-width:min(520px,80vw);min-height:min(320px,50vh)}
   .gallery-lb-card img{box-shadow:0 18px 48px rgba(15,28,38,.16);border-radius:10px;
-    opacity:0;transition:opacity 220ms ease}
+    opacity:0;transition:opacity 200ms ease}
   .gallery-lb-stage.is-ready img{opacity:1}
   /* Loading spinner — shown until the full-resolution artwork decodes. */
   .gallery-lb-spinner{
