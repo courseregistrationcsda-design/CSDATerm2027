@@ -1100,6 +1100,17 @@ window.addEventListener("appinstalled",function(){
     border-radius:12px;overflow:hidden;background-color:#050507;
     padding:0;transition:transform 250ms ease;
   }
+  /* ---- Horizontal artwork track: one slide per stage, never cropped ---- */
+  .rm-spot-track{
+    position:absolute;inset:0;display:flex;
+    transition:transform 300ms cubic-bezier(.22,1,.36,1);
+    will-change:transform;touch-action:pan-y;
+  }
+  .rm-spot-slide{
+    display:flex;width:100%;flex-shrink:0;align-items:center;justify-content:center;
+    background-color:#050507;
+  }
+  .rm-spot-slide .rm-spotlight-image{border-radius:0}
   .rm-art-footer .rm-spotlight:hover .rm-spotlight-image{transform:scale(1.02)}
   .rm-art-footer .rm-spotlight.dragging{cursor:grabbing}
   /* Overlay badges: white pill top-centre, frosted stage tag bottom-left. */
@@ -1119,7 +1130,22 @@ window.addEventListener("appinstalled",function(){
     border-radius:9999px;padding:6px 12px;
     -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   }
-  .rm-art-footer .rm-spotlight-dots{right:12px;bottom:12px}
+  /* ≤1024px: the track is the control surface, so dots become the visible
+     pagination in the bottom-right corner and the arrows step aside. */
+  @media(max-width:1024px){
+    .rm-art-footer .rm-spotlight-dots{
+      display:flex;align-items:center;gap:6px;right:12px;bottom:12px;
+      padding:6px 10px;border-radius:9999px;
+      background:rgba(15,28,38,.65);
+      -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    }
+    .rm-art-footer .rm-spotlight-dot{
+      width:6px;height:6px;padding:0;border:none;border-radius:9999px;
+      background:rgba(255,255,255,.55);
+      transition:width 200ms ease,background-color 200ms ease;
+    }
+    .rm-art-footer .rm-spotlight-dot.active{width:16px;height:6px;background:#E01A59}
+  }
   @media(max-width:767px){
     .rm-art-footer .rm-spotlight{min-height:200px;max-height:280px}
     .rm-art-footer .rm-spotlight-browse{top:12px;padding:8px 14px;font-size:11px}
@@ -1461,7 +1487,7 @@ window.addEventListener("appinstalled",function(){
   }
   .rm-spotlight.dragging{cursor:grabbing}
   .rm-spotlight-image{
-    display:block;width:100%;height:100%;object-fit:cover;
+    display:block;width:100%;height:100%;object-fit:contain;object-position:center;
     transition:transform .18s ease,opacity .18s ease;pointer-events:none;
   }
   .rm-spotlight.is-dragging .rm-spotlight-image{transform:translateX(var(--drag-offset,0px));transition:none}
@@ -1485,7 +1511,7 @@ window.addEventListener("appinstalled",function(){
   }
   .rm-spotlight-browse:hover{background:#FFFFFF;box-shadow:0 4px 14px rgba(15,28,38,.22)}
   .rm-spotlight:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
-  @media(prefers-reduced-motion:reduce){.rm-spotlight-image.is-entering{animation:none}}
+  @media(prefers-reduced-motion:reduce){.rm-spotlight-image.is-entering{animation:none}.rm-spot-track{transition:none}}
 
   /* left card — footer ------------------------------------------------------ */
   .rm-mod-foot{
@@ -3056,6 +3082,13 @@ function openModulePreview(term,stageId,code,triggerEl){
     next.disabled=index===flat.length-1;
     activeModalModule={stageId:e.stage.id, code:e.module.code};
     ov.dataset.moduleCode=e.module.code;
+    // Stepping across stages must leave the matching Stage card open and the
+    // matching artwork slide active once the modal closes.
+    const stageIndex=curriculumFor(term).findIndex(st=>st.id===e.stage.id);
+    if(stageIndex>=0){
+      activeArtworkIndex=stageIndex;
+      if(typeof roadmapSync==="function") try{ roadmapSync(e.stage.id,stageIndex); }catch(err){}
+    }
   };
   const step=(delta)=>{ const n=index+delta; if(n<0||n>=flat.length) return; index=n; paint(); };
   paint();
@@ -3131,13 +3164,15 @@ function rmPlanDetail(p){ return p.detail==="ROLLING_EARLY_BIRD"?rmEarlyBirdDeta
    Typed shape: Record<1|2|3, StageData[]>, four stages per term, each stage
    holding a `modules: ModuleItem[]` list.
 
-     StageData  { id, title, modules }
+   Term 1–3 · all 36 modules are locked production data.
+
+     StageData  { id, title, sessionsLabel, modalityLabel, modules[] }
      ModuleItem { code, title, sessionStart, sessionEnd, overview, software[], output }
 
-   Term 1 · Stage 1 is LIVE sample data (M1.1–M1.3). Stages 2–4 and Terms 2–3
-   carry placeholder modules so every accordion and every Previous/Next step
-   works end-to-end — drop the full 41-module payload straight into these
-   arrays next, no code changes required.
+   Sessions run continuously 1–42 inside each term, so every module carries the
+   real span it occupies in that term's calendar. Term 1 holds 13 modules
+   (3+3+3+4), Term 2 holds 12 (2+3+3+4) and Term 3 holds 11 (2+3+3+3); the last
+   module of each term is M4.4, M4.4 and M4.3 respectively.
    ============================================================ */
 function curriculumModule(code,title,sessionStart,sessionEnd,overview,software,output){
   return {code,title,sessionStart,sessionEnd,overview,software,output};
@@ -3147,7 +3182,7 @@ function sessionSpanBare(m){ return m.sessionStart===m.sessionEnd?`Session ${m.s
 
 const TERM_CURRICULUM={
   1:[
-    {id:1,title:"Character Design Fundamentals",modules:[
+    {id:1,title:"Character Design Fundamentals",sessionsLabel:"7 sessions",modalityLabel:"Online 5:00 – 7:00 PM",modules:[
       curriculumModule("M1.1","Shape Language & Silhouette Exploration",1,2,
         "Learn how primary geometric shapes (circles, squares, triangles) communicate personality and role at a glance before adding surface details.",
         ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
@@ -3159,59 +3194,167 @@ const TERM_CURRICULUM={
       curriculumModule("M1.3","Facial Expressions & Acting Sheet",6,7,
         "Translate internal character emotions into clear eyebrow, eye, and mouth shapes across subtle and extreme expressions.",
         ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
-        "Character expression sheet")
+        "Character expression sheet"),
     ]},
-    {id:2,title:"Concept Art for Character Design",modules:[
-      curriculumModule("M2.1","Costume & Prop Sheets",8,11,"Placeholder module — costume, material and prop callouts that lock a character's silhouette story. Descriptions land in the next curriculum pass.",["Clip Studio Paint","Photoshop"],"Costume & prop sheet"),
-      curriculumModule("M2.2","Character Turnarounds",12,15,"Placeholder module — front, side and three-quarter turnarounds that keep proportions readable from every camera angle.",["Clip Studio Paint","Photoshop"],"Three-view turnaround"),
-      curriculumModule("M2.3","Colour Keys & Lighting Pass",16,17,"Placeholder module — palette tests and a first lighting pass that set the mood before production art begins.",["Clip Studio Paint","Photoshop"],"Colour keys")
+    {id:2,title:"Concept Art for Character Design",sessionsLabel:"10 sessions",modalityLabel:"F2F 9:00 AM – 12:00 NN",modules:[
+      curriculumModule("M2.1","Costume, Silhouette & Cultural Motif Integration",8,10,
+        "Design layered outfits, accessories, and Cordillera-inspired or world-specific motifs that support movement and storytelling.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Costume design explorations"),
+      curriculumModule("M2.2","Value Grouping, Material Callouts & Color Scripts",11,13,
+        "Establish clear focal hierarchy using 3-value blocking, surface material notes (fabric, leather, metal), and harmonious color palettes.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Color & material callout study"),
+      curriculumModule("M2.3","Orthographic Production Turnaround",14,17,
+        "Draft aligned front, three-quarter, side, and back views with construction notes ready for 2D animators and 3D modelers.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Character turnaround sheet"),
     ]},
-    {id:3,title:"2D Character Animation",modules:[
-      curriculumModule("M3.1","Animation Principles in 2D",18,22,"Placeholder module — squash, stretch, anticipation and follow-through drilled on short exercises.",["Clip Studio Paint","OpenToonz"],"Principle exercise reels"),
-      curriculumModule("M3.2","Walk & Run Cycles",23,27,"Placeholder module — looping locomotion cycles with correct contact, down and passing poses.",["Clip Studio Paint","OpenToonz"],"Walk & run cycle sheets")
+    {id:3,title:"2D Character Animation",sessionsLabel:"10 sessions",modalityLabel:"F2F 1:00 – 4:00 PM",modules:[
+      curriculumModule("M3.1","Core Mechanics: Timing, Spacing & Weight",18,20,
+        "Apply the 12 principles of animation—anticipation, arcs, squash and stretch, and follow-through—through foundational motion tests.",
+        ["Clip Studio Paint EX","Krita","Toon Boom Harmony"],
+        "Foundational motion & physics exercises"),
+      curriculumModule("M3.2","Seamless Character Walk Cycle",21,23,
+        "Block key contact, down, passing, and up poses, then refine in-betweens and overlapping hair/clothing motion into a clean loop.",
+        ["Clip Studio Paint EX","Krita","Toon Boom Harmony"],
+        "Looping 2D walk cycle"),
+      curriculumModule("M3.3","Dynamic Character Run Cycle",24,27,
+        "Push forward lean, airborne stride frames, and energetic secondary motion for high-tempo character locomotion.",
+        ["Clip Studio Paint EX","Krita","Toon Boom Harmony"],
+        "Looping 2D run cycle"),
     ]},
-    {id:4,title:"3D Character Build and Rig",modules:[
-      curriculumModule("M4.1","Blockout & Retopology",28,33,"Placeholder module — blocking a character in 3D, then retopologising for clean deformation.",["Blender","Maya"],"Blockout & retopo mesh"),
-      curriculumModule("M4.2","Rigging & Skinning",34,38,"Placeholder module — armatures, weight painting and the first deformation tests.",["Blender","Maya"],"Rigged character file"),
-      curriculumModule("M4.3","Turntable & Portfolio Render",39,42,"Placeholder module — final turntable and portfolio-ready renders of the rigged character.",["Blender","Maya","Substance Painter"],"Rigged 3D character")
-    ]}
+    {id:4,title:"3D Character Build and Rig",sessionsLabel:"15 sessions",modalityLabel:"F2F 9:00 AM – 12:00 NN",modules:[
+      curriculumModule("M4.1","Base Mesh Blocking & Proportions",28,31,
+        "Translate your 2D orthographic turnaround into a clean 3D volumetric blockout inside Blender using reference planes.",
+        ["Blender","Krita"],
+        "3D character base mesh"),
+      curriculumModule("M4.2","Animation-Ready Topology & Retopology",32,35,
+        "Build clean edge loops around joints, shoulders, and facial landmarks so the character deforms smoothly when animated.",
+        ["Blender","Krita"],
+        "Clean-topology 3D character model"),
+      curriculumModule("M4.3","UV Unwrapping & Stylized PBR Texturing",36,38,
+        "Unwrap clean UV islands and paint stylized albedo, roughness, and surface detail maps matching your 2D color script.",
+        ["Blender","Krita"],
+        "Textured 3D character model"),
+      curriculumModule("M4.4","IK/FK Skeleton Rigging & Turntable Render",39,42,
+        "Construct an intuitive control rig with weight painting, pose the character dynamically, and render a studio turntable showcase.",
+        ["Blender","Krita"],
+        "Rigged 3D character & turntable render"),
+    ]},
   ],
   2:[
-    {id:1,title:"Prop and Environment Design Fundamentals",modules:[
-      curriculumModule("M1.1","Placeholder — Prop Language Basics",1,3,"Placeholder module for Term 2 Stage 1. Real prop-design content arrives with the full curriculum payload.",["Clip Studio Paint","Krita"],"Prop study sheet"),
-      curriculumModule("M1.2","Placeholder — Environment Thumbnails",4,7,"Placeholder module for Term 2 Stage 1. Real environment content arrives with the full curriculum payload.",["Clip Studio Paint","Photoshop"],"Environment thumbnails")
+    {id:1,title:"Prop and Environment Design Fundamentals",sessionsLabel:"7 sessions",modalityLabel:"Online 5:00 – 7:00 PM",modules:[
+      curriculumModule("M1.1","Worldbuilding Rules & Hero Prop Mechanics",1,3,
+        "Design everyday and hero props whose wear, joinery, and silhouette reveal how people live and work inside your story world.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Hero prop design studies"),
+      curriculumModule("M1.2","1-, 2- & 3-Point Perspective & Architectural Scale",4,7,
+        "Construct accurate spatial grids, eye-level horizons, and human-scale architectural callouts for interior and exterior sets.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Architectural perspective & scale studies"),
     ]},
-    {id:2,title:"Visual Development (incl. Storytelling & Creative Writing)",modules:[
-      curriculumModule("M2.1","Placeholder — Story Beats",8,12,"Placeholder module for Term 2 Stage 2.",["Final Draft","Notion"],"Story beat outline"),
-      curriculumModule("M2.2","Placeholder — Mood Boards",13,17,"Placeholder module for Term 2 Stage 2.",["PureRef","Photoshop"],"Mood board set")
+    {id:2,title:"Visual Development (incl. Storytelling & Creative Writing)",sessionsLabel:"10 sessions",modalityLabel:"F2F 9:00 AM – 12:00 NN",modules:[
+      curriculumModule("M2.1","Narrative Premise, World Lore & Story Beats",8,10,
+        "Write a concise original story premise, character motivations, and a structured beat outline ready for visual adaptation.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Original story pitch & beat outline"),
+      curriculumModule("M2.2","Cinematic Framing & Visual Beat Boards",11,14,
+        "Translate written story moments into expressive camera angles, focal compositions, and clear visual continuity.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Narrative visual beat board"),
+      curriculumModule("M2.3","Mood Boards & Sequence Color Scripts",15,17,
+        "Map emotional arcs across scenes using curated lighting references and miniature color-key thumbnails.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Sequence color script & lighting study"),
     ]},
-    {id:3,title:"2D Background Design",modules:[
-      curriculumModule("M3.1","Placeholder — Layout & Perspective",18,23,"Placeholder module for Term 2 Stage 3.",["Clip Studio Paint","Photoshop"],"Perspective layouts"),
-      curriculumModule("M3.2","Placeholder — Background Paint",24,27,"Placeholder module for Term 2 Stage 3.",["Photoshop","Clip Studio Paint"],"Painted background")
+    {id:3,title:"2D Background Design",sessionsLabel:"10 sessions",modalityLabel:"F2F 1:00 – 4:00 PM",modules:[
+      curriculumModule("M3.1","Depth Separation & Atmospheric Perspective",18,20,
+        "Organize complex scenes into readable foreground, midground, and background layers using value falloff and aerial haze.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Layered tonal layout studies"),
+      curriculumModule("M3.2","Painterly Foliage, Architecture & Texture Brushwork",21,23,
+        "Develop efficient brushwork techniques for natural foliage, weathered wood, stone, and urban details without over-rendering.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Environment surface & foliage painting studies"),
+      curriculumModule("M3.3","Multi-Layer Production Background Painting",24,27,
+        "Paint final, animation-ready layered backgrounds with separated foreground overlays and distinct day/mood lighting setups.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Adobe Photoshop"],
+        "Multi-layer 2D production backgrounds"),
     ]},
-    {id:4,title:"3D Environment Build",modules:[
-      curriculumModule("M4.1","Placeholder — Modular Kit",28,34,"Placeholder module for Term 2 Stage 4.",["Blender","Maya"],"Modular environment kit"),
-      curriculumModule("M4.2","Placeholder — Lighting & Render",35,42,"Placeholder module for Term 2 Stage 4.",["Blender","Substance Painter"],"Lit 3D environment")
-    ]}
+    {id:4,title:"3D Environment Build",sessionsLabel:"15 sessions",modalityLabel:"F2F 9:00 AM – 12:00 NN",modules:[
+      curriculumModule("M4.1","Greybox Layout & Camera Staging",28,31,
+        "Block out spatial scale, sightlines, and primary camera angles in 3D before committing to detailed asset modeling.",
+        ["Blender","Krita"],
+        "3D environment greybox layout"),
+      curriculumModule("M4.2","Modular Architectural Kitbashing & Prop Dressing",32,36,
+        "Model reusable wall, roof, terrain, and hero prop modules to populate the environment efficiently with storytelling clutter.",
+        ["Blender","Krita"],
+        "Assembled 3D environment & prop set"),
+      curriculumModule("M4.3","Procedural & PBR Surface Shaders",37,39,
+        "Create believable stone, wood, foliage, and weathered material shaders using Blender's node editor and UV workflows.",
+        ["Blender","Krita"],
+        "Shaded 3D environment assets"),
+      curriculumModule("M4.4","Atmospheric Lighting, Fog & Final Stills",40,42,
+        "Light the 3D world with key/fill/rim setups, volumetric mist, and color grading to render cinematic production stills.",
+        ["Blender","Krita"],
+        "Lit 3D environment & still renders"),
+    ]},
   ],
   3:[
-    {id:1,title:"Animation Fundamentals",modules:[
-      curriculumModule("M1.1","Placeholder — Timing & Spacing",1,4,"Placeholder module for Term 3 Stage 1.",["Clip Studio Paint","OpenToonz"],"Timing exercise reel"),
-      curriculumModule("M1.2","Placeholder — Bouncing & Overlap",5,7,"Placeholder module for Term 3 Stage 1.",["Clip Studio Paint","OpenToonz"],"Bounce & overlap reel")
+    {id:1,title:"Animation Fundamentals",sessionsLabel:"7 sessions",modalityLabel:"Online 5:00 – 7:00 PM",modules:[
+      curriculumModule("M1.1","Timing Charts, Arcs & Spacing Control",1,3,
+        "Master exposure sheets, ease-in/ease-out spacing, and fluid motion arcs that give animated movement natural grace.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Blender"],
+        "Timing & arc animation studies"),
+      curriculumModule("M1.2","Capstone Story-Reel Animatic & Temp Audio",4,7,
+        "Assemble timed storyboard panels with scratch dialogue, sound effects, and camera pacing to lock down your capstone short.",
+        ["Clip Studio Paint","Krita","MediBang Paint","Blender"],
+        "Timed story-reel animatic"),
     ]},
-    {id:2,title:"2D Animation",modules:[
-      curriculumModule("M2.1","Placeholder — Character Acting",8,12,"Placeholder module for Term 3 Stage 2.",["OpenToonz","Clip Studio Paint"],"Acting test shot"),
-      curriculumModule("M2.2","Placeholder — Cutout Sequences",13,17,"Placeholder module for Term 3 Stage 2.",["OpenToonz","After Effects"],"2D cutout sequence")
+    {id:2,title:"2D Animation",sessionsLabel:"10 sessions",modalityLabel:"F2F 9:00 AM – 12:00 NN",modules:[
+      curriculumModule("M2.1","Character Acting Poses & Silhouette Clarity",8,10,
+        "Plan expressive key storytelling poses, line-of-action curves, and subtle holds that convey emotion before dialogue begins.",
+        ["Clip Studio Paint EX","Krita","Toon Boom Harmony"],
+        "Key pose & breakdown acting pass"),
+      curriculumModule("M2.2","Dialogue Lip-Sync & Facial Beats",11,14,
+        "Sync phonetic mouth shapes, head accents, and eye blinks to an audio track without mechanical over-articulation.",
+        ["Clip Studio Paint EX","Krita","Toon Boom Harmony"],
+        "Dialogue & facial acting sequence"),
+      curriculumModule("M2.3","Clean Linework, Flat Color & Hand-Drawn 2D FX",15,17,
+        "Tie down rough animation into crisp linework, apply flat cel shading, and animate organic 2D smoke, water, or sparks.",
+        ["Clip Studio Paint EX","Krita","Toon Boom Harmony"],
+        "Cleaned 2D character acting & FX cut"),
     ]},
-    {id:3,title:"Japanese Animation",modules:[
-      curriculumModule("M3.1","Placeholder — Anime Effects",18,22,"Placeholder module for Term 3 Stage 3.",["Clip Studio Paint","After Effects"],"Effects study reel"),
-      curriculumModule("M3.2","Placeholder — Impact Frames",23,27,"Placeholder module for Term 3 Stage 3.",["Clip Studio Paint","After Effects"],"Impact frame set")
+    {id:3,title:"Japanese Animation",sessionsLabel:"10 sessions",modalityLabel:"F2F 1:00 – 4:00 PM",modules:[
+      curriculumModule("M3.1","Limited-Animation Timing & Genga/Douga Workflow",18,20,
+        "Structure shots using authentic Japanese key animation (genga) and in-between (douga) sheets timed on twos and threes.",
+        ["Clip Studio Paint EX","Krita"],
+        "Timed genga key-pose sequence"),
+      curriculumModule("M3.2","Dynamic Camera Smears & Impact Frames",21,24,
+        "Create high-energy action beats using elongated smear frames, contrast flash frames, and perspective camera pushes.",
+        ["Clip Studio Paint EX","Krita"],
+        "Japanese-style action animation cut"),
+      curriculumModule("M3.3","Anime Lighting, Diffusion & Glow Compositing",25,27,
+        "Composite cel-shaded character layers over painted backgrounds with rim highlights, lens diffusion, and atmospheric glow.",
+        ["Clip Studio Paint EX","Krita","Adobe After Effects"],
+        "Composited anime-style action shot"),
     ]},
-    {id:4,title:"3D Animation",modules:[
-      curriculumModule("M4.1","Placeholder — Body Mechanics",28,33,"Placeholder module for Term 3 Stage 4.",["Maya","Blender"],"Body mechanics shot"),
-      curriculumModule("M4.2","Placeholder — Capstone Short",34,42,"Placeholder module for Term 3 Stage 4.",["Maya","Blender","After Effects"],"Original animated short")
-    ]}
-  ]
+    {id:4,title:"3D Animation",sessionsLabel:"15 sessions",modalityLabel:"F2F 9:00 AM – 12:00 NN",modules:[
+      curriculumModule("M4.1","Blocking-to-Spline & Body Mechanics",28,32,
+        "Pose rigged 3D characters in stepped mode to lock weight shifts and storytelling beats before transitioning to smooth splines.",
+        ["Blender","Krita"],
+        "3D body mechanics animation pass"),
+      curriculumModule("M4.2","Graph Editor Polish & 3D Facial Acting",33,36,
+        "Refine animation curves in Blender's Graph Editor, layer overlapping secondary motion, and animate subtle facial expressions.",
+        ["Blender","Krita"],
+        "Polished 3D character performance cut"),
+      curriculumModule("M4.3","3D Camera Staging, Final Render & Sound Mix",37,42,
+        "Animate cinematic virtual cameras, render final sequences, and edit picture, SFX, and music into a finished capstone short.",
+        ["Blender","Krita","DaVinci Resolve","Adobe Premiere"],
+        "Final Capstone — Original Animated Short"),
+    ]},
+  ],
 };
 function curriculumFor(term){ return TERM_CURRICULUM[term&&term.index?term.index:1]||TERM_CURRICULUM[1]; }
 /* Flat walk used by the modal's Previous/Next stepper. */
@@ -3222,6 +3365,12 @@ function curriculumFlat(term){
 }
 let expandedStageId=1;         // Stage 1 open by default
 let activeModalModule=null;    // {stageId, code} while the Preview modal is open
+// Set by the roadmap renderer so the modal can keep the accordion + artwork
+// slide in lockstep with whatever module the visitor stepped to.
+let roadmapSync=null;
+// Index of the artwork slide the preview box is showing (0–3). Kept in sync
+// with the Stage accordion so the two never disagree.
+let activeArtworkIndex=0;
 
 const RM_SPOTLIGHTS={
   "term-1":[
@@ -3304,6 +3453,7 @@ function renderRoadmap(app){
       // first (confirmation popup). On desktop, selecting updates the panel.
       if(isSmallScreen()){ openSyllabusConfirm(t); return; }
       rmState.termId=t.id; rmState.spotlightStage=0;
+      activeArtworkIndex=0;       // and on the first artwork slide
       expandedStageId=1;          // every term opens on Stage 1
       activeModalModule=null;     // and no stale preview modal
       closeModulePreview();
@@ -3356,7 +3506,11 @@ function renderRoadmap(app){
     <div class="rm-mod-foot rm-art-footer">
       <div class="rm-art-frame">
       <div class="rm-spotlight" role="button" tabindex="0" aria-haspopup="dialog" aria-label="View Stage 0${spotlightIndex+1} artworks — ${esc(activeTerm.name)}, ${esc(activeTerm.modules[spotlightIndex].name)}">
-        <img class="rm-spotlight-image is-entering" src="${spotlightSlide.src}" alt="${esc(spotlightSlide.alt)}" draggable="false">
+        <div class="rm-spot-track" data-spot-track style="transform:translateX(-${spotlightIndex*100}%)">
+          ${spotlightSlides.map((slide,i)=>`<div class="rm-spot-slide" data-spot-slide="${i}">
+            <img class="rm-spotlight-image${i===spotlightIndex?" is-entering":""}" src="${slide.src}" alt="${esc(slide.alt)}" draggable="false"${i===spotlightIndex?"":` loading="lazy"`}>
+          </div>`).join("")}
+        </div>
         <button type="button" class="rm-spotlight-nav rm-spotlight-prev" aria-label="Previous artwork">‹</button>
         <button type="button" class="rm-spotlight-nav rm-spotlight-next" aria-label="Next artwork">›</button>
         <span class="rm-spotlight-caption">STAGE 0${spotlightIndex+1} · ${esc(activeTerm.modules[spotlightIndex].name)}</span>
@@ -3368,27 +3522,67 @@ function renderRoadmap(app){
       </div>
     </div>`;
   const spotlight=left.querySelector(".rm-spotlight");
-  const updateSpotlight=(stageIndex)=>{
-    const index=(stageIndex+spotlightSlides.length)%spotlightSlides.length;
-    rmState.spotlightStage=index;
-    left.querySelectorAll(".rm-mod").forEach((row,i)=>{
-      row.classList.toggle("active",i===index);
-      row.setAttribute("aria-pressed",String(i===index));
+  const spotTrack=spotlight.querySelector("[data-spot-track]");
+  const spotSlides=Array.from(spotlight.querySelectorAll("[data-spot-slide]"));
+  let spotTouchStartX=0, spotTouchStartY=0, spotDeltaX=0, spotDeltaY=0;
+  let spotTracking=false, spotSwiping=false;
+
+  // One source of truth for "which stage is current": the accordion, the
+  // artwork track, the tag pill and the compact dots always move together.
+  const setExpandedStage=(id)=>{
+    expandedStageId=id;
+    left.querySelectorAll("[data-stage-card]").forEach((card)=>{
+      const open=Number(card.dataset.stageCard)===id;
+      card.classList.toggle("is-open",open);
+      const list=card.querySelector(".rm-module-list");
+      if(list) list.hidden=!open;
+      const chev=card.querySelector(".rm-stage-chevron");
+      if(chev) chev.textContent=open?"▾":"▸";
+      const head=card.querySelector("[data-stage-toggle]");
+      if(head) head.setAttribute("aria-expanded",String(open));
     });
-    const slide=spotlightSlides[index];
-    const image=spotlight.querySelector(".rm-spotlight-image");
-    image.src=slide.src;
-    image.alt=slide.alt;
-    image.classList.remove("is-entering");
-    void image.offsetWidth;
-    image.classList.add("is-entering");
-    spotlight.setAttribute("aria-label",`${activeTerm.name}, Stage ${index+1}: ${activeTerm.modules[index].name}`);
+  };
+
+  const updateSpotlight=(stageIndex,opts)=>{
+    const total=spotlightSlides.length;
+    const index=((stageIndex%total)+total)%total;
+    rmState.spotlightStage=index;
+    spotTrack.style.transition="";
+    spotTrack.style.transform=`translateX(-${index*100}%)`;
+    left.querySelectorAll("[data-stage-toggle]").forEach((row,i)=>{
+      row.classList.toggle("active",i===index);
+      if(i===index) row.setAttribute("aria-pressed","true");
+      else row.setAttribute("aria-pressed","false");
+    });
+    spotSlides.forEach((slide,i)=>{
+      const img=slide.querySelector(".rm-spotlight-image");
+      if(!img) return;
+      img.classList.toggle("is-entering",i===index);
+      if(i===index) img.removeAttribute("loading");
+    });
+    spotlight.setAttribute("aria-label",`View Stage 0${index+1} artworks — ${activeTerm.name}, ${activeTerm.modules[index].name}`);
     spotlight.querySelector(".rm-spotlight-caption").textContent=`STAGE 0${index+1} • ${activeTerm.modules[index].name.toUpperCase()}`;
     spotlight.querySelectorAll(".rm-spotlight-dot").forEach((dot,i)=>{
       dot.classList.toggle("active",i===index);
       dot.setAttribute("aria-pressed",String(i===index));
     });
+    // Choosing a stage opens exactly that stage's accordion card.
+    if(!(opts&&opts.keepAccordion)) setExpandedStageLike(index);
   };
+
+  const setExpandedStageLike=(index)=>{
+    const stage=curriculumFor(activeTerm)[index];
+    if(stage) setExpandedStage(stage.id);
+  };
+
+  // Modal stepping lands back on the matching accordion card + artwork slide.
+  roadmapSync=(stageId,stageIndex)=>{
+    if(!document.contains(left)) return;
+    setExpandedStage(stageId);
+    updateSpotlight(stageIndex,{keepAccordion:true});
+    setExpandedStage(stageId);
+  };
+
   left.querySelectorAll("[data-spotlight-stage]").forEach((button)=>{
     button.addEventListener("click",()=>updateSpotlight(Number(button.dataset.spotlightStage)));
   });
@@ -3400,17 +3594,7 @@ function renderRoadmap(app){
   left.querySelectorAll("[data-stage-toggle]").forEach((button)=>{
     button.addEventListener("click",()=>{
       const id=Number(button.dataset.stageToggle);
-      expandedStageId=expandedStageId===id?0:id;   // toggles open/closed
-      left.querySelectorAll("[data-stage-card]").forEach((card)=>{
-        const open=Number(card.dataset.stageCard)===expandedStageId;
-        card.classList.toggle("is-open",open);
-        const list=card.querySelector(".rm-module-list");
-        if(list) list.hidden=!open;
-        const chev=card.querySelector(".rm-stage-chevron");
-        if(chev) chev.textContent=open?"▾":"▸";
-        const head=card.querySelector("[data-stage-toggle]");
-        if(head) head.setAttribute("aria-expanded",String(open));
-      });
+      setExpandedStage(expandedStageId===id?0:id);   // toggles open/closed
     });
   });
   // ---- Module rows open the Module Preview modal ----
@@ -3421,16 +3605,80 @@ function renderRoadmap(app){
   // so term detail stays reachable from this header link.
   const sylLink=left.querySelector("#rm-syllabus-link");
   if(sylLink) sylLink.onclick=(e)=>{ e.preventDefault(); openTermId=activeTerm.id; screen="terms"; render(); scrollTop(); };
-  // The artwork frame is one big button: click / Enter / Space opens the same
-  // "View all artworks" gallery the pill opens. Inner controls stop propagation.
-  const artFrame=left.querySelector(".rm-spotlight");
-  if(artFrame){
-    artFrame.addEventListener("click",(event)=>{
+
+  /* ------------------------------------------------------------
+     Artwork track gestures (phone + tablet, ≤1024px)
+     Vertical scrolling always wins: we only take over the gesture when the
+     horizontal move is the dominant one and has cleared 10px. A 40px flick
+     steps the track (wrapping); anything shorter snaps back. A tap — under
+     8px of travel — is the gallery opener, never a swipe.
+     ------------------------------------------------------------ */
+  const trackWidth=()=>spotlight.clientWidth||1;
+  const dragOffset=(delta)=>{
+    const atFirst=rmState.spotlightStage===0&&delta>0;
+    const atLast=rmState.spotlightStage===spotlightSlides.length-1&&delta<0;
+    const limit=trackWidth()*0.35;
+    const damped=atFirst||atLast?delta*0.25:delta;
+    return Math.max(-limit,Math.min(limit,damped));
+  };
+
+  spotlight.addEventListener("touchstart",(event)=>{
+    if(event.touches.length!==1) return;
+    const touch=event.touches[0];
+    spotTouchStartX=touch.clientX; spotTouchStartY=touch.clientY;
+    spotDeltaX=0; spotDeltaY=0;
+    spotTracking=true; spotSwiping=false;
+    spotTrack.style.transition="none";
+  },{passive:true});
+
+  spotlight.addEventListener("touchmove",(event)=>{
+    if(!spotTracking||event.touches.length!==1) return;
+    const touch=event.touches[0];
+    spotDeltaX=touch.clientX-spotTouchStartX;
+    spotDeltaY=touch.clientY-spotTouchStartY;
+    if(!spotSwiping){
+      if(Math.abs(spotDeltaX)>Math.abs(spotDeltaY)&&Math.abs(spotDeltaX)>10){
+        spotSwiping=true;                       // horizontal intent confirmed
+      }else if(Math.abs(spotDeltaY)>10){
+        spotTracking=false;                     // vertical scroll — hands off
+        spotTrack.style.transition="";
+        spotTrack.style.transform=`translateX(-${rmState.spotlightStage*100}%)`;
+        return;
+      }
+    }
+    if(spotSwiping){
+      const px=-rmState.spotlightStage*trackWidth()+dragOffset(spotDeltaX);
+      spotTrack.style.transform=`translateX(${px}px)`;
+    }
+  },{passive:true});
+
+  const endSpotTouch=()=>{
+    if(!spotTracking&&!spotSwiping) return;
+    spotTracking=false;
+    spotTrack.style.transition="";
+    if(!spotSwiping){ spotTrack.style.transform=`translateX(-${rmState.spotlightStage*100}%)`; return; }
+    spotSwiping=false;
+    if(spotDeltaX<=-40) updateSpotlight(rmState.spotlightStage+1);       // next, wrapping
+    else if(spotDeltaX>=40) updateSpotlight(rmState.spotlightStage-1);   // previous
+    else updateSpotlight(rmState.spotlightStage);                        // snap back
+  };
+  spotlight.addEventListener("touchend",endSpotTouch,{passive:true});
+  spotlight.addEventListener("touchcancel",()=>{
+    spotTracking=false; spotSwiping=false; spotDeltaX=0; spotDeltaY=0;
+    spotTrack.style.transition="";
+    spotTrack.style.transform=`translateX(-${rmState.spotlightStage*100}%)`;
+  },{passive:true});
+
+  // The artwork frame is one big button: a tap (under 8px of travel) opens the
+  // gallery, Enter/Space does the same, and a swipe never does.
+  if(spotlight){
+    spotlight.addEventListener("click",(event)=>{
       if(event.target.closest&&event.target.closest("button")) return;   // pill/dots/arrows own their clicks
+      if(Math.abs(spotDeltaX)>=8) return;                                // that was a swipe
       openArtworkBrowser();
     });
-    artFrame.addEventListener("keydown",(event)=>{
-      if(event.target!==artFrame) return;
+    spotlight.addEventListener("keydown",(event)=>{
+      if(event.target!==spotlight) return;
       if(event.key==="Enter"||event.key===" "||event.key==="Spacebar"){
         event.preventDefault();
         openArtworkBrowser();
@@ -3441,37 +3689,7 @@ function renderRoadmap(app){
     if(event.key!=="ArrowLeft"&&event.key!=="ArrowRight")return;
     event.preventDefault();
     updateSpotlight(rmState.spotlightStage+(event.key==="ArrowRight"?1:-1));
-  });
-  let pointerStart=null;
-  const clearSpotlightDrag=()=>{
-    pointerStart=null;
-    spotlight.classList.remove("dragging","is-dragging");
-    spotlight.style.removeProperty("--drag-offset");
-  };
-  spotlight.addEventListener("pointerdown",(event)=>{
-    if(event.button!==0||event.target.closest?.("button"))return;
-    pointerStart={x:event.clientX,id:event.pointerId};
-    spotlight.classList.add("dragging");
-    if(Number.isFinite(event.pointerId)&&spotlight.setPointerCapture)spotlight.setPointerCapture(event.pointerId);
-  });
-  spotlight.addEventListener("pointermove",(event)=>{
-    if(!pointerStart||(pointerStart.id!=null&&event.pointerId!==pointerStart.id))return;
-    const delta=event.clientX-pointerStart.x;
-    if(Math.abs(delta)>6){
-      event.preventDefault();
-      spotlight.classList.add("is-dragging");
-      spotlight.style.setProperty("--drag-offset",`${Math.max(-30,Math.min(30,delta*.15))}px`);
-    }
-  });
-  spotlight.addEventListener("pointerup",(event)=>{
-    if(!pointerStart||(pointerStart.id!=null&&event.pointerId!==pointerStart.id))return;
-    const delta=event.clientX-pointerStart.x;
-    clearSpotlightDrag();
-    if(Math.abs(delta)>=40)updateSpotlight(rmState.spotlightStage+(delta<0?1:-1));
-  });
-  spotlight.addEventListener("pointercancel",clearSpotlightDrag);
-  spotlight.addEventListener("lostpointercapture",clearSpotlightDrag);
-  panel.appendChild(left);
+  });  panel.appendChild(left);
 
   // Right: unified Tuition Summary — the promo estimator and the tuition
   // summary are one panel driven by a single buildQuote call (they share the

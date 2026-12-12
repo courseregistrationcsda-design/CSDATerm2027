@@ -338,7 +338,7 @@ ok("r11: roadmap stage rows are buttons linked to the active spotlight stage",
   /class="rm-mod rm-stage-head" data-spotlight-stage="\$\{i\}"/.test(HTML) &&
   /button\.addEventListener\("click",\(\)=>updateSpotlight\(Number\(button\.dataset\.spotlightStage\)\)\)/.test(HTML) &&
   /data-stage-toggle="\$\{stage\.id\}"/.test(HTML));
-ok("r11: the spotlight carousel supports swipe, keyboard, and arrow navigation", /rm-spotlight-prev[\s\S]*rm-spotlight-next/.test(HTML) && /event\.key==="ArrowRight"\?1:-1/.test(HTML) && /Math\.abs\(delta\)>=40/.test(HTML));
+ok("r11: the spotlight carousel supports swipe, keyboard, and arrow navigation", /rm-spotlight-prev[\s\S]*rm-spotlight-next/.test(HTML) && /event\.key==="ArrowRight"\?1:-1/.test(HTML) && /spotDeltaX<=-40/.test(HTML));
 ok("r11: spotlight keeps a single contained image and minimum usable height", /\.rm-spotlight\{[^}]*min-height:160px/.test(HTML) && /\.rm-spotlight-image\{[^}]*object-fit:contain/.test(HTML));
 // Round 13: the footer CTA was removed; the header link is the only syllabus entry.
 ok("r13: the footer 'View full syllabus' CTA is gone and the header link is the only syllabus entry",
@@ -384,12 +384,42 @@ ok("r13: artwork is uncropped (object-contain) on a #050507 studio canvas with c
   !/\.rm-art-footer[^{]*\{[^}]*object-fit:cover/.test(HTML));
 ok("r13: the whole artwork frame is clickable and opens the artwork gallery",
   /role="button" tabindex="0" aria-haspopup="dialog" aria-label="View Stage 0\$\{spotlightIndex\+1\} artworks/.test(HTML) &&
-  /artFrame\.addEventListener\("click"/.test(HTML) && /openArtworkBrowser\(\)/.test(HTML));
+  /spotlight\.addEventListener\("click",\(event\)=>\{[\s\S]{0,300}?openArtworkBrowser\(\)/.test(HTML));
 const navBtn = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
 navBtn?.click(); await sleep(120);   // hero Navigate button → roadmap (hub)
 ok("r13: clicking the hero 'Navigate Masterclass Roadmap' button opens the masterclass roadmap", !!doc.querySelector("#app .rm-head, #app .rm-track, #app .rm-topbar"));
 ok("roadmap uses a shared compact header zone", !!doc.querySelector("#app .rm-header > .rm-topbar") && !!doc.querySelector("#app .rm-header > .rm-head") && doc.body.classList.contains("screen-roadmap"));
 ok("roadmap estimator separates selections from checkout for tablet layout", !!doc.querySelector("#app .rm-est-options .rm-pills") && !!doc.querySelector("#app .rm-est-checkout #rm-reserve"));
+// ===== Round 15 — locked 36-module curriculum + mobile artwork swipe track =====
+{
+  const docMod = doc.querySelector("#app");
+  const stageCards = docMod.querySelectorAll("[data-stage-card]");
+  const moduleRows = docMod.querySelectorAll(".rm-module-row");
+  ok("r15(T1): 4 stage cards hold 13 real modules (3+3+3+4)", stageCards.length === 4 && moduleRows.length === 13);
+  ok("r15(T1): zero placeholder modules in the rendered curriculum", !/Placeholder|Coming soon|dummy/i.test(docMod.innerHTML));
+  ok("r15(T1): module rows carry a code, title and a session span",
+    /M1\.1/.test(moduleRows[0].textContent) && /Shape Language & Silhouette Exploration/.test(moduleRows[0].textContent) && /Sessions 1–2/.test(moduleRows[0].textContent));
+  moduleRows[0].click(); await sleep(60);
+  const mp = doc.querySelector(".mp-overlay");
+  ok("r15: module preview shows OVERVIEW / SOFTWARE & TOOLS / MODULE OUTPUT",
+    !!mp && /OVERVIEW/.test(mp.textContent) && /SOFTWARE & TOOLS/.test(mp.textContent) && /MODULE OUTPUT/.test(mp.textContent));
+  ok("r15: 2D concept modules keep Krita + MediBang Paint in the tool pills",
+    Array.from(mp?.querySelectorAll(".mp-tool") || []).some(t => t.textContent === "Krita") &&
+    Array.from(mp?.querySelectorAll(".mp-tool") || []).some(t => t.textContent === "MediBang Paint"));
+  ok("r15: Previous is disabled only on the first module of the term", mp?.querySelector(".mp-prev").disabled === true && mp?.querySelector(".mp-next").disabled === false);
+  let nextSteps = 0;
+  while (mp && !mp.querySelector(".mp-next").disabled && nextSteps < 40) { mp.querySelector(".mp-next").click(); nextSteps++; }
+  ok("r15: Next crosses all stages and stops on the final module (M4.4, 12 steps)", nextSteps === 12 && /STAGE 4/.test(doc.querySelector(".mp-kicker").textContent));
+  ok("r15: Next is disabled only on the last module of Stage 4", mp?.querySelector(".mp-next").disabled === true);
+  ok("r15: stepping opens the matching Stage accordion and artwork slide",
+    docMod.querySelector('[data-stage-card="4"]')?.classList.contains("is-open") &&
+    docMod.querySelector("[data-spot-track]")?.style.transform === "translateX(-300%)");
+  win.eval("closeModulePreview()");
+  ok("r15: closing the modal leaves the matching Stage card and slide active",
+    docMod.querySelector('[data-stage-card="4"]')?.classList.contains("is-open") &&
+    docMod.querySelectorAll(".rm-spotlight-dot")[3]?.classList.contains("active"));
+}
+
 ok("tuition summary helper is one quiet line (round-5 declutter)", doc.querySelector("#app .rm-est-helper")?.textContent==="Pick a bundle and a delivery track. The total updates as you go.");
 const expectedPromoDetails=[
   "Valid until Dec 27, 2026 • Save 15% on Term 1 tuition when reserving early.",
@@ -403,21 +433,27 @@ const expectedPromoDetails=[
 ok("each promo has an info icon and an accessible hover tooltip with its exact terms", doc.querySelectorAll("#app .rm-pill-info").length===7 && JSON.stringify(Array.from(doc.querySelectorAll("#app .rm-pill-tooltip"),(tip)=>tip.textContent))===JSON.stringify(expectedPromoDetails));
 ok("selected promo terms remain visible below the promo grid for touch users", doc.querySelector("#app .rm-promo-detail")?.textContent===expectedPromoDetails[0]);
 ok("early-bird pricing shows the itemized base, discount, total, and savings", (()=>{const card=doc.querySelector("#app .rm-est");return card?.querySelector(".rm-save")?.textContent==="Save ₱3,790"&&card.querySelector(".base-amount")?.textContent==="₱25,270"&&card.querySelector(".base-amount")?.classList.contains("discounted")&&card.querySelector(".row.discount")?.textContent.includes("Early Bird Discount (15% OFF)")&&card.querySelector(".total")?.textContent==="₱21,480"&&card.querySelector(".rm-savings-pill")?.textContent==="You save ₱3,790";})());
-ok("roadmap spotlight starts with one artwork and one dot per stage", doc.querySelectorAll("#app .rm-spotlight-image").length===1 && doc.querySelectorAll("#app .rm-spotlight-dot").length===4);
+ok("roadmap spotlight starts with one artwork per stage and one dot per stage", doc.querySelectorAll("#app .rm-spot-slide").length===4 && doc.querySelectorAll("#app .rm-spotlight-image").length===4 && doc.querySelectorAll("#app .rm-spotlight-dot").length===4);
 const spotlight=doc.querySelector("#app .rm-spotlight");
 doc.querySelectorAll("#app .rm-mod")[1]?.click();
-ok("roadmap stage-row click selects its matching artwork", spotlight?.querySelector(".rm-spotlight-image")?.getAttribute("src")==="/art/pinnading-character-process-csda-png.webp" && doc.querySelectorAll("#app .rm-mod")[1]?.getAttribute("aria-pressed")==="true");
+ok("roadmap stage-row click selects its matching artwork", (()=>{const slides=doc.querySelectorAll("#app .rm-spot-slide");return slides[1]?.querySelector(".rm-spotlight-image")?.getAttribute("src")==="/art/pinnading-character-process-csda-png.webp" && spotlight?.querySelector("[data-spot-track]")?.style.transform==="translateX(-100%)" && doc.querySelectorAll("#app .rm-mod")[1]?.getAttribute("aria-pressed")==="true";})());
 spotlight?.querySelector(".rm-spotlight-next")?.click();
-ok("roadmap next arrow advances the selected stage", spotlight?.querySelector(".rm-spotlight-image")?.getAttribute("src")==="/art/sea-slugs-character-sheet-csda-png.webp");
+ok("roadmap next arrow advances the selected stage", spotlight?.querySelector("[data-spot-track]")?.style.transform==="translateX(-200%)");
 spotlight?.querySelector('.rm-spotlight-dots [data-spotlight-stage="3"]')?.click();
 ok("roadmap pagination dots select their stage", doc.querySelectorAll("#app .rm-mod")[3]?.getAttribute("aria-pressed")==="true");
 spotlight?.focus();
 spotlight?.dispatchEvent(new win.KeyboardEvent("keydown",{key:"ArrowLeft",bubbles:true,cancelable:true}));
 ok("roadmap keyboard arrows navigate the spotlight", doc.querySelectorAll("#app .rm-mod")[2]?.getAttribute("aria-pressed")==="true");
-const dispatchPointer=(type,x)=>spotlight?.dispatchEvent(new win.MouseEvent(type,{clientX:x,button:0,bubbles:true,cancelable:true}));
-dispatchPointer("pointerdown",100); dispatchPointer("pointermove",130); dispatchPointer("pointerup",130);
+const dispatchTouch=(type,x,y)=>{
+  const t={clientX:x,clientY:y,identifier:1,target:spotlight};
+  const ev=new win.Event(type,{bubbles:true,cancelable:true});
+  ev.touches=type==="touchend"?[]:[t];
+  ev.changedTouches=[t];
+  spotlight?.dispatchEvent(ev);
+};
+dispatchTouch("touchstart",100,300); dispatchTouch("touchmove",130,300); dispatchTouch("touchend",130,300);
 ok("roadmap ignores swipes shorter than 40px", doc.querySelectorAll("#app .rm-mod")[2]?.getAttribute("aria-pressed")==="true");
-dispatchPointer("pointerdown",145); dispatchPointer("pointermove",100); dispatchPointer("pointerup",100);
+dispatchTouch("touchstart",145,300); dispatchTouch("touchmove",100,300); dispatchTouch("touchend",100,300);
 ok("roadmap swipe of 40px or more advances the spotlight", doc.querySelectorAll("#app .rm-mod")[3]?.getAttribute("aria-pressed")==="true");
 doc.querySelector('#app [data-rmp="single"]')?.click();
 ok("tuition summary updates the active promo detail and removes the zero-savings badge", doc.querySelector("#app .rm-promo-detail")?.textContent===expectedPromoDetails[1]&&!doc.querySelector("#app .rm-save"));

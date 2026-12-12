@@ -171,6 +171,33 @@ doc.querySelectorAll(".rm-stage")[2]?.click(); // Term 3
 await sleep(80);
 ok("roadmap: clicking stage 3 selects it", doc.querySelectorAll(".rm-stage")[2]?.classList.contains("selected"));
 ok("roadmap: stage 3 curriculum shows animation modules", /Animation Fundamentals/.test(text()) && /3D Animation/.test(text()));
+ok("roadmap(r15): module counts per term are 13 / 12 / 11", (()=>{
+  const counts=[];
+  for(const i of [0,1,2]){
+    doc.querySelectorAll(".rm-stage")[i]?.click();
+    counts.push(doc.querySelectorAll(".rm-left .rm-module-row").length);
+  }
+  return counts.join("/")==="13/12/11";
+})());
+ok("roadmap(r15): Term 3 ends on M4.3 (the capstone) and Next is disabled there", (()=>{
+  doc.querySelectorAll(".rm-stage")[2]?.click();
+  const rows=doc.querySelectorAll(".rm-left .rm-module-row");
+  const last=rows[rows.length-1];
+  last?.click();
+  const ov=doc.querySelector(".mp-overlay");
+  let n=0;
+  while(ov && !ov.querySelector(".mp-next").disabled && n<40){ ov.querySelector(".mp-next").click(); n++; }
+  const hit=/M4\.3/.test(ov?.dataset.moduleCode||"") && ov?.querySelector(".mp-next").disabled===true;
+  if(ov) win.eval("closeModulePreview()");
+  return hit;
+})());
+ok("roadmap(r15): the preview is a swipe track with a 300ms eased transform", /\.rm-spot-track\{[\s\S]{0,200}?display:flex[\s\S]{0,200}?transition:transform 300ms cubic-bezier\(\.22,1,\.36,1\)/.test(HTML) && /\.rm-spot-slide\{[\s\S]{0,160}?width:100%;flex-shrink:0/.test(HTML));
+ok("roadmap(r15): touch handling only intercepts dominant horizontal moves", /Math\.abs\(spotDeltaX\)>Math\.abs\(spotDeltaY\)&&Math\.abs\(spotDeltaX\)>10/.test(HTML) && /\.rm-art-footer \.rm-spotlight\{[\s\S]{0,320}?touch-action:pan-y/.test(HTML));
+ok("roadmap(r15): a swipe never triggers the gallery, a tap always does", /Math\.abs\(spotDeltaX\)>=8\) return/.test(HTML) && /spotDeltaX<=-40/.test(HTML) && /spotDeltaX>=40/.test(HTML));
+ok("roadmap(r15): compact dots restyle at ≤1024px with an accent active pill", /@media\(max-width:1024px\)\{[\s\S]{0,700}?\.rm-art-footer \.rm-spotlight-dot\.active\{width:16px;height:6px;background:#E01A59\}/.test(HTML));
+// Leave Term 1 selected so the estimator assertions below keep their baseline.
+doc.querySelectorAll(".rm-stage")[0]?.click();
+await sleep(60);
 
 // ---- Reserve Seat handoff to enroll flow (active term only) ----
 // Select the active term (stage 1 / Term 1) so the CTA is "Reserve Seat".
