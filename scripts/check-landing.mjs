@@ -100,8 +100,8 @@ ok("hero wordmark layer carries the accessible school name",
 ok("hero background plate drifts on a slow depth loop",
   /\.layer-bg\{[^}]*animation:heroBgDepth 14s/.test(HTML) && /@keyframes heroBgDepth/.test(HTML));
 ok("hero creature plate drifts on a slowed 21.25s parallax loop",
-  /\.layer-front\{[^}]*animation:heroCreatureDrift 21\.25s/.test(HTML) &&
-  /@keyframes heroCreatureDrift\{[\s\S]*?50%\{transform:translate3d\(3\.2%,-\.4%,0\)\}/.test(HTML));
+  /\.layer-front\{[\s\S]*?animation:heroCreatureDrift 21\.25s/.test(HTML) &&
+  /@keyframes heroCreatureDrift\{[\s\S]*?50%\{transform:translate3d\(2\.4%,-\.4%,0\)\}/.test(HTML));
 ok("hero artboard plates are decorative except the wordmark",
   doc.querySelector(".hero .layer-bg")?.getAttribute("aria-hidden") === "true" &&
   doc.querySelector(".hero .layer-front")?.getAttribute("aria-hidden") === "true" &&
@@ -112,13 +112,13 @@ ok("hero dark artboard keeps a screen-reader heading for the landing",
   doc.querySelector(".hero-text .sr-only")?.tagName === "H1");
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
 ok("CTA is 'Enroll now'", /^Enroll now/.test((doc.querySelector(".hero-text .cta-box")?.textContent || "").trim()) && !!doc.querySelector(".hero-text .cta-box .btn-label"));
-ok("CTA pair uses stacked full-width brand-pink pill buttons", /\.hero-panel .cta-row\{display:flex;flex-direction:column/.test(HTML) && /\.hero-panel .cta-row .cta-box\{[^}]*background:var\(--brand-pink\)[^}]*border-radius:999px/.test(HTML) && /--brand-pink:#FC2B83/.test(HTML) && /\.hero-panel \.cta-box:hover \.btn-arrow/.test(HTML));
+ok("CTA pair sits side-by-side as brand-pink pills that never break mid-word", /\.hero-panel .cta-row\{display:grid;grid-template-columns:1fr 1fr/.test(HTML) && /\.hero-panel .cta-row .cta-box\{[^}]*background:var\(--brand-pink\)[^}]*border-radius:999px/.test(HTML) && /--brand-pink:#FC2B83/.test(HTML) && /\.hero-panel \.cta-row \.cta-box\{[^}]*white-space:nowrap;word-break:keep-all/.test(HTML) && /\.hero-panel \.cta-box:hover \.btn-arrow/.test(HTML));
 
 // Ordered block under the CTA: label -> countdown -> early bird
 ok("countdown label text 'Term N starts in' under CTA (next upcoming term)", /Term \d+ starts in/.test(doc.querySelector(".hero-text .cd-label")?.textContent || ""));
 ok("countdown present (.cd-big)", !!doc.querySelector(".hero-text .cd-big"));
 ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero-text .cd-big .u").length === 4);
-ok("hero countdown fills the shared width with four equal columns", /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cd-big .cd-units{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:12px;width:100%\}/.test(HTML));
+ok("hero countdown fills the shared width with four equal columns", /\.hero-panel \.cd-big\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-panel \.cd-big \.cd-units\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:clamp\(10px,\.9vw,16px\);width:100%\}/.test(HTML));
 ok("countdown uses bordered glass cards with full-width digits", /.hero-panel .cd-big .u{[^}]*rgba\(14,16,23,\.55\)[^}]*border:1px solid rgba\(255,255,255,\.22\)/.test(HTML) && /.hero-panel .cd-big .u b{[^}]*width:100%;min-width:0;padding:0/.test(HTML));
 ok("promo footer line is centered across the shared width", /.hero-panel .eb-text{[^}]*width:100%[^}]*text-align:center/.test(HTML));
 ok("countdown locked to next upcoming term start (Term 1 = 2027-01-11 on pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11");
@@ -186,9 +186,9 @@ ok("landing: hero has no Try Week 1 text", !/Try Week 1/.test(doc.querySelector(
 ok("hero scrim combines subtle linear and center radial gradients", /\.hero::before\{[^}]*pointer-events:none;background:radial-gradient\(ellipse at center,rgba\(20,18,16,\.30\) 0%,rgba\(20,18,16,\.12\) 65%,transparent 100%\),linear-gradient\(180deg,rgba\(0,0,0,\.28\) 0%,rgba\(0,0,0,\.22\) 50%,rgba\(0,0,0,\.40\) 100%\)/.test(HTML));
 ok("r8: hero scrim flips to vertical 180deg on small/portrait screens", /@media\(max-width:720px\){[\s\S]*?\.hero::before\{[^}]*linear-gradient\(180deg/.test(HTML));
 */
-ok("hero legibility scrim darkens the overlay corner above the artboard", /\.hero-scrim\{[\s\S]*?z-index:10[\s\S]*?radial-gradient\(95% 78% at 0% 100%/.test(HTML) && /hero\.appendChild\(stage\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
-ok("mobile keeps a single centred overlay column (no split panel)", /body\.screen-home \.hero-text\{width:100%;max-width:460px;margin:0 auto\}/.test(HTML) && !/hero-panel\{background:transparent/.test(HTML));
-ok("desktop anchors the overlay to the lower-left of the artboard", /@media\(min-width:768px\)\{[\s\S]*?body\.screen-home \.hero-text\{[\s\S]*?align-items:flex-start;justify-content:flex-start;text-align:left[\s\S]*?padding:58\.5dvh 0[^;]*17\.2vw/.test(HTML));
+ok("hero legibility scrim backs the left UI block above the artboard", /\.hero-scrim\{[\s\S]*?z-index:10[\s\S]*?radial-gradient\(78% 92% at 0% 62%/.test(HTML) && /hero\.appendChild\(stage\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
+ok("mobile keeps a single centred overlay column (no split panel)", /body\.screen-home \.hero-text\{[^}]*max-width:460px;margin:0 auto/.test(HTML) && !/hero-panel\{background:transparent/.test(HTML));
+ok("desktop anchors the overlay directly beneath the wordmark grid column", /@media\(min-width:768px\)\{[\s\S]*?body\.screen-home \.hero-text\{[\s\S]*?grid-area:3 \/ 2 \/ 4 \/ 3[\s\S]*?align-items:flex-start/.test(HTML) && /\.hero-stage\{[\s\S]*?grid-template-columns:var\(--hero-logo-left,9%\) var\(--hero-logo-w,38%\)/.test(HTML));
 ok("r8: hero overlay text is high-contrast light ink over the dark artboard", /\.hero-text\{[^}]*color:#FAF7F2/.test(HTML));
 ok("hero-specific title styling is removed", !/\.hero-text h1\{/.test(HTML));
 ok("r8: hero description is centered, fluid, balanced, and fills the logo measure", /.hero-panel .hero-description{[^}]*font-size:clamp\(/.test(HTML) && /.hero-panel .hero-description{[^}]*max-width:100%/.test(HTML) && /.hero-panel .hero-description{[^}]*text-wrap:balance/.test(HTML));
@@ -196,10 +196,10 @@ ok("r8: hero countdown label fluid clamp()", /.hero-panel .cd-label{[^}]*clamp\(
 ok("r8: hero early-bird text fluid clamp()", /.hero-panel .eb-text{[^}]*clamp\(/.test(HTML));
 ok("r8: hero CTA fluid clamp()", /\.hero-text \.cta-box\{[^}]*clamp\(/.test(HTML));
 ok("r8: hero countdown numbers fluid clamp()", /\.cd-big \.u b\{[^}]*clamp\(/.test(HTML) && /\.cd-big \.u\{[^}]*min-width:clamp\(/.test(HTML));
-ok("r8: hero text block uses the shared 460px measure", /body\.screen-home \.hero-text\{width:100%;max-width:460px;margin:0 auto/.test(HTML));
-ok("r8: hero landing container is bottom-aligned and full-bleed", /body\.screen-home #app\{[^}]*position:fixed;inset:0[^}]*justify-content:flex-end/.test(HTML));
+ok("r8: hero text block sits in the wordmark grid column", /body\.screen-home \.hero-text\{[\s\S]{0,400}?grid-area:3 \/ 2 \/ 4 \/ 3/.test(HTML) && /body\.screen-home \.hero-text\{[\s\S]{0,400}?max-width:900px/.test(HTML));
+ok("r8: hero landing container is a full-bleed grid that fits 100vh", /body\.screen-home #app\{[^}]*position:fixed;inset:0[^}]*grid-template-rows:var\(--hero-logo-top,24%\) max-content max-content 1fr/.test(HTML));
 ok("hero wordmark plate is contained and drop-shadowed", /\.layer-logo\{[^}]*object-fit:contain/.test(HTML) && /\.layer-logo\{[^}]*drop-shadow/.test(HTML));
-ok("r8: desktop hero retains the shared 460px cap", /body\.screen-home \.hero-text\{width:100%;max-width:460px;margin:0 auto/.test(HTML));
+ok("r8: desktop hero caps the widened column at 900px", /body\.screen-home \.hero-text\{[\s\S]{0,400}?max-width:900px/.test(HTML));
 // Landing "Enroll now" leads to the full syllabus page of the current active
 // term (early-bird term), not straight into enroll. The syllabus page carries
 // its own "Enroll now" CTA that starts the enrollment flow for that term.
@@ -236,8 +236,8 @@ ok("tablet roadmap scrolls naturally and uses a 2×2 module grid", /@media\(min-
 ok("mobile roadmap restores normal document scrolling", /@media\(max-width:767px\)\{[\s\S]*?body\.screen-roadmap\{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto\}/.test(HTML));
 ok("responsive: hero is fixed full-bleed background", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML));
 // Landing: logo/countdown column centered vertically and horizontally.
-ok("landing: logo/countdown column is anchored at the lower center", /body\.screen-home #app\{[^}]*justify-content:flex-end/.test(HTML));
-ok("landing: hero stack centered in the viewport", /body\.screen-home #app\{[^}]*align-items:center/.test(HTML));
+ok("landing: logo and UI share one grid column, aligned left", /grid-template-columns:var\(--hero-logo-left,9%\) var\(--hero-logo-w,38%\)/.test(HTML) && /\.layer-logo\{[\s\S]*?grid-area:2 \/ 2 \/ 3 \/ 3/.test(HTML));
+ok("landing: hero grid starts at the top and fills the viewport", /body\.screen-home #app\{[^}]*align-content:start[^}]*height:100dvh/.test(HTML));
 
 // ======================= ROUND-12 — TABLET SAFE-ZONE LAYOUT =======================
 // Rule 1: safe-zone custom properties (--footer-height, --safe-buffer 24-32px,
@@ -258,7 +258,7 @@ ok("r12: measureSafeZone publishes --footer-height from bottom chrome", /functio
 ok("r12: measureSafeZone only counts .foot when it is fixed", /getComputedStyle\(enrollBar\)\.position==="fixed"/.test(HTML));
 ok("roadmap navigation resets document scrolling and app-shell scrolling", /function scrollTop\(\)\{[\s\S]*?window\.scrollTo\(0,0\)[\s\S]*?getElementById\("app"\)/.test(HTML));
 ok("r12: measureSafeZone re-runs on resize and fullscreen change", /addEventListener\("resize",measureSafeZone\)/.test(HTML) && /onFsChange\(\)\{[^}]*measureSafeZone\(\)/.test(HTML));
-ok("responsive: centered 460px landing hero, background only on home", /body\.screen-home \.hero-text\{width:100%;max-width:460px;margin:0 auto/.test(HTML) && /body:not\(.screen-home\) \.hero\{display:none\}/.test(HTML));
+ok("responsive: mobile landing hero keeps the 460px column, background only on home", /body\.screen-home \.hero-text\{[^}]*max-width:460px;margin:0 auto/.test(HTML) && /body:not\(\.screen-home\) \.hero\{display:none\}/.test(HTML));
 
 // Round-13: cross icon replaced by an explicit "Navigate Masterclass Roadmap"
 // button beside "Enroll now" — to stop users confusing navigation with enrollment.
@@ -268,11 +268,11 @@ ok("r13: 'Navigate Masterclass Roadmap' button is styled identically to 'Enroll 
 ok("r13: 'Navigate Masterclass Roadmap' button routes to the roadmap", /navCta\.onclick=\(\)=>\{[^}]*screen="roadmap"/.test(HTML));
 ok("r13: no duplicate school-name eyebrow in the overlay", !doc.querySelector(".hero-text .kicker"));
 ok("r13: early-bird announcement (.eb-text) wraps + no ellipsis cut-off + hyphens prevented", /.hero-panel .eb-text{[^}]*white-space:normal/.test(HTML) && !/.hero-panel .eb-text{[^}]*text-overflow:ellipsis/.test(HTML) && /.hero-panel .eb-text{[^}]*hyphens:none/.test(HTML));
-ok("r13: tablet hero uses the centered 460px cap", /body\.screen-home \.hero-text\{width:100%;max-width:460px;margin:0 auto\}/.test(HTML));
+ok("r13: tablet hero keeps the centered 460px cap", /body\.screen-home \.hero-text\{[^}]*max-width:460px;margin:0 auto/.test(HTML));
 ok("r13: content-gap defined 16-24px (mobile/tablet clamp)", /--content-gap:clamp\(18px,1rem \+ 1vw,24px\)/.test(HTML));
 ok("r13: desktop content-gap 24-40px", /@media\(min-width:1024px\)\{[^}]*--content-gap:clamp\(28px,1\.4rem \+ 1\.4vw,40px\)/.test(HTML));
 ok("r13: .section spacing uses the fixed content-gap", /\.section\{margin-top:var\(--content-gap\)\}/.test(HTML));
-ok("r13: home #app aligns the hero stack to the bottom", /body\.screen-home #app\{[^}]*justify-content:flex-end[^}]*gap:0/.test(HTML));
+ok("r13: home #app stacks the hero grid from the top edge", /body\.screen-home #app\{[^}]*align-content:start[^}]*gap:0/.test(HTML));
 
 // ======================= ROUND-7 RESPONSIVE / A11Y FOUNDATION =======================
 ok("r7: fluid type scale defined with clamp() (--fs-*)", /--fs-xs:clamp\(/.test(HTML) && /--fs-3xl:clamp\(/.test(HTML));
