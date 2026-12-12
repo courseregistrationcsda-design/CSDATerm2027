@@ -102,7 +102,7 @@ ok("hero artboard supplies the two decorative plates; the wordmark is in the flo
   doc.querySelector(".hero .hero-stage .layer-bg")?.getAttribute("src") === "/art/hero-forest.webp" &&
   doc.querySelector(".hero .hero-stage .layer-front")?.getAttribute("src") === "/art/hero-creature.webp" &&
   !doc.querySelector(".hero .hero-stage .layer-logo") &&
-  doc.querySelector(".hero-text .hero-logo")?.getAttribute("src") === "/art/hero-wordmark.webp");
+  doc.querySelector(".hero-text .hero-logo")?.getAttribute("src") === "/art/logowhite.webp");
 ok("hero stage keeps exact 16:9 registration while covering the viewport",
   /\.hero-stage\{[^}]*width:max\(100vw,177\.78dvh\);height:max\(100dvh,56\.25vw\)/.test(HTML));
 ok("hero wordmark carries the accessible school name",
