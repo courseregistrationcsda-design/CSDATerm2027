@@ -396,8 +396,15 @@ window.addEventListener("appinstalled",function(){
 
   /* Hero — full-bleed artwork, white scrim, and centered foreground stack. */
   .hero{
-    position:fixed;inset:0;z-index:0;overflow:hidden;color:#FAF7F2;
+    position:fixed;inset:0;z-index:0;color:#FAF7F2;
     background-color:#0E1017;
+    /* Trip-6: the foreground now carries a real ±24px / ±4.5deg budget, so the
+       hero clips instead of scrolling. `overflow-x:hidden` is the fallback for
+       engines without `clip`; `clip` is the modern one and cannot create a
+       scroll container, so a sharp tilt can never expose a horizontal bar. */
+    overflow:hidden;
+    overflow-x:hidden;
+    overflow:clip;
   }
   /* ------------------------------------------------------------------
      HERO ARTBOARD — a single 16:9 stage carrying three aligned layers:
@@ -412,6 +419,9 @@ window.addEventListener("appinstalled",function(){
     position:absolute;top:50%;left:50%;
     width:max(100vw,177.78dvh);height:max(100dvh,56.25vw);
     transform:translate(-50%,-50%);
+    /* Gives the foreground's ±4.5deg rotateX/rotateY a real depth falloff
+       instead of a flat 2D skew. Plates still composite on the GPU. */
+    perspective:1400px;perspective-origin:50% 55%;
     z-index:0;pointer-events:none;
     /* The stage is only the artwork now. The wordmark and the UI stack live in
        the in-flow .hero-text column (see below), which is what guarantees the
@@ -421,8 +431,15 @@ window.addEventListener("appinstalled",function(){
   .hero-plate{
     position:absolute;inset:0;width:100%;height:100%;
     display:block;pointer-events:none;user-select:none;
+    /* Background + foreground PNGs get their own GPU layer up front. */
     will-change:transform;
+    backface-visibility:hidden;
   }
+  /* While the depth engine is live it owns the plates' transforms, so the two
+     ambient CSS loops stand down — otherwise the keyframes would outrank the
+     inline transform and the parallax would never reach the screen. */
+  .hero.hero-parallax-live .layer-bg,
+  .hero.hero-parallax-live .layer-front{animation:none}
   .layer-bg{
     z-index:1;object-fit:cover;
     transform:scale(1.06);
@@ -460,6 +477,15 @@ window.addEventListener("appinstalled",function(){
     0%{transform:scale(1.06) translate3d(0,0,0)}
     100%{transform:scale(1.08) translate3d(-.5%,-.3%,0)}
   }
+  /* Reduced motion: every plate is pinned flat and compositing hints drop. */
+  @media(prefers-reduced-motion:reduce){
+    .hero-plate{will-change:auto}
+    .layer-bg{animation:none;transform:scale(1.06) translate3d(0,0,0)}
+    .layer-front{animation:none;transform:translate3d(0,0,0)}
+  }
+  @media(prefers-reduced-motion:reduce) and (max-width:768px){
+    .layer-front{transform:scale(.82)}
+  }
   /* Legibility scrim — darkens only the lower-left corner where the overlay
      lives, so the live CTAs and countdown stay readable over the bright "20"
      numerals while the rest of the artwork (creature, sky, trees) is untouched. */
@@ -480,19 +506,8 @@ window.addEventListener("appinstalled",function(){
     -webkit-mask-image:linear-gradient(to right, #000 0%, #000 40%, rgba(0,0,0,.42) 58%, transparent 74%);
     mask-image:linear-gradient(to right, #000 0%, #000 40%, rgba(0,0,0,.42) 58%, transparent 74%);
   }
-  /* iOS-only fallback: a quiet control that unlocks tilt parallax when the
-     automatic first-tap permission prompt was not enough. */
-  .motion-pill{
-    position:absolute;z-index:30;right:clamp(14px,2vw,26px);bottom:clamp(16px,2.4vh,28px);
-    display:inline-flex;align-items:center;gap:8px;
-    padding:9px 15px;border-radius:999px;
-    border:1px solid rgba(92,225,230,.55);background:rgba(37,61,77,.82);
-    color:var(--cord-cyan);font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
-    box-shadow:0 8px 24px rgba(15,28,38,.45);backdrop-filter:blur(8px);
-    animation:popin .3s ease;
-  }
-  .motion-pill:hover{background:var(--cord-slate-hi);box-shadow:0 12px 30px var(--glow-cyan)}
-  @media(min-width:1024px){ .motion-pill{display:none} }
+  /* Tilt parallax unlocks silently on the first tap — no pill, toast or
+     floating permission control is ever rendered. */
   /* Phones: the overlay is a centred column, so weigh the scrim to the bottom. */
   @media(max-width:767px){
     .hero-panel .hero-description{font-size:clamp(.875rem,.8rem + .6vw,1rem);line-height:1.5}
@@ -3989,12 +4004,38 @@ function initHeroCtas(scope){
 const heroParallax = {
   tx:0, ty:0, cx:0, cy:0,
   touching:false, startX:0, startY:0,
-  running:false,
+  running:false, raf:0,
   // device-orientation state: raw normalised tilt, calibrated neutral, and
   // whether a real orientation event has ever produced a usable reading.
   gx:0, gy:0, gxTarget:0, gyTarget:0,
-  neutralBeta:null, neutralGamma:null, gyroLive:false, gyroAsked:false
+  gyroLive:false, gyroAsked:false,
+  hasReading:false
 };
+/* ---- Depth budget -------------------------------------------------------
+   The three hero layers share one clamped pipeline. Each layer states its
+   relative boost over the reference amplitude and the hard bound its
+   displacement may never cross, so a flick of the wrist can never push a
+   plate past the overscan and expose the canvas behind it.
+
+     bg   reference × 1.10   ±14px X / ±10px Y   scale(1.06) overscan
+     logo reference × 1.00   static focal anchor (typography stays sharp)
+     front reference × 1.20  ±24px X / ±18px Y   rotateX/Y ≤ ±4.5deg
+
+   The foreground's X stays single-sided and leading-right: the creature may
+   push further into frame, never back across a letter of the wordmark. */
+const HERO_PARALLAX = {
+  bg:    { boost:1.10, refX:16, refY:10, maxX:14, maxY:10, overscan:1.06 },
+  logo:  { boost:1.00 },
+  front: { boost:1.20, refX:20, refY:12, maxX:24, maxY:18, tiltMax:4.5 },
+  // Reference cursor/tilt damping, lifted 5% (0.12 → 0.126 / 0.065 → 0.06825)
+  // for a snappier response without introducing overshoot.
+  easeActive:0.126,
+  easeIdle:0.06825
+};
+const heroClamp = (v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+/* Sensor → normalised tilt. gamma is left/right around 0; beta is measured
+   against a natural 45° handheld viewing angle. Both windows are ±30°. */
+const HERO_TILT_DEG = 30, HERO_HOLD_BETA = 45;
 /* Blend the three input sources into one -1..1 target pair.
    Priority: an active touch drag > live gyro tilt > desktop mouse. Each source
    feeds the same rAF loop, so the layers never fight over the transform. */
@@ -4011,11 +4052,28 @@ function heroSetGyroTarget(){
   p.ty=Math.max(-1,Math.min(1,p.gyTarget));
 }
 function startHeroParallax(){
-  if(HERO_REDUCED_MOTION || heroParallax.running) return;
+  const heroRoot=document.querySelector(".hero");
+  // Reduced motion: no loop, no transforms — the plates are pinned flat.
+  if(HERO_REDUCED_MOTION){
+    if(heroRoot) heroRoot.classList.remove("hero-parallax-live");
+    const bgPlate=heroRoot&&heroRoot.querySelector(".layer-bg");
+    const frontPlate=heroRoot&&heroRoot.querySelector(".layer-front");
+    const logoPlate=document.querySelector(".hero-text .hero-logo");
+    const uiStack=document.querySelector(".hero-text");
+    if(bgPlate) bgPlate.style.transform="scale("+HERO_PARALLAX.bg.overscan+") translate3d(0,0,0)";
+    if(frontPlate) frontPlate.style.transform="translate3d(0,0,0)";
+    if(logoPlate) logoPlate.style.translate="";
+    if(uiStack) uiStack.style.translate="";
+    return;
+  }
+  if(heroParallax.running) return;
   const stage=document.querySelector(".hero .hero-stage");
   if(!stage) return;
   heroParallax.running=true;
   const p=heroParallax;
+  // Tell CSS the engine owns the plates' transforms from here on.
+  const heroEl=document.querySelector(".hero");
+  if(heroEl) heroEl.classList.add("hero-parallax-live");
   window.addEventListener("mousemove", function(e){
     if(p.touching || p.gyroLive) return;
     p.tx=(e.clientX/window.innerWidth)*2-1;
@@ -4045,19 +4103,24 @@ function startHeroParallax(){
      Both are normalised to -1..1 and then low-pass filtered in the rAF loop,
      which is what keeps the layers smooth instead of jittery. */
   function onOrientation(e){
+    if(HERO_REDUCED_MOTION) return;
     const beta=e.beta, gamma=e.gamma;
-    if(beta===null||beta===undefined) return;
-    if(!p.gyroLive){
-      // First usable reading becomes the neutral pose, so the hero never
-      // lurches the moment permission is granted.
-      p.neutralBeta = Math.max(-20, Math.min(80, beta - 45));
-      p.neutralGamma = Math.max(-40, Math.min(40, gamma===null?0:gamma));
-      p.gyroLive=true;
-    }
-    const db=beta - 45 - p.neutralBeta;            // around the 45° hold
-    const dg=(gamma===null?0:gamma) - p.neutralGamma;
-    p.gxTarget=Math.max(-1,Math.min(1, dg/28));    // ±28° left/right
-    p.gyTarget=Math.max(-1,Math.min(1, db/28));    // ±28° front/back
+    if(typeof beta!=="number" || isNaN(beta)) return;
+    // Natural handheld calibration — absolute, so the artboard is level the
+    // moment the sensor starts reporting:
+    //   gamma (left/right)            : 0° is level, clamped to ±30° → -1..1
+    //   beta  (front/back)            : centred on the natural 45° hold,
+    //                                   (beta - 45) clamped to ±30° → -1..1
+    // Both ride the very same clamped displacement pipeline as the pointer,
+    // and the rAF lerp does the smoothing, so raw sensor jitter can never
+    // reach the transform as micro-shaking.
+    const g = typeof gamma==="number" && !isNaN(gamma) ? gamma : 0;
+    const dg = heroClamp(g, -HERO_TILT_DEG, HERO_TILT_DEG);
+    const db = heroClamp(beta - HERO_HOLD_BETA, -HERO_TILT_DEG, HERO_TILT_DEG);
+    p.gxTarget = heroClamp(dg / HERO_TILT_DEG, -1, 1);
+    p.gyTarget = heroClamp(db / HERO_TILT_DEG, -1, 1);
+    p.gyroLive=true;
+    if(!p.hasReading){ p.hasReading=true; p.gx=p.gxTarget; p.gy=p.gyTarget; }
     heroSetGyroTarget();
   }
   function attachOrientation(){
@@ -4065,47 +4128,37 @@ function startHeroParallax(){
     p.gyroAsked=true;
     window.addEventListener("deviceorientation", onOrientation, {passive:true});
   }
+  /* iOS 13+ gates the sensor behind a user-gesture permission prompt. We ask
+     inside the first tap's own task and swallow every rejection: a decline
+     fails silently, with no console output and no fallback UI. */
   function requestGyro(){
-    // iOS 13+ gates the sensor behind a user-gesture permission prompt.
     const DOE=window.DeviceOrientationEvent;
-    if(!DOE){ return; }
-    if(typeof DOE.requestPermission==="function"){
-      try{
-        const res=DOE.requestPermission();
-        if(res && typeof res.then==="function"){
-          res.then(function(state){ if(state==="granted") attachOrientation(); }).catch(function(){});
-        }
-      }catch(_){}
-    }else{
-      attachOrientation();
-    }
+    if(!DOE) return;
+    if(typeof DOE.requestPermission!=="function"){ attachOrientation(); return; }
+    try{
+      const res=DOE.requestPermission();
+      if(res && typeof res.then==="function"){
+        res.then(function(state){ if(state==="granted") attachOrientation(); }).catch(function(){});
+      }else if(res==="granted"){
+        attachOrientation();
+      }
+    }catch(_){}
   }
-  // Android / already-permitted browsers: attach straight away.
-  attachOrientation();
   if(window.DeviceOrientationEvent && typeof window.DeviceOrientationEvent.requestPermission==="function"){
-    // iOS: ask on the first tap on the hero, and fall back to a quiet pill.
-    const firstGesture=function(){
+    // iOS: unlock quietly on the visitor's first tap anywhere on the screen.
+    // Both gesture types are armed, but a single latch means the prompt is
+    // only ever raised once (a touchstart is normally followed by a click).
+    let unlockAsked=false;
+    const silentUnlock=function(){
+      if(unlockAsked) return;
+      unlockAsked=true;
       requestGyro();
-      ["pointerdown","touchstart","keydown"].forEach(function(t){
-        window.removeEventListener(t, firstGesture, true);
-      });
-      const pill=document.getElementById("motion-pill");
-      if(pill) pill.remove();
     };
-    ["pointerdown","touchstart","keydown"].forEach(function(t){
-      window.addEventListener(t, firstGesture, {capture:true, passive:true, once:true});
-    });
-    window.setTimeout(function(){
-      if(p.gyroLive || !document.body.classList.contains("screen-home")) return;
-      if(document.getElementById("motion-pill")) return;
-      const pill=document.createElement("button");
-      pill.id="motion-pill"; pill.type="button"; pill.className="motion-pill";
-      pill.setAttribute("data-interactive-btn","secondary");
-      pill.innerHTML='<span aria-hidden="true">◎</span> Enable motion';
-      pill.onclick=function(){ requestGyro(); pill.remove(); };
-      const hero=document.querySelector(".hero");
-      if(hero) hero.appendChild(pill);
-    }, 1200);
+    window.addEventListener("touchstart", silentUnlock, {once:true, passive:true});
+    window.addEventListener("click", silentUnlock, {once:true, passive:true});
+  }else{
+    // Android Chrome (and anything without a permission gate): attach now.
+    attachOrientation();
   }
 
   const bg=stage.querySelector(".layer-bg");
@@ -4140,21 +4193,60 @@ function startHeroParallax(){
   lockForegroundClearOfLogo();
   window.addEventListener("resize", lockForegroundClearOfLogo, {passive:true});
   window.addEventListener("load", lockForegroundClearOfLogo, {once:true});
-  (function step(){
-    if(!document.body.classList.contains("screen-home")){ p.running=false; return; }
-    // Low-pass damping — the single smoothing stage shared by all three inputs.
-    const ease=p.touching?0.12:0.065;
+  const paintLayers=function(){
+    const L=HERO_PARALLAX;
+    // Low-pass damping — one smoothing stage, shared by pointer and sensor.
+    const ease=p.touching?L.easeActive:L.easeIdle;
     p.cx+=(p.tx-p.cx)*ease;
     p.cy+=(p.ty-p.cy)*ease;
-    // STRICT LOGO PROTECTION: the creature may lead right, never back left.
-    const frontX=Math.max(0, p.cx*20);
-    if(bg) bg.style.translate=(-p.cx*16).toFixed(2)+"px "+(-p.cy*10).toFixed(2)+"px";
+    // Background PNG: +10% amplitude, hard-clamped inside its 1.06 overscan.
+    if(bg){
+      const bx=heroClamp(-p.cx*L.bg.refX*L.bg.boost, -L.bg.maxX, L.bg.maxX);
+      const by=heroClamp(-p.cy*L.bg.refY*L.bg.boost, -L.bg.maxY, L.bg.maxY);
+      bg.style.transform="scale("+L.bg.overscan+") translate3d("+bx.toFixed(2)+"px,"+by.toFixed(2)+"px,0)";
+    }
+    // Logo: locked focal anchor — its motion values are untouched (0% change).
     if(logo) logo.style.translate=(p.cx*7).toFixed(2)+"px "+(p.cy*5).toFixed(2)+"px";
     // The lowered UI stack gets the shallowest depth so it stays legible.
     if(ui) ui.style.translate=(p.cx*-3.5).toFixed(2)+"px "+(p.cy*-2.5).toFixed(2)+"px";
-    if(front) front.style.transform="translate3d("+frontX.toFixed(2)+"px,"+(p.cy*12).toFixed(2)+"px,0)";
-    requestAnimationFrame(step);
-  })();
+    // Foreground PNG: +20% amplitude, ±24/±18px, tilt capped at ±4.5deg.
+    // STRICT LOGO PROTECTION: the creature may lead right, never back left.
+    if(front){
+      const fx=heroClamp(p.cx*L.front.refX*L.front.boost, 0, L.front.maxX);
+      const fy=heroClamp(p.cy*L.front.refY*L.front.boost, -L.front.maxY, L.front.maxY);
+      const ry=heroClamp(-p.cx*L.front.tiltMax, -L.front.tiltMax, L.front.tiltMax);
+      const rx=heroClamp(p.cy*L.front.tiltMax, -L.front.tiltMax, L.front.tiltMax);
+      const tilt=` rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+      front.style.transform="translate3d("+fx.toFixed(2)+"px,"+fy.toFixed(2)+"px,0)"+(L.front.tiltMax>0?tilt:"");
+    }
+  };
+  window.addEventListener("resize", paintLayers, {passive:true});
+  // Hidden tab / app backgrounded → the loop parks itself and restarts on
+  // return, so no frames are burned while nobody is looking.
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="hidden"){
+      if(p.raf){ cancelAnimationFrame(p.raf); p.raf=0; }
+      p.running=false;
+    }else if(!p.running && !HERO_REDUCED_MOTION && document.body.classList.contains("screen-home") && typeof p.step==="function"){
+      p.running=true;
+      p.step();
+    }
+  });
+  function step(){
+    if(!document.body.classList.contains("screen-home")){ p.running=false; p.raf=0; return; }
+    if(HERO_REDUCED_MOTION){
+      p.running=false; p.raf=0;
+      if(bg) bg.style.transform="scale("+HERO_PARALLAX.bg.overscan+") translate3d(0,0,0)";
+      if(front) front.style.transform="translate3d(0,0,0)";
+      if(logo){ logo.style.translate=""; }
+      if(ui){ ui.style.translate=""; }
+      return;
+    }
+    paintLayers();
+    p.raf=requestAnimationFrame(step);
+  }
+  p.step=step;
+  step();
 }
 
 function buildHero(){

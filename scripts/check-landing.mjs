@@ -118,6 +118,45 @@ ok("hero artboard plates are decorative; the in-flow wordmark is not hidden",
   !doc.querySelector(".hero-text .hero-logo")?.hasAttribute("aria-hidden"));
 ok("hero overlay sits above the artboard and is viewport-bleed",
   /body\.screen-home #app\{[^}]*position:fixed;inset:0;z-index:3/.test(HTML));
+// ===== Round 16 — hero 2.5D depth engine: boost table, clamps, gyro unlock =====
+ok("r16: depth table boosts background 1.10 / keeps logo 1.00 / boosts foreground 1.20",
+  /bg:\s*\{ boost:1\.10, refX:16, refY:10, maxX:14, maxY:10, overscan:1\.06 \}/.test(HTML) &&
+  /logo:\s*\{ boost:1\.00 \}/.test(HTML) &&
+  /front: \{ boost:1\.20, refX:20, refY:12, maxX:24, maxY:18, tiltMax:4\.5 \}/.test(HTML));
+ok("r16: the layers are displace via translate3d inside their hard clamps",
+  /bg\.style\.transform="scale\("\+L\.bg\.overscan\+"\) translate3d\("/.test(HTML) &&
+  /heroClamp\(-p\.cx\*L\.bg\.refX\*L\.bg\.boost, -L\.bg\.maxX, L\.bg\.maxX\)/.test(HTML) &&
+  /heroClamp\(p\.cx\*L\.front\.refX\*L\.front\.boost, 0, L\.front\.maxX\)/.test(HTML) &&
+  /heroClamp\(p\.cy\*L\.front\.refY\*L\.front\.boost, -L\.front\.maxY, L\.front\.maxY\)/.test(HTML));
+ok("r16: the logo keeps its original 7/5px focal amplitude (0% change)",
+  /logo\.style\.translate=\(p\.cx\*7\)\.toFixed\(2\)\+"px "\+\(p\.cy\*5\)\.toFixed\(2\)\+"px"/.test(HTML));
+ok("r16: interpolation is 5% snappier (0.126 active / 0.06825 idle)",
+  /easeActive:0\.126/.test(HTML) && /easeIdle:0\.06825/.test(HTML) &&
+  /const ease=p\.touching\?L\.easeActive:L\.easeIdle;/.test(HTML));
+ok("r16: background and foreground PNGs carry will-change:transform",
+  /\.hero-plate\{[\s\S]{0,220}?will-change:transform/.test(HTML) &&
+  /\.hero\.hero-parallax-live \.layer-bg,\n\s*\.hero\.hero-parallax-live \.layer-front\{animation:none\}/.test(HTML));
+ok("r16: the hero clips its foreground (overflow:clip with an overflow-x fallback)",
+  /\.hero\{\n\s*position:fixed;inset:0;z-index:0;color:#FAF7F2;[\s\S]{0,400}?overflow:hidden;\n\s*overflow-x:hidden;\n\s*overflow:clip;/.test(HTML) &&
+  !/\.hero\{[^}]*overflow-y:auto/.test(HTML));
+ok("r16: the gyro is normalised to ±30deg around a 45deg handheld hold",
+  /heroClamp\(beta - HERO_HOLD_BETA, -HERO_TILT_DEG, HERO_TILT_DEG\)/.test(HTML) &&
+  /heroClamp\(g, -HERO_TILT_DEG, HERO_TILT_DEG\)/.test(HTML) &&
+  /HERO_TILT_DEG = 30, HERO_HOLD_BETA = 45/.test(HTML));
+ok("r16: iOS unlocks silently on the first tap with a single shared latch",
+  /window\.addEventListener\("touchstart", silentUnlock, \{once:true, passive:true\}\)/.test(HTML) &&
+  /window\.addEventListener\("click", silentUnlock, \{once:true, passive:true\}\)/.test(HTML) &&
+  /if\(unlockAsked\) return;/.test(HTML) &&
+  /requestPermission\(\)/.test(HTML) && /\.catch\(function\(\)\{\}\)/.test(HTML));
+ok("r16: no Enable-Gyroscope modal, toast, pill or floating button is rendered",
+  !/motion-pill/.test(HTML) && !/Enable motion/i.test(HTML) && !/Enable Gyroscope/i.test(HTML));
+ok("r16: the rAF loop parks itself while the document is hidden",
+  /document\.addEventListener\("visibilitychange"/.test(HTML) &&
+  /document\.visibilityState==="hidden"/.test(HTML) &&
+  /cancelAnimationFrame\(p\.raf\)/.test(HTML));
+ok("r16: reduced motion pins the plates flat instead of animating them",
+  /@media\(prefers-reduced-motion:reduce\)\{\n\s*\.hero-plate\{will-change:auto\}/.test(HTML) &&
+  /if\(HERO_REDUCED_MOTION\)\{[\s\S]{0,600}?bgPlate\.style\.transform="scale\("\+HERO_PARALLAX\.bg\.overscan\+"\) translate3d\(0,0,0\)"/.test(HTML));
 ok("hero dark artboard keeps a screen-reader heading for the landing",
   doc.querySelector(".hero-text .sr-only")?.tagName === "H1");
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
