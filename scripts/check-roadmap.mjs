@@ -238,51 +238,25 @@ await sleep(120);
 ok("roadmap: Reserve Seat navigates to enroll screen", !!doc.querySelector(".steps"));
 ok("roadmap: enroll shows student step (step 0)", /Student/.test(doc.querySelector(".steps")?.textContent || ""));
 
-// ---- 'View full syllabus' opens syllabus-only term detail (no tuition summary) ----
-doc.getElementById("done-btn")?.click(); await sleep(140);
-if(!doc.querySelector(".hero-text")){ win.eval('enroll=null; screen="home"; openTermId=null; render();'); await sleep(140); }
-// back to roadmap
-const navBtn2 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
-navBtn2?.click(); await sleep(120);
-win.eval("rmOpenTermDetail('term-1')");
-await sleep(140);
-ok("roadmap: term detail still reachable (hero CTA doorway) and rendered as term-main", !!doc.querySelector(".term-main"));
-ok("roadmap: syllabus window has no Tuition Summary (redundant)", !doc.querySelector(".term-side") && !/Tuition Summary/.test(doc.querySelector(".term-layout")?.textContent || ""));
-ok("roadmap: syllabus window has NO 'Build course workflow' button", !doc.querySelector(".term-layout .btn-wf"));
-ok("roadmap(r9/r5): the term detail anchors a full-width Enroll now CTA below the tabs", (() => {
-  const btns = [...doc.querySelectorAll(".term-layout .td-enroll")];
-  return btns.some(b => /Enroll now/.test(b.textContent || ""));
-})());
-ok("roadmap: back button jumps to masterclass roadmap", /← Back to masterclass roadmap/.test(doc.querySelector(".back-btn")?.textContent || ""));
-doc.querySelector(".back-btn")?.click(); await sleep(120);
-ok("roadmap: back button returns to the roadmap hub", !!doc.querySelector(".rm-track"));
+// ---- Round 19: the legacy Term Class Detail window is gone ----
+// Closing the form must land the visitor on the Studio Pipeline, never on a
+// blank or legacy route.
+win.eval("closeEnrollModal()"); await sleep(120);
+ok("roadmap(r19): closing the enrollment form leaves the Studio Pipeline", !!doc.querySelector("#app .rm-track") && doc.body.classList.contains("screen-roadmap"));
+ok("roadmap(r19): no legacy term-detail DOM can be reached", !doc.querySelector(".term-layout, .term-main, .term-rail, .td-strip, .td-tabs, .back-btn"));
 
-// Round 11: clicking anywhere on the module list opens the full syllabus.
-ok("roadmap(r11): module list area exists on the roadmap hub", !!doc.querySelector(".rm-mods"));
-doc.querySelector(".rm-mods")?.click(); await sleep(140);
-ok("roadmap(r11): clicking the module list opens the syllabus window", !!doc.querySelector(".term-main"));
-ok("roadmap(r11): syllabus Enroll now is a real CTA button", (() => {
-  const btn = doc.querySelector(".term-layout .cta-box");
-  return !!btn && /^enroll now$/i.test(btn.textContent || "");
-})());
-doc.querySelector(".back-btn")?.click(); await sleep(140);
-ok("roadmap(r11): back from syllabus returns to the roadmap hub", !!doc.querySelector(".rm-track"));
+// Round 11: the Stage cards own the curriculum now — no module list on the page.
+ok("roadmap(r11): no inline module list on the roadmap hub", !doc.querySelector("#app .rm-module-list") && !doc.querySelector("#app .rm-module-row"));
+doc.querySelectorAll("#app .rm-stage-card")[0]?.click(); await sleep(120);
+ok("roadmap(r11): clicking a Stage opens the Stage modal", !!doc.querySelector(".mp-overlay .mp-mod"));
+win.eval("closeModulePreview()"); await sleep(80);
+ok("roadmap(r19): closing the Stage modal returns to the hub", !!doc.querySelector(".rm-track") && !doc.querySelector(".mp-overlay"));
 
-// ---- Mobile: selecting a term box asks "View full syllabus?" (confirmation popup) ----
+// ---- Mobile: selecting a term box simply selects it (the popup is gone) ----
 win.matchMedia = () => ({ matches: true, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
-doc.querySelectorAll(".rm-stage")[0]?.click(); // Term 1 on a small screen
-await sleep(120);
-ok("roadmap(mobile): selecting a term box opens the 'View full syllabus?' popup", !!doc.querySelector(".legal-pop") && /View full syllabus/.test(doc.querySelector(".legal-pop")?.textContent || ""));
-ok("roadmap(mobile): popup has Yes + Cancel actions", /Yes, view syllabus/.test(doc.querySelector(".legal-pop")?.textContent || "") && /Cancel/.test(doc.querySelector(".legal-pop")?.textContent || ""));
-// Cancel keeps the user on the roadmap.
-doc.querySelector(".legal-pop #syl-no")?.click(); await sleep(80);
-ok("roadmap(mobile): Cancel closes the popup and stays on the roadmap", !doc.querySelector(".legal-pop") && !!doc.querySelector(".rm-track"));
-// Yes opens the full syllabus.
-doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(80);
-doc.querySelector(".legal-pop #syl-yes")?.click(); await sleep(120);
-ok("roadmap(mobile): Yes opens the full syllabus (term-main)", !!doc.querySelector(".term-main"));
-doc.querySelector(".back-btn")?.click(); await sleep(120);
-// restore desktop behavior for the rest of the flow
+doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(120);
+ok("roadmap(mobile): selecting a term box selects it with no popup", !doc.querySelector(".legal-pop") && !!doc.querySelector("#app .rm-stage.selected"));
+ok("roadmap(mobile): the retired syllabus popup is gone", !/openSyllabusConfirm|#syl-yes/.test(HTML));
 win.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
 
 // ---- Inactive term (Term 2): Tuition Summary CTA becomes "Join the pool" ----

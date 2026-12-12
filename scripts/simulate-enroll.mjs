@@ -75,11 +75,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function helpers(doc, win) {
   const footBtns = () => {
-    const foot = doc.querySelector("#app .foot");
+    const foot = doc.querySelector(".ep-foot");
     return foot ? Array.from(foot.querySelectorAll("button")) : [];
   };
   const curStep = () => {
-    const steps = doc.querySelectorAll("#app .steps .step");
+    const steps = doc.querySelectorAll(".ep-overlay .steps .step");
     return Array.from(steps).findIndex((s) => s.className.includes("cur"));
   };
   const findBtn = (text) => footBtns().find((b) => b.textContent === text);
@@ -102,16 +102,14 @@ async function runPersona(p) {
   const trace = [];
   const step = () => H.curStep();
 
-  // 1. Landing "Enroll now" opens the active term's full syllabus page, then
-  //    the syllabus "Enroll now" CTA starts the enroll flow (Enroll tab removed).
-  const heroCta = doc.querySelector(".hero-text .cta-box");
+  // 1. Landing "Enroll now" resolves the active term, lands on the Studio
+  //    Pipeline and opens that term's enrollment form in one press (r19).
+  const heroCta = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Enroll now/.test(b.textContent || ""));
   if (!heroCta) return { ok: false, error: "hero Enroll-now CTA not found", trace, errors };
   heroCta.click();
-  trace.push(`hero Enroll CTA -> syllabus page`);
-  const sylCta = doc.querySelector(".term-layout .cta-box");
-  if (!sylCta) return { ok: false, error: "syllabus Enroll-now CTA not found after hero click", trace, errors };
-  sylCta.click();
-  trace.push(`syllabus Enroll CTA -> step ${step()}`);
+  await sleep(150);
+  if (!doc.querySelector(".ep-overlay")) return { ok: false, error: "enrollment modal not opened by the hero CTA", trace, errors };
+  trace.push(`hero Enroll CTA -> enroll modal, step ${step()}`);
   if (step() !== 0) return { ok: false, error: `expected step 0, got ${step()}`, trace, errors };
 
   // 2. Step 0 — Student + parent info
@@ -192,7 +190,7 @@ async function runPersona(p) {
   }
 
   // 5. Step 3 — Review: capture total from the realtime tuition summary column, then submit
-  const totEl = doc.querySelector("#app .enroll-summary .es-total b");
+  const totEl = doc.querySelector(".ep-overlay .enroll-summary .es-total b");
   const total = totEl ? totEl.textContent.trim() : "—";
   const sub = H.submitBtn();
   if (!sub || sub.disabled) return { ok: false, error: "Submit disabled at step 3", trace, errors };
@@ -201,7 +199,7 @@ async function runPersona(p) {
   await sleep(60); // let async submitEnroll resolve
 
   // 6. Confirmation screen
-  const conf = doc.querySelector("#app .conf");
+  const conf = doc.querySelector(".ep-overlay .conf");
   const refEl = conf ? conf.querySelector(".ref") : null;
   const ref = refEl ? refEl.textContent.trim() : null;
   const mailSent = conf ? /Confirmation emails have been sent/.test(conf.textContent) : false;
@@ -269,8 +267,8 @@ async function runStuckServerTest() {
   const doc = win.document;
   await sleep(300);
   const H = helpers(doc, win);
-  doc.querySelector(".hero-text .cta-box")?.click(); // hero CTA -> syllabus page (tab removed)
-  doc.querySelector(".term-layout .cta-box")?.click(); // syllabus Enroll CTA -> enroll flow
+  Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Enroll now/.test(b.textContent || ""))?.click(); // hero CTA -> enroll modal
+  await sleep(150);
   H.setInput("e-student", "Stuck Tester");
   H.setInput("e-parent", "Parent of Stuck");
   H.setInput("e-email", "stuck@example.com");
@@ -288,7 +286,7 @@ async function runStuckServerTest() {
   await sleep(16500);
   const subAfter = H.submitBtn();
   const btnText = subAfter ? subAfter.textContent : "(no button)";
-  const errEl = doc.querySelector("#app .err");
+  const errEl = doc.querySelector(".ep-overlay .err, #app .err");
   const errText = errEl ? errEl.textContent : "";
   const notStuck = subAfter && !subAfter.disabled && /Submit/.test(btnText);
   const hasTimeoutMsg = /didn't respond in time/.test(errText);
@@ -324,8 +322,8 @@ for (const r of rows) {
   );
   if (!r.ok) {
     console.log("    ↳ error: " + r.error);
-    for (const t of r.trace) console.log("      · " + t);
-    if (r.errors.length) console.log("      · page errors: " + r.errors.join("; "));
+    for (const t of (r.trace || [])) console.log("      · " + t);
+    if ((r.errors || []).length) console.log("      · page errors: " + r.errors.join("; "));
   }
 }
 console.log("-".repeat(100));

@@ -43,7 +43,7 @@ let pass = 0, fail = 0;
 // Round 5: there is no floating home icon any more — each inner view carries
 // its own top-left back pill. The harness returns to the landing by pressing it.
 function goHome(){
-  const back=doc.querySelector("#app .rm-back")||doc.querySelector("#app .back-btn");
+  const back=doc.querySelector("#app .rm-back");
   if(back){ back.click(); return; }
   const heroCta=Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b)=>/Navigate Masterclass Roadmap/.test(b.textContent||""));
   if(!heroCta){ win.screen="home"; win.render(); }
@@ -266,7 +266,12 @@ ok("r8: desktop hero column is capped by the viewport, not a 900px box", /\.hero
 // Landing "Enroll now" leads to the full syllabus page of the current active
 // term (early-bird term), not straight into enroll. The syllabus page carries
 // its own "Enroll now" CTA that starts the enrollment flow for that term.
-ok("landing: Enroll now opens the active term's full syllabus page", /cta\.onclick=\(\)=>\{[^}]*openTermId=ebTerm\.id;[^}]*screen="terms"/.test(HTML));
+// Round 19: "Enroll now" resolves the ACTIVE term from the 2027 calendar and
+// opens that term's enrollment form as a modal over the Studio Pipeline.
+ok("r19 landing: Enroll now resolves the active term and opens its form",
+  /cta\.onclick=\(\)=>\{ openActiveTermEnrollment\(\); \}/.test(HTML) &&
+  /function openActiveTermEnrollment\(\)\{[\s\S]{0,900}?getActiveEnrollmentTerm\(now\)/.test(HTML) &&
+  !/cta\.onclick=[^;]*term-1/.test(HTML));
 
 // Footer always visible
 ok("landing hides the external footer on the artboard hero", /body\.screen-home \.footer,body\.screen-home \.footer\.hidden\{display:none\}/.test(HTML));
@@ -366,8 +371,11 @@ ok("r9: dark theme secondary text brightened (ink6 #B4C6D2)", /--ink6:#B4C6D2/.t
 ok("r9: explore FAB icon removed (no .explore-fab CSS)", !/\.explore-fab\{/.test(HTML));
 ok("r9: explore popup CSS removed (no .explore-pop)", !/\.explore-pop\{/.test(HTML));
 ok("r9: tablet (880–1199) text scaled down ~20%", /@media\(min-width:880px\) and \(max-width:1199px\)\{ html\{font-size:80%\}/.test(HTML));
-ok("r9: enrollment step-0 back button jumps to masterclass roadmap", /else back\.onclick=\(\)=>\{ screen="roadmap"; render\(\); scrollTop\(\)/.test(HTML));
-ok("r12: term detail shows a full-width Enroll-now / Join-the-pool CTA anchored below the tabs", /renderTermTimeline\(paneContent,t\)/.test(HTML) && /const ph=phaseForTerm\(t,new Date\(\)\)/.test(HTML) && /cta\.className="td-enroll"/.test(HTML) && /btn-label">Enroll now/.test(HTML) && /btn-label">Join the pool/.test(HTML));
+ok("r19: enrollment step-0 back button closes the modal onto the pipeline", /else back\.onclick=\(\)=>\{ closeEnrollModal\(\); \}/.test(HTML));
+ok("r19: the legacy Term Class Detail window is gone (no renderer, CSS, or route)", (() => {
+  const dead = ["renderTermDetail","renderTermLeft","renderTermCurriculum","renderTermTimeline","renderTermFilmstrip","renderTermSidebar","currThumb","TD_STRIPS","termStripFor","poolSectionTwo","rmOpenTermDetail","beforeEnterTermDetail","openTermId"];
+  return dead.every((n) => !new RegExp("\\b" + n + "\\b").test(HTML));
+})());
 
 // ===== Round 11 — CTA button styling, roadmap stage spotlight =====
 ok("r11: .cta-box has a real base CTA-button look (accent fill, white bold text)", /\.cta-box\{[^}]*cursor:pointer[^}]*background:var\(--accent\)[^}]*color:#fff[^}]*border-radius:12px[^}]*font-weight:800/.test(HTML));
@@ -386,13 +394,17 @@ ok("r13/r17: no 'Full syllabus' CTA in the footer OR the Progressive Stages head
   !/id="rm-syllabus"/.test(HTML) && !/\.rm-syllabus\{/.test(HTML) &&
   !/rm-syllabus-link/.test(HTML) && !/<a[^>]*>\s*Full syllabus/.test(HTML) &&
   !/data-nav="term-detail"/.test(HTML) &&
-  /beforeEnterTermDetail=\(termId\)=>\{/.test(HTML));
+  !/beforeEnterTermDetail/.test(HTML));
 ok("tuition summary uses compact vertical spacing without auto-pushing checkout", /\.rm-est\{[^}]*display:flex;flex-direction:column;gap:12px/.test(HTML) && !/rm-est-checkout\{margin-top:auto/.test(HTML));
 ok("promo pills expose detail strips and deep-midnight hover/focus tooltips", /\.rm-promo-detail\{[^}]*background:#EFECE6;color:#5C554C/.test(HTML) && /\.rm-pill-tooltip\{[^}]*background:var\(--cord-midnight-sink\);color:var\(--cord-mist\)/.test(HTML) && /\.rm-pill:hover \.rm-pill-tooltip,\.rm-pill:focus-visible \.rm-pill-tooltip\{opacity:1;visibility:visible\}/.test(HTML));
 ok("test drive is grouped and savings are emphasized beside the total", /\.rm-testdrive\{[^}]*justify-content:space-between[^}]*background:rgba\(239,236,230,\.7\)/.test(HTML) && /\.rm-price-total\{[^}]*justify-content:space-between/.test(HTML) && /\.rm-savings-pill\{[^}]*background:rgba\(92,225,230,\.16\);color:var\(--cord-cyan\)/.test(HTML));
-ok("r11: first back button below the enrollment form jumps to the masterclass roadmap", /if\(enroll\.step>0\) back\.onclick=.*else back\.onclick=\(\)=>\{ screen="roadmap"/s.test(HTML));
+ok("r19: first back button below the enrollment form steps back, then closes", /if\(enroll\.step>0\) back\.onclick=.*else back\.onclick=\(\)=>\{ closeEnrollModal\(\)/s.test(HTML));
 ok("r7: flexible media — images/svg scale to container", /img,svg,video,canvas\{max-width:100%;height:auto/.test(HTML));
-ok("r7: flexible media — aspect-ratio on media containers", /aspect-ratio:1\/1/.test(HTML));
+// Round 19 retired the only square-thumb container (the term-detail strip), so
+// the flexible-media guarantee is checked on the frames that remain.
+ok("r7: flexible media — uncropped images scale to their container",
+  /\.home-gallery-item img ?\{[^}]*width: 100%; height: auto/.test(HTML) &&
+  /\.gallery-lb-card img\{[^}]*object-fit:contain/.test(HTML.replace(/\s+/g," ")));
 ok("r7: orientation — landscape short-viewport adjustments", /@media\(orientation:landscape\) and \(max-height:560px\)/.test(HTML));
 ok("r7: accessibility — prefers-reduced-motion respected", /prefers-reduced-motion:reduce/.test(HTML));
 ok("r7: accessibility — focus-visible outline", /:focus-visible\{outline:2px solid var\(--focus\)/.test(HTML));
@@ -695,68 +707,69 @@ await sleep(40);
 ok("closing an artwork lightbox keeps the all-artworks browser open", !!doc.querySelector(".artwork-browser") && !doc.querySelector(".gallery-lb"));
 doc.querySelector(".artwork-browser-close")?.click(); await sleep(40);
 ok("roadmap artwork browser closes without leaving the roadmap", !doc.querySelector(".artwork-browser") && !!doc.querySelector(".rm-track"));
-ok("mobile milestone labels wrap into separate halves", /@media\(max-width:520px\)\{[\s\S]*?\.tl-lbl\{width:50%;white-space:normal;transform:none/.test(HTML));
+ok("r19: term-detail milestone bar deleted with the view (no .tl-lbl rules)", !/\.tl-lbl/.test(HTML));
 
-win.eval("rmOpenTermDetail('term-1')"); await sleep(140);   // hero CTA doorway (header link removed in r17)
-ok("term detail: 2/3 syllabus card + 1/3 gallery rail (.term-main / .term-rail)", !!doc.querySelector("#app .term-layout") && !!doc.querySelector("#app .term-main") && !!doc.querySelector("#app .term-rail") && !doc.querySelector("#app .term-side"));
-ok("term detail gallery is the clipped drag filmstrip, not a grid wall", !doc.querySelector("#app .home-gallery-grid") && !!doc.querySelector("#app .td-strip"));
-ok("term detail: NO Tuition Summary in this window (redundant)", !/Tuition Summary/.test(doc.querySelector("#app .term-layout")?.textContent || ""));
-ok("term detail: 'Build course workflow' button removed from syllabus", !doc.querySelector("#app .term-layout .btn-wf"));
-ok("term detail: perk pill badge in header (studio lab access)", /Free Off-Peak Studio Lab Access at Upper Bonifacio Studio/.test(doc.querySelector("#app").textContent));
-ok("term detail: curriculum flow — 4 rows + 4 thumbnails", doc.querySelectorAll("#app .curr-row").length === 4 && doc.querySelectorAll("#app .curr-thumb svg").length === 4);
-ok("term detail: curriculum module dates + days (no 'Final' word)", (() => {
-  const t = doc.querySelector("#app").textContent;
-  return !/Final:/.test(t) && /Curriculum/.test(t) && /sessions · (Online|Face-to-Face)/.test(t);
-})());
-ok("term detail: timeline — 2 milestone markers", doc.querySelectorAll("#app .tl-dot").length === 2 && /Week 7 · Midterms/.test(doc.querySelector("#app").textContent) && /Week 12 · Final Projects/.test(doc.querySelector("#app").textContent));
-// The milestone markers carry the campaign anchors — the same dates the
-// payment plan bills against — written the way a parent reads them.
+// ===== Round 19 — landing "Enroll now" is the only doorway into enrollment =====
 {
-  const term = serverTerms[0];
-  const ms = serverMilestones(term);
-  const t = doc.querySelector("#app").textContent || "";
-  ok("term detail: week-7 milestone shows the campaign anchor date",
-    t.includes(serverFormatDate(ms.mid)) && t.includes("Week 7 · Midterms"));
-  ok("term detail: week-12 milestone shows the campaign anchor date",
-    t.includes(serverFormatDate(ms.final)) && t.includes("Week 12 · Final Projects"));
-  ok("term detail: term range reads in long format",
-    t.includes(`${serverFormatDate(term.startDate)} – ${serverFormatDate(term.endDate)}`));
-  ok("term detail: no raw ISO date is shown to the user",
-    !/\b20\d\d-\d\d-\d\d\b/.test(t));
+  goHome(); await sleep(120);
+  const enrollCta = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Enroll now/.test(b.textContent || ""));
+  enrollCta?.click(); await sleep(200);
+  const ov = doc.querySelector(".ep-overlay");
+  ok("r19: landing Enroll now lands on the Studio Pipeline", !!doc.querySelector(".rm-track") && doc.body.classList.contains("screen-roadmap"));
+  ok("r19: landing Enroll now opens the enrollment form as a modal", !!ov && !!doc.querySelector(".ep-card .ep-shell"));
+  ok("r19: the modal is pre-configured for the ACTIVE term (Term 1 in Dec 2026)",
+    /TERM 1 •/.test(doc.querySelector(".ep-overlay .mp-kicker")?.textContent || "") &&
+    /Character Concept Design/.test(doc.querySelector(".ep-overlay .mp-title")?.textContent || ""));
+  ok("r19: the active term is selected on the pipeline behind the modal",
+    doc.querySelector("#app .rm-stage.selected")?.textContent.includes("Character Concept Design"));
+  ok("r19: the form opens on step 1 of 4 with the live tuition summary",
+    !!doc.querySelector(".ep-overlay .steps") && !!doc.querySelector(".ep-overlay .enroll-summary"));
+  win.eval("closeEnrollModal()"); await sleep(120);
+  ok("r19: closing the form leaves the visitor on the Studio Pipeline, term still selected",
+    !doc.querySelector(".ep-overlay") && !!doc.querySelector("#app .rm-track") &&
+    !!doc.querySelector("#app .rm-stage.selected") && doc.body.classList.contains("screen-roadmap"));
+  ok("r19: every Stage modal still works after closing enrollment",
+    (() => { doc.querySelector("#app .rm-stage-card")?.click(); return !!doc.querySelector(".mp-overlay"); })());
+  win.eval("closeModulePreview()"); await sleep(60);
+  ok("r19: the looping artwork box survives (pool + dots intact)",
+    doc.querySelectorAll("#app .rm-spot-slide").length === win.eval("RM_ARTWORK_POOL.length") &&
+    doc.querySelectorAll("#app .rm-spotlight-dot").length === win.eval("RM_ARTWORK_POOL.length"));
 }
-ok("term detail: no separate milestones section (milestones-row removed)", !doc.querySelector(".milestones-row"));
-ok("term detail: NO 'Where to read policies' pointer", !/Where to read policies/.test(doc.querySelector("#app").textContent));
-ok("term detail: back button jumps to masterclass roadmap ('← Back to masterclass roadmap')", /← Back to masterclass roadmap/.test(doc.querySelector(".back-btn")?.textContent || ""));
-ok("term detail: back pill is the editorial 13px pill at the top-left of the panel", /\.back-btn\{[\s\S]{0,300}?font-size:13px;font-weight:600/.test(HTML) && /\.back-btn\{[\s\S]{0,300}?border:1px solid var\(--ed-edge\)/.test(HTML));
-ok("term detail: policies & payment NOT shown here (only in enroll)", (() => {
-  const t = doc.querySelector("#app").textContent;
-  return !/Withdrawal|Payment order|Do not send money|Security Bank|0000007820893/.test(t);
-})());
-ok("term detail: clock status badge present (countdown or in-progress)", !!doc.querySelector(".tld-pill-clock"));
-ok("term detail: clock badge reads 'Starts in' (countdown) or 'Term in progress'", /Starts in|Term in progress/.test(doc.querySelector(".tld-pill-clock")?.textContent || ""));
-ok("term detail: readable start–end dates (no raw ISO)", (() => {
-  const t = doc.querySelector("#app").textContent;
-  return /January|February|March|April|May|June|July|August|September|October|November|December/.test(t) && !/\d{4}-\d{2}-\d{2}/.test(t);
-})());
-ok("term detail: no bank name shown in app", !/Security Bank/.test(doc.querySelector("#app").textContent));
-ok("term detail: no account number shown in app", !/0000007820893/.test(doc.querySelector("#app").textContent));
+
+// ===== Round 19 — the schedule resolver behind "Enroll now" =====
+{
+  const resolver = (iso) => win.eval(`getActiveEnrollmentTerm(new Date("${iso}"))`);
+  const t1 = resolver("2026-12-07T00:00:00+08:00");
+  const t2 = resolver("2027-05-10T00:00:00+08:00");
+  const t2End = resolver("2027-08-29T23:59:59+08:00");
+  const t3 = resolver("2027-08-30T00:00:00+08:00");
+  ok("r19 resolver: Term 1 is active before 2027-05-10", t1.termNumber === 1 && t1.term.index === 1 && /Character Concept Design/.test(t1.term.name));
+  ok("r19 resolver: Term 2 opens 2027-05-10 in Manila time", t2.termNumber === 2 && /Original Content Production/.test(t2.term.name));
+  ok("r19 resolver: Term 2 is still active up to 2027-08-29 23:59:59", t2End.termNumber === 2);
+  ok("r19 resolver: Term 3 opens 2027-08-30 in Manila time", t3.termNumber === 3 && /Animation Production/.test(t3.term.name));
+  ok("r19 resolver: the term window table is declared once, newest first",
+    /ACTIVE_TERM_WINDOWS=\[\s*\{termNumber:3, from:"2027-08-30T00:00:00\+08:00"\},\s*\{termNumber:2, from:"2027-05-10T00:00:00\+08:00"\}/.test(HTML));
+  ok("r19 resolver: ?previewTerm=1|2|3 overrides the clock for QA",
+    /function previewTermOverride\(\)\{[\s\S]{0,220}?previewTerm=\(1\|2\|3\)/.test(HTML) &&
+    /if\(preview\)\{ termNumber=preview; \}/.test(HTML));
+}
 
 // ======================= ENROLL — reached via roadmap "Reserve Seat" CTA (no bank) =======================
 // Back to the roadmap hub, then Reserve Seat on the active term → enroll wizard.
-win.eval("rmOpenTermDetail('term-1')"); await sleep(140);   // → term detail (header link removed in r17)
-doc.querySelector("#app .td-enroll")?.click(); await sleep(140); // term detail → enroll
-await sleep(100);
+doc.querySelector("#app #rm-reserve")?.click(); await sleep(200);   // Tuition Summary → enroll modal
+ok("r19: Reserve Seat on the pipeline opens the enrollment modal", !!doc.querySelector(".ep-overlay .enroll-summary"));
+await sleep(60);
 const setVal = (id, v) => { const n = doc.getElementById(id); if (!n) return; n.value = v; n.dispatchEvent(new win.Event("input", { bubbles: true })); };
 setVal("e-student", "Test Student");
 setVal("e-parent", "Ana Dela Cruz");
 setVal("e-email", "ana@example.com");
-const conts = () => Array.from(doc.querySelectorAll(".foot button")).find((b) => b.textContent === "Continue");
+const conts = () => Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => b.textContent === "Continue");
 conts()?.click(); await sleep(80); // step 0 -> 1 (plan)
 // Task J — selecting "Individual Modules" opens a module-selection popup;
-// closing it updates the tuition breakdown realtime.
+// closing it updates the tuition breakdown realtime (then back to Early Bird).
 const _modsPlan = doc.querySelector("[data-ep='modules']");
 if (_modsPlan) {
-  _modsPlan.click(); await sleep(120);
+  _modsPlan.click(); await sleep(160);
   ok("taskJ modules: selecting Individual Modules opens a module-selection popup", !!doc.querySelector(".mod-pop"));
   const _modBtns = doc.querySelectorAll(".mod-pop .mod-list .wf-mod");
   if (_modBtns.length >= 2) {
@@ -764,35 +777,37 @@ if (_modsPlan) {
     _modBtns[1].click(); await sleep(40);
     ok("taskJ modules: popup shows a realtime running total", /\d/.test(doc.querySelector(".mod-pop .mod-foot")?.textContent || ""));
   }
-  doc.querySelector(".mod-pop .pop-x")?.click(); await sleep(120);
+  doc.querySelector(".mod-pop .pop-x")?.click(); await sleep(160);
   ok("taskJ modules: closing the popup removes it", !doc.querySelector(".mod-pop"));
+  doc.querySelector(".ep-overlay [data-ep='earlyBird']")?.click(); await sleep(180);
 }
-conts()?.click(); await sleep(80); // step 1 -> 2 (payment)
-await sleep(80);
-ok("enroll payment step reached (payment schedule shown)", /Payment schedule|Prospective payment schedule|No payments online/.test(doc.querySelector("#app").textContent));
-ok("enroll payment: no bank name in app", !/Security Bank/.test(doc.querySelector("#app").textContent));
-ok("enroll payment: no account number in app", !/0000007820893/.test(doc.querySelector("#app").textContent));
-ok("enroll payment: value-added perk shown", /free facility use|Value-added/.test(doc.querySelector("#app").textContent));
+conts()?.click(); await sleep(160); // step 1 -> 2 (payment)
+await sleep(120);
+const panelText = () => doc.querySelector(".ep-overlay")?.textContent || "";
+ok("enroll payment step reached (payment schedule shown)", /Payment schedule|Prospective payment schedule|No payments online/.test(panelText()));
+ok("enroll payment: no bank name in app", !/Security Bank/.test(panelText()));
+ok("enroll payment: no account number in app", !/0000007820893/.test(panelText()));
+ok("enroll payment: value-added perk shown", /free facility use|Value-added/.test(panelText()));
 // Due dates are shown the way a parent reads them, never as raw ISO.
 ok("enroll payment: due dates are in long format", (() => {
-  const rows = Array.from(doc.querySelectorAll("#app .es-pay")).map((n) => n.textContent || "");
+  const rows = Array.from(doc.querySelectorAll(".ep-overlay .es-pay")).map((n) => n.textContent || "");
   const withDates = rows.filter((r) => /due|·/.test(r));
   if (!withDates.length) return false;
   return withDates.every((r) => !/\b20\d\d-\d\d-\d\d\b/.test(r));
 })());
 
 // ---- step 2 -> 3 (review) : policies + reading emphasis before submit ----
-conts()?.click(); await sleep(90);
-ok("enroll review: reached review step (Submit enrollment button)", /Submit enrollment/.test(doc.querySelector("#app").textContent));
-ok("enroll review: policies emphasized - read before submit", /Please read before you submit/.test(doc.querySelector("#app").textContent));
+conts()?.click(); await sleep(160);
+ok("enroll review: reached review step (Submit enrollment button)", /Submit enrollment/.test(panelText()));
+ok("enroll review: policies emphasized - read before submit", /Please read before you submit/.test(panelText()));
 ok("enroll review: policies content shown (non-stackable, withdrawal, refunds, payment order)", (() => {
-  const t = doc.querySelector("#app").textContent;
+  const t = panelText();
   return /Non-stackable/.test(t) && /Withdrawal/.test(t) && /Refunds/.test(t) && /Payment/.test(t);
 })());
 ok("enroll review: acknowledgment checkbox present", !!doc.querySelector("#e-policy"));
 // parent fields were filled on step 0; submit should stay disabled until the checkbox is checked
 await sleep(40);
-const subBtn = () => Array.from(doc.querySelectorAll(".foot button")).find((b) => /Submit enrollment/.test(b.textContent));
+const subBtn = () => Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => /Submit enrollment/.test(b.textContent));
 ok("enroll review: submit disabled until policies acknowledged", subBtn()?.disabled === true);
 const cb = doc.querySelector("#e-policy");
 cb.checked = true; cb.dispatchEvent(new win.Event("input", { bubbles: true }));
@@ -806,7 +821,7 @@ ok("enroll: realtime tuition summary recomputes from enroll state", /function re
 
 // Round 8: Done returns to the landing page; Check email opens CSDA's
 // confirmation response to the recipient (the parent/guardian email).
-ok("r8: enrollment 'Done' button returns to the landing page (screen=home)", /done-btn"\)\.onclick=\(\)=>\{[^}]*screen="home"/.test(HTML) && /done-btn"\)\.onclick[\s\S]{0,120}?render\(\)/.test(HTML));
+ok("r19: enrollment 'Done' closes the modal onto the Studio Pipeline", /done-btn"\)\.onclick=\(\)=>\{ enroll=null; closeEnrollModal\(\); render\(\); scrollTop\(\); \}/.test(HTML));
 ok("r8: enrollment inbox is the registrar's gmail", /enrollmentInbox:"horizonenrollments\.csda@gmail\.com"/.test(HTML));
 
 // ===== Check email shows the confirmation the recipient received ==========
@@ -839,7 +854,7 @@ ok("dev: Nino Jose B. Seriosa credited as developer & concept (source + footer)"
   await sleep(160);
 }
 if(!doc.querySelector(".hero-text")){ goHome(); await sleep(160); }
-if(!doc.querySelector(".hero-text")){ win.screen="home"; win.openTermId=null; win.render(); await sleep(160); }
+if(!doc.querySelector(".hero-text")){ win.eval('screen="home"; render();'); await sleep(160); }
 const navBtn2 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
 navBtn2?.click(); await sleep(120);   // hero Navigate button → roadmap (hub)
 ok("roadmap: pipeline removed (no pipe-graph)", !doc.querySelector(".pipe-graph"));
@@ -940,24 +955,20 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
 // recipient got, then press Done and make sure we are back on the landing
 // page.
 {
-  goHome(); await sleep(100);
-  const nav3 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
-  nav3?.click(); await sleep(140);
-  // Pick Term 1 (the term that is open for enrollment) before opening its
-  // syllabus — earlier checks left the roadmap on Term 2.
-  doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(140);
-  win.eval("rmOpenTermDetail('term-1')"); await sleep(160);
-  Array.from(doc.querySelectorAll("#app .td-enroll, #app .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
-  await sleep(160);
+  // Round 19: "Enroll now" is the whole doorway — it resolves the active term,
+  // lands on the Studio Pipeline and opens that term's form in one press.
+  win.eval("closeEnrollModal(); enroll=null; screen=\"home\"; render();"); await sleep(160);
+  Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
+  await sleep(250);
 
   setVal("e-student", "Preview Student");
   setVal("e-parent", "Preview Parent");
   setVal("e-email", "preview@example.com");
 
-  const cont = () => Array.from(doc.querySelectorAll(".foot button")).find((b) => b.textContent === "Continue");
-  cont()?.click(); await sleep(100);   // step 0 -> 1 (plan)
-  cont()?.click(); await sleep(140);   // step 1 -> 2 (payment)
-
+  const cont = () => Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => b.textContent === "Continue");
+  cont()?.click(); await sleep(300);   // step 0 -> 1 (plan)
+  cont()?.click(); await sleep(300);   // step 1 -> 2 (payment)
+  await sleep(100);
   // Pick the 3-installment plan so the preview shows the 50/30/20 split.
   const schedSel = doc.getElementById("e-sched2") || doc.getElementById("e-sched");
   ok("confirmation: the payment schedule can be set to the 3-installment plan",
@@ -965,22 +976,22 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
   if (schedSel) {
     schedSel.value = "installments";
     schedSel.dispatchEvent(new win.Event("change", { bubbles: true }));
-    await sleep(120);
+    await sleep(200);
   }
-  const rows = Array.from(doc.querySelectorAll("#app .es-pay")).map((n) => (n.textContent || "").replace(/\s+/g, " ").trim());
+  const rows = Array.from(doc.querySelectorAll(".ep-overlay .es-pay")).map((n) => (n.textContent || "").replace(/\s+/g, " ").trim());
   ok("confirmation: the enrollment screen shows the 50/30/20 split with long dates",
     rows.some((r) => /50% down/.test(r)) &&
       rows.some((r) => /30% mid-term/.test(r) && /February 22, 2027/.test(r)) &&
       rows.some((r) => /20% final/.test(r) && /March 29, 2027/.test(r)));
 
-  cont()?.click(); await sleep(140);   // step 2 -> 3 (review)
+  cont()?.click(); await sleep(300);   // step 2 -> 3 (review)
   const ack = doc.querySelector("#e-policy");
   if (ack) { ack.checked = true; ack.dispatchEvent(new win.Event("change", { bubbles: true })); }
-  await sleep(60);
-  Array.from(doc.querySelectorAll(".foot button")).find((b) => /Submit enrollment/.test(b.textContent || ""))?.click();
-  await sleep(300);
+  await sleep(100);
+  Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => /Submit enrollment/.test(b.textContent || ""))?.click();
+  await sleep(500);
 
-  const conf = doc.querySelector("#app .conf");
+  const conf = doc.querySelector(".ep-overlay .conf, .ep-card .conf");
   ok("confirmation: the seat is confirmed with a reference number", !!conf && !!conf.querySelector(".ref"));
   ok("confirmation: 'Done' and 'Check email' are both offered",
     !!doc.getElementById("done-btn") && !!doc.getElementById("check-email-btn"));
@@ -1018,37 +1029,34 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
 
   // --- Done goes back to the landing page ---
   doc.getElementById("done-btn")?.click(); await sleep(160);
-  ok("confirmation: 'Done' returns to the landing page",
-    !doc.querySelector("#app .conf") && !!doc.querySelector(".hero-text") && !doc.querySelector("#app .steps"));
+  ok("r19: 'Done' closes the modal and leaves the Studio Pipeline (active term selected)",
+    !doc.querySelector(".ep-overlay") && !!doc.querySelector("#app .rm-track") &&
+    !!doc.querySelector("#app .rm-stage.selected"));
 
   // --- When the email was never sent, it must not read as delivered ---
   {
     const realFetch = win.fetch;
     win.fetch = async () => ({ ok: true, json: async () => ({ ok: true, reference: "CSDA-2027-NOMAIL", emails: { familySent: false, registrarSent: false } }) });
-    goHome(); await sleep(120);
-    const nav4 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
-    nav4?.click(); await sleep(140);
-    doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(140);
-    win.eval("rmOpenTermDetail('term-1')"); await sleep(160);
-    Array.from(doc.querySelectorAll("#app .td-enroll, #app .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
-    await sleep(160);
+    win.eval("closeEnrollModal(); enroll=null; screen=\"home\"; render();"); await sleep(160);
+    Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
+    await sleep(250);
     setVal("e-student", "No Mail Student");
     setVal("e-parent", "No Mail Parent");
     setVal("e-email", "nomail@example.com");
-    const cont2 = () => Array.from(doc.querySelectorAll(".foot button")).find((b) => b.textContent === "Continue");
+    const cont2 = () => Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => b.textContent === "Continue");
     cont2()?.click(); await sleep(100);
     cont2()?.click(); await sleep(140);
     cont2()?.click(); await sleep(140);
     const ack2 = doc.querySelector("#e-policy");
     if (ack2) { ack2.checked = true; ack2.dispatchEvent(new win.Event("change", { bubbles: true })); }
     await sleep(60);
-    Array.from(doc.querySelectorAll(".foot button")).find((b) => /Submit enrollment/.test(b.textContent || ""))?.click();
+    Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => /Submit enrollment/.test(b.textContent || ""))?.click();
     await sleep(300);
 
     const btn = doc.getElementById("check-email-btn");
     ok("confirmation: an unsent email is not presented as delivered",
       !!btn && btn.textContent.trim() === "Preview email" &&
-        /could not be sent/i.test(doc.querySelector("#app .conf")?.textContent || ""));
+        /could not be sent/i.test(doc.querySelector(".ep-card .conf")?.textContent || ""));
     btn?.click(); await sleep(160);
     const card2 = doc.querySelector(".mail-card");
     ok("confirmation: the preview of an unsent email says so",
