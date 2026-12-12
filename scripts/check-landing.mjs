@@ -104,11 +104,9 @@ ok("hero loop still includes the December banner", HTML.includes('"/art/december
 ok("hero crossfade transition defined (opacity 1.4s)", /transition:opacity 1\.4s ease/.test(HTML));
 ok("hero rotation interval is 7000ms (7s exposure)", /HERO_EXPOSURE_MS\s*=\s*7000/.test(HTML) && HTML.includes("}, HERO_EXPOSURE_MS)"));
 ok("hero rotation crossfades by swapping active and next layers", /next\.classList\.add\("active"\);[\s\S]*?current\.classList\.remove\("active"\)/.test(HTML));
-ok("hero artwork zooms in just 15% over the cycle", /HERO_ZOOM_MAX\s*=\s*0\.15/.test(HTML) && /\(1\+HERO_ZOOM_MAX\)/.test(HTML));
-ok("hero assigns every artwork its own randomised drift", /function heroRandomZoom/.test(HTML) && /heroPickPattern\(\)/.test(HTML) && /dataset\.heroZoomTo/.test(HTML));
-ok("hero drift runs on a 7s transform transition", /transition:opacity 1\.4s ease,transform 7s/.test(HTML));
-ok("hero drift directions cover left-right, right-left and both diagonals", /HERO_PATTERNS/.test(HTML) && /name:"left-to-right"/.test(HTML) && /name:"right-to-left"/.test(HTML) && /name:"diagonal-down-right"/.test(HTML) && /name:"diagonal-up-left"/.test(HTML));
-ok("hero drift direction is chosen at random per artwork", /function heroPickPattern\(\)/.test(HTML) && /Math\.random\(\)\*HERO_PATTERNS\.length/.test(HTML));
+ok("hero artwork zooms just 5% over the cycle", /HERO_ZOOM_MAX\s*=\s*0\.05/.test(HTML) && /\(1\+HERO_ZOOM_MAX\)/.test(HTML));
+ok("hero zoom is a plain scale with no pan or directional drift", /function heroZoomTarget/.test(HTML) && !/HERO_PATTERNS/.test(HTML) && !/HERO_PAN_PCT/.test(HTML) && !/translate3d/.test(HTML));
+ok("hero zoom runs on a 7s transform transition", /transition:opacity 1\.4s ease,transform 7s/.test(HTML));
 ok("hero multiply-blend tint overlay makes colours pop", /\.hero-tint\{[^}]*mix-blend-mode:multiply/.test(HTML) && /tint\.className="hero-tint"/.test(HTML));
 
 ok("hero has no duplicate school-name eyebrow", !doc.querySelector(".hero-text .kicker"));
