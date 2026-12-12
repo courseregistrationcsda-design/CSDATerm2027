@@ -17,7 +17,7 @@
      - Cross-origin requests are never intercepted.
    ============================================================ */
 
-const VERSION = "csda-v3";
+const VERSION = "csda-v4";
 const SHELL_CACHE = `csda-shell-${VERSION}`;
 const RUNTIME_CACHE = `csda-runtime-${VERSION}`;
 const LOGO_PATH = "/art/termlogo2027.png";

@@ -259,7 +259,7 @@ ok(
 );
 ok(
   "the landing logo is pre-cached and served network-first",
-  /const VERSION = "csda-v3"/.test(SW) &&
+  /const VERSION = "csda-v4"/.test(SW) &&
     /const LOGO_PATH = "\/art\/termlogo2027\.png"/.test(SW) &&
     /SHELL_ASSETS[\s\S]*?LOGO_PATH/.test(SW) &&
     /url\.pathname === LOGO_PATH[\s\S]*?handleLogo\(request\)/.test(SW) &&
