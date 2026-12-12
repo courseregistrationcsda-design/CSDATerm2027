@@ -449,9 +449,12 @@ window.addEventListener("appinstalled",function(){
      it is a normal block sibling of the content stack, the stack always begins
      below its bottom edge — there is no positioning mode in which they can
      overlap. */
+  /* No fixed height and no aspect-ratio lock: the wordmark always keeps the
+     PNG's own proportions at whatever width the column gives it. */
   .hero-logo{
     display:block;position:relative;z-index:2;
-    width:100%;max-width:var(--hero-logo-w,38vw);height:auto;
+    width:100%;max-width:var(--hero-logo-w,38vw);
+    height:auto;max-height:none;object-fit:contain;object-position:left center;
     margin:0 0 18px;flex:0 0 auto;
     filter:drop-shadow(0 8px 24px rgba(10,12,20,.28));
   }
@@ -2672,7 +2675,7 @@ function renderHome(app){
   wordmark.className="hero-logo";
   wordmark.src="/art/hero-wordmark.webp";
   wordmark.alt="Cordillera School of Digital Arts — 2027 Term Classes";
-  wordmark.width=1056; wordmark.height=330;
+  wordmark.width=1056; wordmark.height=329;
   wordmark.decoding="sync";
   wordmark.setAttribute("fetchpriority","high");
   panel.appendChild(wordmark);
@@ -3742,7 +3745,7 @@ function renderRoadmap(app){
 // The creature breathes on a CSS parallax loop; no JS animation loop is needed.
 const HERO_PLATES = [
   { cls:"layer-bg",    src:"/art/hero-forest.webp",   alt:"", aria:true,  w:2000, h:1125 },
-  { cls:"layer-logo",  src:"/art/hero-wordmark.webp", alt:"Cordillera School of Digital Arts 2027 Term Classes", w:1056, h:330 },
+  { cls:"layer-logo",  src:"/art/hero-wordmark.webp", alt:"Cordillera School of Digital Arts 2027 Term Classes", w:1056, h:329 },
   { cls:"layer-front", src:"/art/hero-creature.webp", alt:"", aria:true,  w:2000, h:1125 }
 ];
 /* ---- Tactile CTAs ---------------------------------------------------
