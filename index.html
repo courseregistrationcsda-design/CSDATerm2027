@@ -1932,68 +1932,100 @@ window.addEventListener("appinstalled",function(){
      modal, sized for the four-step form. Replaces the retired term page. */
   .ep-overlay{z-index:70}
   /* ---- Promo verification modal -------------------------------------------
-     Sits above the enrollment shell so it can be read mid-wizard. Colours are
-     the five 2027 Term Classes Cordillera swatches only:
-       #0F1C26 header fill / heading ink / step numerals
-       #253D4D secondary step copy / secondary button
-       #DCE6EC card border / info surface
-       #E01A59 top accent bar / primary button / pill / callout rule
-       #5CE1E6 header eyebrow + step-number numerals on the midnight pills
-     Spirit Cyan never appears as text on a light surface. */
+     Sits above the enrollment shell (z 70) and every drawer so it is readable
+     wherever the claim was picked. Strictly two colours plus ink:
+       #F7FAFC Frost White card / eyebrow / secondary button
+       #E01A59 Electric Magenta border, primary fill, outline, accent text
+       #0F1C26 heading ink    #253D4D body copy
+     No cyan, no orange, no gradients inside this dialog. */
   .pvm-overlay{
-    position:fixed;inset:0;z-index:80;
+    position:fixed;inset:0;z-index:120;
     display:flex;align-items:center;justify-content:center;padding:16px;
-    background:rgba(15,28,38,.70);
-    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+    background:rgba(15,28,38,.55);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
     animation:popin .16s ease;
   }
   .pvm-card{
-    width:100%;max-width:440px;
-    background:#FFFFFF;border:1px solid #DCE6EC;border-radius:16px;
-    overflow:hidden;box-shadow:0 24px 60px rgba(15,28,38,.38);
+    position:relative;
+    /* 460 is the design width; the extra room is only taken when the two
+       action labels would otherwise wrap onto separate rows. */
+    width:calc(100% - 32px);max-width:min(460px, calc(100vw - 32px));
+    background:#F7FAFC;border:1.5px solid #E01A59;border-radius:20px;
+    padding:28px;
+    box-shadow:0 20px 48px rgba(15,28,38,.18);
     animation:cardin .18s ease;
+    /* Short phones cannot fit the whole dialog, so the card is a column: the
+       head and the two actions stay put and only the prose between them
+       scrolls. Both buttons stay reachable at any viewport height. */
+    display:flex;flex-direction:column;
+    max-height:calc(100dvh - 32px);
+    overscroll-behavior:contain;
   }
-  .pvm-head{background:#0F1C26;border-top:4px solid #E01A59;padding:18px 22px}
+  .pvm-head,.pvm-foot{flex:0 0 auto}
+  .pvm-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  @media(max-width:420px), (max-height:720px){
+    .pvm-card{padding:20px;border-radius:16px}
+    .pvm-title{font-size:17px}
+    .pvm-step,.pvm-callout,.pvm-lead{font-size:13px;line-height:1.55}
+    .pvm-steps{margin-top:10px;gap:8px}
+    .pvm-callout{margin-top:10px;padding:9px 12px}
+    .pvm-foot{padding-top:14px}
+    .pvm-primary,.pvm-secondary{padding:10px 18px}
+  }
+  .rm-verify-note{
+    margin:10px 0 0;display:flex;align-items:center;gap:8px;
+    color:#E01A59;font-size:12px;font-weight:700;line-height:1.45;
+  }
+  .rm-verify-dot{
+    flex:0 0 auto;width:7px;height:7px;border-radius:9999px;background:#E01A59;
+  }
+  .pvm-head{position:relative;padding-right:34px}
   .pvm-eyebrow{
-    margin:0;color:#5CE1E6;font-size:11px;font-weight:700;
-    letter-spacing:.1em;text-transform:uppercase;line-height:1.4;
+    display:inline-block;margin:0;
+    background:#F7FAFC;border:1px solid #E01A59;border-radius:9999px;
+    padding:4px 10px;
+    color:#E01A59;font-size:11px;font-weight:700;
+    letter-spacing:.08em;text-transform:uppercase;line-height:1.4;
   }
-  .pvm-title{margin:6px 0 0;color:#FFFFFF;font-size:18px;font-weight:700;line-height:1.3}
-  .pvm-body{padding:20px 22px 0}
+  .pvm-title{margin:12px 0 0;color:#0F1C26;font-size:19px;font-weight:700;line-height:1.28}
+  .pvm-body{padding:12px 0 0}
   .pvm-pill{
-    display:inline-block;background:#FFF0F5;color:#E01A59;border:1px solid #E01A59;
-    font-size:11px;font-weight:700;letter-spacing:.03em;padding:3px 10px;border-radius:9999px;
+    display:inline-block;background:#F7FAFC;color:#E01A59;border:1px solid #E01A59;
+    font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    padding:3px 10px;border-radius:9999px;
   }
   .pvm-steps{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
   .pvm-steps li{display:flex;gap:10px;align-items:flex-start}
   .pvm-num{
     flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
     width:22px;height:22px;border-radius:9999px;
-    background:#0F1C26;color:#5CE1E6;font-size:11px;font-weight:700;line-height:1;
+    background:#E01A59;color:#FFFFFF;font-size:11px;font-weight:700;line-height:1;
   }
-  .pvm-step{color:#253D4D;font-size:13px;line-height:1.5}
+  .pvm-step{color:#253D4D;font-size:14px;line-height:1.6}
   .pvm-step b{color:#0F1C26;font-weight:700}
   .pvm-callout{
-    margin-top:14px;background:#FFF5F8;border:1px solid #F5C2D3;
-    border-left:4px solid #E01A59;border-radius:8px;padding:10px 14px;
-    color:#0F1C26;font-size:12.5px;line-height:1.55;
+    margin-top:14px;background:#F7FAFC;border:1px solid #E01A59;
+    border-left:4px solid #E01A59;border-radius:10px;padding:10px 14px;
+    color:#253D4D;font-size:14px;line-height:1.6;
   }
-  .pvm-foot{padding:16px 22px 20px;display:flex;flex-direction:column;gap:10px}
-  @media(min-width:520px){ .pvm-foot{flex-direction:row;justify-content:flex-end} }
+  .pvm-foot{padding:18px 0 0;display:flex;flex-direction:column;gap:10px}
+  @media(min-width:520px){ .pvm-foot{flex-direction:row;justify-content:flex-end;flex-wrap:nowrap}
+    .pvm-primary,.pvm-secondary{white-space:nowrap} }
   .pvm-primary,.pvm-secondary{
-    font-size:13px;border-radius:9999px;padding:10px 20px;cursor:pointer;
-    white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s;
+    font-size:13px;font-weight:700;border-radius:9999px;padding:11px 20px;cursor:pointer;
+    white-space:normal;text-align:center;line-height:1.3;
+    transition:background-color .15s,border-color .15s,color .15s;
   }
-  .pvm-primary{background:#E01A59;color:#FFFFFF;font-weight:600;border:1px solid #E01A59}
-  .pvm-primary:hover{background:#C8144E;border-color:#C8144E}
-  .pvm-secondary{background:#FFFFFF;color:#253D4D;font-weight:500;border:1px solid #DCE6EC}
-  .pvm-secondary:hover{background:#EDF2F6}
+  .pvm-primary{background:#E01A59;color:#FFFFFF;border:1.5px solid #E01A59}
+  .pvm-primary:hover{background:var(--cord-magenta-deep,#B8134A);border-color:var(--cord-magenta-deep,#B8134A)}
+  .pvm-secondary{background:#F7FAFC;color:#E01A59;border:1.5px solid #E01A59}
+  .pvm-secondary:hover{background:#FDEDF3}
   .pvm-primary:focus-visible,.pvm-secondary:focus-visible,.pvm-x:focus-visible{
     outline:2px solid #E01A59;outline-offset:2px;
   }
   .pvm-x{
-    position:absolute;top:10px;right:12px;background:none;border:none;
-    color:#5CE1E6;font-size:18px;line-height:1;padding:6px;cursor:pointer;
+    position:absolute;top:-6px;right:-6px;background:none;border:none;
+    color:#E01A59;font-size:18px;line-height:1;padding:6px;cursor:pointer;
   }
   .ep-card{width:min(92vw,1180px);height:min(88vh,900px)}
   .ep-body{padding:20px 36px 24px}
@@ -2738,7 +2770,7 @@ function phaseLabel(term,now){
    STATE
    ============================================================ */
 let screen="home";
-let enroll={step:0,termId:TERMS[0].id,plan:"single",mode:"f2f",schedule:"full",moduleIds:[],legacyScope:"term",student:"",parentName:"",parentPhone:"",parentEmail:"",policiesAgreed:false};
+let enroll={step:0,termId:TERMS[0].id,plan:"single",mode:"f2f",schedule:"full",moduleIds:[],legacyScope:"term",student:"",parentName:"",parentPhone:"",parentEmail:"",verifyRef:"",policiesAgreed:false};
 
 /* ============================================================
    RENDER
@@ -3955,6 +3987,7 @@ function renderRoadmap(app){
         </button>`).join("")}
       </div>
       <p class="rm-promo-detail" aria-live="polite">${esc(rmPlanDetail(rmPlan))}</p>
+      ${((rmPlan.app==="legacy"||rmPlan.app==="barkada"))?`<p class="rm-verify-note"><span class="rm-verify-dot" aria-hidden="true"></span>Pending Promo Verification — the registrar confirms this claim after you reserve.</p>`:""}
       ${modSel}
       <p class="rm-label">Delivery Track</p>
       <div class="rm-toggles">
@@ -3987,7 +4020,14 @@ function renderRoadmap(app){
       <button type="button" class="rm-cta" id="rm-reserve">${isInactive?"Join the pool →":`Join the pool with ${rmPlan.label} →`}</button>
     </div>
     `;
-  right.querySelectorAll("[data-rmp]").forEach(b=>b.onclick=()=>{ rmState.planId=b.dataset.rmp; render(); });
+  right.querySelectorAll("[data-rmp]").forEach(b=>b.onclick=()=>{
+    rmState.planId=b.dataset.rmp;
+    render();
+    // Same claims as the wizard: picking a promo that a registrar has to
+    // verify opens the verification explanation, and the tier stays selected.
+    const picked=RM_PLANS.find(p=>p.id===b.dataset.rmp);
+    if(picked&&(picked.app==="legacy"||picked.app==="barkada")) openPromoVerificationModal(picked.app);
+  });
   right.querySelectorAll("[data-rmd]").forEach(b=>b.onclick=()=>{ rmState.delivery=b.dataset.rmd; render(); });
   right.querySelector("[data-rmt]").onclick=()=>{ rmState.testDrive=!rmState.testDrive; render(); };
   right.querySelectorAll("[data-rmm]").forEach(b=>b.onclick=()=>{
@@ -5381,6 +5421,8 @@ function renderEnrollSummary(box,term,phase,quote){
     h+=`</div>`;
   }
   if(poolMode) h+=`<p class="es-pool">Pool request — no payment due yet. The schedule above is your prospective plan.</p>`;
+  if(enroll.plan==="legacy"||enroll.plan==="barkada")
+    h+=`<p class="es-pool" style="border-color:#E01A59;color:#E01A59;font-weight:700">Pending Promo Verification</p>`;
   box.innerHTML=h;
 }
 
@@ -5465,6 +5507,18 @@ function renderEnrollPlan(box,term,phase){
   if(enroll.plan==="legacy"){
     box.appendChild(F("Legacy scope", `<div class="opts"><button type="button" class="opt ${enroll.legacyScope==="term"?"active":""}" data-els="term">1 Term (${php(FEES.bundles.legacyTerm.f2f)})</button><button type="button" class="opt ${enroll.legacyScope==="fullYear"?"active":""}" data-els="fullYear">Full Year (${php(FEES.bundles.legacyFullYear.f2f)})</button></div><p class="xtiny muted" style="margin:8px 0 0">For past CSDA workshoppers, alumni, or immediate family.</p>`));
   }
+  // Conditional verification: Legacy and Barkada / Sibling are claims the
+  // registrar confirms afterwards, so the tier that was picked decides which
+  // reference the form asks for. One field only — never both.
+  if(enroll.plan==="legacy"||enroll.plan==="barkada"){
+    const vc=enroll.plan==="legacy"?PVM_COPY.legacy:PVM_COPY.barkada;
+    const vf=F("", `<input type="text" id="e-verify-ref" value="${esc(enroll.verifyRef)}" placeholder="${esc(vc.verifyPlaceholder)}" />
+      <span class="xtiny" style="display:block;margin-top:6px;color:#E01A59;font-weight:700">PENDING PROMO VERIFICATION</span>
+      <span class="xtiny muted" style="display:block;margin-top:2px">${esc(vc.verifyLabel)} — no invite code needed.</span>`);
+    vf.querySelector("label").textContent=vc.verifyLabel;
+    box.appendChild(vf);
+    vf.querySelector("#e-verify-ref").oninput=e=>{ enroll.verifyRef=e.target.value; };
+  }
   // Schedule
   box.appendChild(F("Payment schedule", `<select id="e-sched">${SCHEDULES.map(s=>`<option value="${s.id}" ${enroll.schedule===s.id?"selected":""}>${s.label}</option>`).join("")}</select>`));
   const pn=el("p"); pn.className="xtiny muted"; pn.style.marginTop="10px"; pn.textContent="Discounts are non-stackable — only one promotional tier applies per enrollee."; box.appendChild(pn);
@@ -5502,20 +5556,30 @@ let pvmReturnFocus=null;
 
 const PVM_COPY={
   legacy:{
-    title:"CSDA Legacy (20% OFF) — How Verification Works",
+    eyebrow:"PROVISIONAL PROMO • PENDING VERIFICATION",
+    title:"CSDA Legacy Discount (20% OFF)",
+    lead:"<b>CSDA Legacy (20% OFF)</b> places your seat reservation under <b>Pending Promo Verification</b> status. The discount is not confirmed yet — your seat is held provisionally while the registrar checks your alumni eligibility.",
+    verifyLabel:"Past CSDA Certificate / ID Reference",
+    verifyPlaceholder:"e.g. Term 2 2024 certificate, or Student ID number",
     steps:[
-      "<b>Enter the Alumni's Full Name</b>, Relationship (Self, Sibling, Parent, or Child), and Past Workshop/Term & Year on this form.",
-      "Open your confirmation email and click <b>Reply to CSDA</b> (horizonenrollments.csda@gmail.com) with the pre-loaded Quick Verification Reply Form.",
-      "Attach a <b>clear photo of your previously awarded CSDA Certificate or Student ID</b> (if available) — our registrar will verify within 24 hours."
-    ]
+      "<b>No invite code is needed.</b> Selecting this promo is enough to hold the 20% price while verification is pending.",
+      "The CSDA registrar verifies a <b>past CSDA workshop or term certificate, or a student ID</b>.",
+      "Submit it in the <b>Past CSDA Certificate / ID Reference</b> field, or send a quick reply after reserving."
+    ],
+    callout:"Nothing is charged now. If the alumni record cannot be verified, your tuition moves to the Standard Rate (or the 15% Early Bird rate while that window is open)."
   },
   barkada:{
-    title:"Barkada / Sibling (10% OFF) — How Verification Works",
+    eyebrow:"PROVISIONAL PROMO • PENDING VERIFICATION",
+    title:"Barkada / Sibling Discount (10% OFF)",
+    lead:"<b>Barkada / Sibling (10% OFF)</b> places your seat reservation under <b>Pending Promo Verification</b> status. The 10% per-head rate is provisional until the registrar pairs the seats.",
+    verifyLabel:"Companion Full Name & Contact",
+    verifyPlaceholder:"e. Juan dela Cruz · 0917 000 0000",
     steps:[
-      "Enter your <b>Companion's Full Name</b>, Relationship (Sibling or Barkada), and Mobile Number / Email on this form.",
-      "Have your <b>companion submit their separate enrollment form</b> referencing your name.",
-      "<b>Settle both initial payments within 48 hours</b> of each other once our registrar confirms your pairing."
-    ]
+      "<b>No invite code is needed.</b> Selecting this promo is enough to hold the 10% per-head price.",
+      "Both companions must submit <b>separate reservations within 48 hours of each other</b>.",
+      "Each reservation must <b>list the other's full name and contact</b> so the registrar can pair the seats."
+    ],
+    callout:"Nothing is charged now. If the companion reservation does not arrive, your tuition moves to the Standard Rate (or the 15% Early Bird rate while that window is open)."
   }
 };
 
@@ -5528,7 +5592,7 @@ function defaultPlanId(){
 }
 
 function closePromoVerificationModal(){
-  const ov=document.getElementById("promo-verify-overlay");
+  const ov=document.getElementById("promoVerifyModal");
   if(ov) ov.remove();
   promoVerificationModal=null;
   document.removeEventListener("keydown",promoVerificationKeyHandler);
@@ -5541,28 +5605,27 @@ let promoVerificationKeyHandler=null;
 
 function openPromoVerificationModal(mode){
   if(mode!=="legacy"&&mode!=="barkada") return;
-  if(promoVerificationModal===mode && document.getElementById("promo-verify-overlay")) return;
+  if(promoVerificationModal===mode && document.getElementById("promoVerifyModal")) return;
   closePromoVerificationModal();
   promoVerificationModal=mode;
   const copy=PVM_COPY[mode];
-  const ov=el("div"); ov.className="pvm-overlay"; ov.id="promo-verify-overlay";
+  const ov=el("div");
+  ov.className="pvm-overlay";
+  ov.id="promoVerifyModal";
   ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true");
-  ov.setAttribute("aria-labelledby","pvm-title"); ov.setAttribute("aria-describedby","pvm-callout");
-  const badge=mode==="legacy"?"CSDA Legacy (20% OFF)":"Barkada / Sibling (10% OFF)";
+  ov.setAttribute("aria-labelledby","pvm-title"); ov.setAttribute("aria-describedby","pvm-lead");
   const card=el("div"); card.className="pvm-card";
-  card.innerHTML=`<div class="pvm-head" style="position:relative">
-      <p class="pvm-eyebrow">CSDA 2027 TERM CLASSES • PROMO VERIFICATION</p>
+  card.innerHTML=`<div class="pvm-head">
+      <p class="pvm-eyebrow">${esc(copy.eyebrow)}</p>
       <h2 class="pvm-title" id="pvm-title">${esc(copy.title)}</h2>
       <button type="button" class="pvm-x" data-pvm-close aria-label="Close promo verification">✕</button>
     </div>
     <div class="pvm-body">
-      <span class="pvm-pill">PENDING PROMO VERIFICATION — NO INVITE CODE NEEDED</span>
+      <p class="pvm-lead" id="pvm-lead" style="margin:0;color:#253D4D;font-size:14px;line-height:1.6">${copy.lead}</p>
       <ol class="pvm-steps">
         ${copy.steps.map((t,i)=>`<li><span class="pvm-num" aria-hidden="true">${i+1}</span><span class="pvm-step">${t}</span></li>`).join("")}
       </ol>
-      <div class="pvm-callout" id="pvm-callout">
-        Do not send money yet. Your seat is reserved provisionally until a CSDA registrar (Noelle or Jofel) verifies your promo and confirms your final amount. Unverified claims revert to the Standard Rate (or active 15% Early Bird rate).
-      </div>
+      <div class="pvm-callout">${copy.callout}</div>
     </div>
     <div class="pvm-foot">
       <button type="button" class="pvm-secondary" data-pvm-switch>Switch to Standard / Early Bird</button>
@@ -5572,13 +5635,21 @@ function openPromoVerificationModal(mode){
   pvmReturnFocus=document.activeElement;
   // Primary action first in the tab order is a nicety, not a lock-in.
   card.querySelector("[data-pvm-continue]").focus();
+  // Got it, continue: keep the claim, close, and make the matching
+  // verification field appear in the enrollment form.
   card.querySelector("[data-pvm-continue]").onclick=()=>{ closePromoVerificationModal(); };
   card.querySelector("[data-pvm-close]").onclick=()=>closePromoVerificationModal();
+  // Switch to Standard / Early Bird: revert the plan, which re-quotes the
+  // summary and drops the conditional field, then close.
   card.querySelector("[data-pvm-switch]").onclick=()=>{
-    // Revert to the default tier, then let the wizard re-render around it.
+    // Revert whichever selector raised the dialog. The wizard defaults to the
+    // live Early Bird when its window is open, otherwise Standard.
     enroll.plan=defaultPlanId();
-    enrollRefresh();
+    enroll.verifyRef="";
+    rmState.planId=(enroll.plan==="single")?"single":"early_bird";
     closePromoVerificationModal();
+    enrollRefresh();
+    if(document.body.classList.contains("screen-roadmap")) render();
   };
   ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closePromoVerificationModal(); });
   promoVerificationKeyHandler=(e)=>{
