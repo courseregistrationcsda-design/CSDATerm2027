@@ -1422,7 +1422,8 @@ window.addEventListener("appinstalled",function(){
   @media(min-width:768px){
     /* Keep the hero on screen for the length of the wipe. Scoped under
        .screen-roadmap so it expires by itself and can never strand the app. */
-    body.screen-roadmap.rm-wipe-held .hero{display:block}
+    body.screen-roadmap.rm-wipe-held .hero,
+    body.screen-roadmap.rm-hide-track .hero{display:block}
     /* A composited layer ignores `filter`, so the forest plate has to give up
        its permanent will-change for the duration of the wipe. */
     body.rm-wipe-held .layer-bg{will-change:filter!important}
@@ -1455,6 +1456,12 @@ window.addEventListener("appinstalled",function(){
        stage stays behind the cards for as long as the view is open. */
     body.screen-roadmap.rm-wipe-held .layer-bg{filter:blur(18px)}
     body.screen-roadmap.rm-wipe-held .hero-stage{transform:scale(1.12)}
+    /* ENROLL NOW straight from the Hero must travel the same 0→18px curve the
+       pipeline wipe uses instead of jumping the moment the class lands. */
+    body.rm-enroll-wipe.rm-enroll-hold .layer-bg{filter:blur(0px)}
+    body.rm-enroll-wipe.rm-enroll-hold .hero-stage{transform:scale(1.06)}
+    body.rm-enroll-wipe.rm-wipe-play .layer-bg{filter:blur(18px)}
+    body.rm-enroll-wipe.rm-wipe-play .hero-stage{transform:scale(1.12)}
     /* Reverse: the plate starts blurred and eases back to sharp. */
     body.rm-wipe-reverse.rm-wipe-held .layer-bg{filter:blur(18px)}
     body.rm-wipe-reverse.rm-wipe-held .hero-stage{transform:scale(1.12)}
@@ -1485,8 +1492,8 @@ window.addEventListener("appinstalled",function(){
       transition:transform 550ms cubic-bezier(0.22,1,0.36,1),opacity 320ms linear;
     }
     .layer-front.rm-exit-right{transform:translate3d(120vw,0,0)!important}
-    body.screen-roadmap.rm-wipe-held .layer-front{opacity:0}
-    body.screen-roadmap.rm-wipe-held .hero-stage .layer-front{
+    body.screen-roadmap.rm-wipe-held:not(.rm-enroll-from-hero) .layer-front{opacity:0}
+    body.screen-roadmap.rm-wipe-held:not(.rm-enroll-from-hero) .hero-stage .layer-front{
       transform:translate3d(120vw,0,0)!important;
     }
     /* …and becomes visible again only once the exit tween has brought home. */
@@ -1500,6 +1507,16 @@ window.addEventListener("appinstalled",function(){
     body.rm-wipe-forward.rm-wipe-play .hero-text{opacity:0;pointer-events:none}
     body.rm-wipe-reverse .hero-text{opacity:0;pointer-events:none}
     body.rm-wipe-reverse.rm-wipe-enter-home .hero-text{opacity:1;pointer-events:auto}
+
+    /* ENROLL NOW leaves the Hero straight for the enrollment card, so the
+       readable stack dissolves here exactly as it does into the pipeline, and
+       the pipeline itself stays hidden for the whole enrollment visit. */
+    body.rm-enroll-hold .hero-text,
+    body.rm-enroll-in .hero-text{opacity:0;pointer-events:none}
+    /* The window chrome (← Back + Contact & FAQ) stays; only the pipeline's
+       own header block and estimator/card panel are held out of the way. */
+    body.rm-hide-track .rm-head,
+    body.rm-hide-track .rm-panel{opacity:0!important;pointer-events:none}
 
     /* Cards and header rise from below with the 70ms stagger. `both` fill so
        they are already off-screen on the first painted frame. */
@@ -1530,6 +1547,50 @@ window.addEventListener("appinstalled",function(){
       background:var(--ed-card);
       box-shadow:0 14px 36px rgba(15,28,38,.14);
       will-change:transform;
+    }
+  }
+  /* ==========================================================================
+     ENROLLMENT WIPE — TABLET & DESKTOP ONLY (min-width: 768px)
+     The enrollment card stops being a fixed 88vh box and becomes a centered,
+     internally-scrolling panel that rises from below the fold over the forest.
+     ========================================================================== */
+  @media(min-width:768px){
+    /* No opaque fill behind the enrollment view: bg.png stays the backdrop.
+       The veil is the Frost White readability layer, not a page background. */
+    .ep-overlay{
+      background:rgba(247,250,252,.62);
+      -webkit-backdrop-filter:none;backdrop-filter:none;
+      align-items:center;padding:76px 24px 12px;
+    }
+    .ep-overlay .ep-card{
+      width:min(1140px, calc(100vw - 48px));
+      max-height:calc(100dvh - 88px);
+      height:auto;margin:0;
+      background-color:#F7FAFC;
+      display:flex;flex-direction:column;
+      overflow:hidden;
+      will-change:transform,opacity;
+      transition:transform 560ms cubic-bezier(0.22,1,0.36,1),
+                 opacity 560ms cubic-bezier(0.22,1,0.36,1);
+    }
+    .ep-overlay .ep-shell{flex:1 1 auto;min-height:0}
+    /* 62/38 split: form left, sticky seat summary right. */
+    .ep-overlay .enroll-layout{grid-template-columns:62fr 38fr;gap:32px}
+    .ep-overlay .enroll-summary{position:sticky;top:0;align-self:start}
+    .ep-overlay .mp-body{overflow-y:auto;overscroll-behavior:contain}
+
+    /* Hold: parked below the fold, invisible, before the rise begins. */
+    body.rm-enroll-hold .ep-card{opacity:0;transform:translate3d(0,100vh,0)}
+    /* In: settled at center. */
+    body.rm-enroll-in .ep-card{opacity:1;transform:translate3d(0,0,0)}
+    /* Out: dropping away again on the way home. */
+    body.rm-enroll-out .ep-card{opacity:0;transform:translate3d(0,100vh,0)}
+
+    /* Handoff: the Term Syllabus dialog fades out while the card is still
+       below the fold, so the forest never flashes back to sharp. */
+    .rm-enroll-hold .rm-syl-overlay{
+      opacity:0;pointer-events:none;
+      transition:opacity 320ms cubic-bezier(0.22,1,0.36,1)!important;
     }
   }
   /* ---- Term Syllabus dialog (min-width: 768px only) ----------------------- */
@@ -3392,8 +3453,16 @@ function openModulePreview(term,stageId,code,triggerEl){
    The form lives in the 80%-viewport mirror-frosted shell over the Studio
    Pipeline. Dismissing it always leaves the visitor on the pipeline itself. */
 let enrollPop=null, enrollKeyHandler=null;
-function openEnrollModal(){
+/* The enrollment card is built here. On a wide viewport the caller has already
+   asked for the wipe (rmEnterEnroll), so this opens the card in its
+   below-the-fold state and lets the choreography bring it up. Phones, and any
+   wide call that did not stage a wipe, take the established instant path. */
+function openEnrollModal(staged){
   closeEnrollModal();
+  if(!(staged&&staged.__staged) && rmIsWide() && !HERO_REDUCED_MOTION && !rmWantsEnrollWipe()){
+    rmEnterEnroll({open:()=>openEnrollModal({__staged:true})});
+    return;
+  }
   const ov=el("div"); ov.className="mp-overlay ep-overlay";
   ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true");
   const card=el("div"); card.className="mp-card ep-card";
@@ -3413,9 +3482,26 @@ function openEnrollModal(){
   const closeBtn=card.querySelector(".mp-close");
   if(closeBtn&&closeBtn.focus) closeBtn.focus();
 }
-function closeEnrollModal(){
+function closeEnrollModal(opts){
   if(!enrollPop) return;
+  // Wide viewports reverse the whole wipe first, then tear the card down. The
+  // `__staged` flag marks the teardown call the wipe itself makes, so it never
+  // recurses; every other caller (← Back, ✕, Escape) gets the reverse.
+  if(!(opts&&opts.__staged) && rmIsWide() && !HERO_REDUCED_MOTION
+     && document.body.classList.contains("rm-wipe-held") && !rmWipeBusy()){
+    rmLeaveEnroll();
+    return;
+  }
   enrollPop.remove(); enrollPop=null;
+  // ENROLL NOW reached from the Hero has no pipeline to fall back on: put the
+  // landing back exactly as the visitor left it rather than dropping them on a
+  // roadmap they never asked for.
+  if(rmEnrollDoorwayHero && rmIsWide()){
+    rmEnrollDoorwayHero=false;
+    screen="home"; render(); scrollTop();
+  }else if(!document.body.classList.contains("screen-roadmap")){
+    rmEnrollDoorwayHero=false;
+  }
   if(enrollKeyHandler){ document.removeEventListener("keydown",enrollKeyHandler); enrollKeyHandler=null; }
   document.body.style.overflow="";
   if(typeof spotLoopPause==="function") try{ spotLoopPause(); }catch(err){}
@@ -3771,7 +3857,19 @@ function getActiveEnrollmentTerm(now){
 }
 /* Landing "Enroll now" → the Studio Pipeline with the active term's
    enrollment form already open. One doorway, schedule-driven, no dead route. */
+/* Set by the Hero doorway only: ENROLL NOW goes straight to the card with no
+   pipeline behind it, so the wipe paints the roadmap hidden and reverses into
+   the Hero rather than the pipeline. Cleared once the wipe has read it. */
+let rmEnrollFromHero=false;
+/* Remembered for the whole visit (not just the wipe) so ← Back can tell a Hero
+   doorway from a pipeline one, including on the instant reduced-motion path. */
+let rmEnrollDoorwayHero=false;
 function openActiveTermEnrollment(){
+  rmEnrollFromHero=!document.body.classList.contains("screen-roadmap");
+  rmEnrollDoorwayHero=rmEnrollFromHero;
+  // This function renders the pipeline away below, which would take the Hero's
+  // readable stack with it. Park it first so the wipe has something to fade.
+  if(rmEnrollFromHero && rmIsWide() && !HERO_REDUCED_MOTION) rmParkHeroUI(true);
   const now=new Date();
   const {term}=getActiveEnrollmentTerm(now);
   // The matching promo for the active term: the Early Bird bundle while its
@@ -4290,6 +4388,11 @@ function openTermSyllabus(termId,opener){
   ov.appendChild(card);
   document.body.appendChild(ov);
   rmSyllabusPop=ov;
+  /* Join the pool inside this dialog needs no handler of its own: the panel's
+     button stages the Term/Promo/Track/Test-Drive state and calls
+     openEnrollModal(), whose wide-viewport intercept starts the wipe. The wipe
+     then fades this dialog out while the card is still below the fold, so the
+     forest never flashes back to sharp in between the two views. */
   closeBtn.focus();
   ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closeTermSyllabus(); });
   rmSyllabusKey=(e)=>{
@@ -4781,8 +4884,9 @@ let rmTransitioning=false;
    way this only ever runs for a wide viewport that is actually transitioning.
    -------------------------------------------------------------------------- */
 let rmParkedHeroText=null;
-function rmParkHeroUI(){
-  if(!rmTransitioning || !rmIsWide()) return;
+function rmParkHeroUI(force){
+  if(!rmIsWide()) return;
+  if(!force && !rmTransitioning) return;
   const ht=document.querySelector(".hero-text");
   if(!ht || ht.classList.contains("rm-hero-parked")) return;
   rmParkedHeroText=ht;
@@ -4848,10 +4952,13 @@ function rmEnterRoadmap(){
 }
 
 /* Reverse: cards drop away, forest unblurs, creature returns, stack fades in. */
-function rmLeaveRoadmap(){
-  if(!rmIsWide()){ screen="home"; render(); scrollTop(); return; }
-  if(rmWipeBusy()) return;
-  if(HERO_REDUCED_MOTION){ screen="home"; render(); scrollTop(); return; }
+function rmLeaveRoadmap(opts){
+  opts=opts||{};
+  const done=()=>{ if(typeof opts.onDone==="function") opts.onDone(); };
+  if(!rmIsWide()){ screen="home"; render(); scrollTop(); done(); return; }
+  // A reverse started from inside the enrollment view already holds the lock.
+  if(!opts.fromEnroll && rmWipeBusy()) return;
+  if(HERO_REDUCED_MOTION){ screen="home"; render(); scrollTop(); done(); return; }
   rmTransitioning=true;
   stopTermCardParallax();
   const hero=document.querySelector(".hero");
@@ -4881,8 +4988,111 @@ function rmLeaveRoadmap(){
       rmWipeTimer=0;
       startHeroParallax();
       startTermCardParallax();
+      done();
     }, RM_WIPE.dur+60);
   });
+}
+
+/* ----------------------------------------------------------------------------
+   ENROLLMENT WIPE — tablet & desktop only (min-width: 768px)
+
+   Clicking ENROLL NOW (or Join the pool inside the Term Syllabus dialog) used
+   to pop the enrollment card over the view instantly. On a wide viewport it now
+   rises from below the fold on the same 650ms curve as the roadmap wipe, while
+   the forest plate deepens to its 45% blur and the creature stays parked.
+
+   Three body states drive it, all under the Batch 1 rmTransitioning lock:
+     .rm-enroll-hold  the card is off the bottom, the plate is already blurred
+     .rm-enroll-in    the card has settled at center
+     .rm-enroll-out   the card is dropping away again (reverse)
+   -------------------------------------------------------------------------- */
+/* True while the enrollment card is already being staged by a wipe, so a call
+   made from inside that choreography never stages a second one. */
+function rmWantsEnrollWipe(){
+  return rmTransitioning
+      || document.body.classList.contains("rm-enroll-hold")
+      || document.body.classList.contains("rm-enroll-in");
+}
+
+function rmEnterEnroll(opts){
+  opts=opts||{};
+  if(!rmIsWide()||HERO_REDUCED_MOTION){
+    if(typeof opts.open==="function") opts.open();
+    return;
+  }
+  if(rmWipeBusy()) return;
+  rmTransitioning=true;
+  document.body.classList.remove("rm-enroll-out","rm-enroll-in","rm-enroll-reverted");
+  /* ENROLL NOW can fire from the Hero, where there is no pipeline yet: the
+     readable stack is parked first (render() would destroy it), then the
+     roadmap is painted underneath — hidden — so the card has a stage to land
+     on and ← Back has a view to reverse into. */
+  const fromHero=rmEnrollFromHero;
+  rmEnrollFromHero=false;
+  if(fromHero) document.body.classList.add("rm-enroll-from-hero","rm-enroll-wipe");
+  if(fromHero){
+    rmParkHeroUI();                    // the lock is already up, so this parks
+    screen="roadmap";
+    render(); scrollTop();
+    // render() re-derives the body classes from `screen`, so this is set after.
+    document.body.classList.add("rm-hide-track");
+  }
+  document.body.classList.add("rm-wipe-held","rm-enroll-hold");
+  // Commit the sharp-plate frame the blur transition has to start from.
+  if(fromHero){ const plate=document.querySelector(".layer-bg"); if(plate) void plate.offsetHeight; }
+  window.requestAnimationFrame(()=>{
+    const hero=document.querySelector(".hero");
+    const front=hero&&hero.querySelector(".layer-front");
+    if(front) front.classList.add("rm-exit-right");
+    const parked=document.querySelector(".hero-text.rm-hero-parked");
+    if(parked) parked.classList.add("rm-hero-out");
+    document.body.classList.add("rm-wipe-play");
+    if(typeof opts.open==="function") opts.open({__staged:true});
+    // Opening the card renders the pipeline screen, which re-derives the body
+    // classes: the suppression has to be re-asserted after it.
+    if(fromHero) document.body.classList.add("rm-hide-track");
+    // Commit the off-screen frame, then let the rise begin on the next frame —
+    // a forced reflow instead of a stack of rAFs, so the card moves at once.
+    const fresh=document.querySelector(".ep-overlay .ep-card");
+    if(fresh) void fresh.offsetHeight;
+    window.requestAnimationFrame(()=>{
+      document.body.classList.add("rm-enroll-in");
+    });
+    rmWipeTimer=setTimeout(()=>{
+      document.body.classList.remove("rm-enroll-hold","rm-wipe-play","rm-enroll-from-hero","rm-enroll-wipe");
+      // The dialog spent the whole rise fading out over the blurred forest, so
+      // it can go now that the card owns the stage.
+      if(rmSyllabusPop&&rmSyllabusPop.parentNode) rmSyllabusPop.parentNode.removeChild(rmSyllabusPop);
+      rmSyllabusPop=null;
+      rmDropParkedHeroUI();
+      rmTransitioning=false;
+      rmWipeTimer=0;
+    }, RM_WIPE.dur+60);
+  });
+}
+
+/* Reverse: the card drops away, then the Hero returns through the same
+   choreography ← Back uses on the roadmap — cards sink on the reverse stagger,
+   the plate unblurs, the creature glides home, the hero stack fades in. */
+function rmLeaveEnroll(){
+  if(!rmIsWide()||HERO_REDUCED_MOTION){ closeEnrollModal({__staged:true}); return; }
+  if(rmWipeBusy()) return;
+  rmTransitioning=true;
+  document.body.classList.remove("rm-enroll-in");
+  document.body.classList.add("rm-enroll-out","rm-wipe-play");
+  // The card drops over the very same blurred forest the roadmap was resting
+  // on. Once it is clear of the fold the roadmap reverse takes over.
+  rmWipeTimer=setTimeout(()=>{
+    rmWipeTimer=0;
+    rmLeaveRoadmap({fromEnroll:true, onDone:()=>{
+      // `rm-enroll-out` stayed on for the whole reverse, so the card stayed
+      // parked below the fold instead of rebounding into the returning Hero.
+      closeEnrollModal({__staged:true});
+      document.body.classList.remove("rm-enroll-out","rm-enroll-hold","rm-hide-track");
+      document.body.classList.add("rm-enroll-reverted");
+      if(typeof spotLoopResume==="function") try{ spotLoopResume(); }catch(err){}
+    }});
+  }, RM_WIPE.cardDur);
 }
 
 /* ----------------------------------------------------------------------------
