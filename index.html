@@ -1111,52 +1111,65 @@ window.addEventListener("appinstalled",function(){
     border-radius:12px;overflow:hidden;background-color:#050507;
     padding:0;transition:transform 250ms ease;
   }
-  /* ---- Horizontal artwork track: one slide per stage, never cropped ---- */
-  .rm-spot-track{
-    position:absolute;inset:0;display:flex;
-    transition:transform 300ms cubic-bezier(.22,1,.36,1);
-    will-change:transform;touch-action:pan-y;
-  }
+  /* ---- Artwork crossfade stack: one piece at a time, never cropped ----
+     The slides are stacked absolutely and cross-dissolve in place, so the
+     preview can loop the whole uploaded pool without ever sliding a neighbour
+     into frame. 400ms opacity only — no transform, no translateX. */
+  .rm-spot-stage{position:absolute;inset:0;overflow:hidden;border-radius:12px}
   .rm-spot-slide{
-    display:flex;width:100%;flex-shrink:0;align-items:center;justify-content:center;
+    position:absolute;inset:0;
+    display:flex;align-items:center;justify-content:center;
     background-color:#050507;
+    opacity:0;visibility:hidden;
+    transition:opacity 400ms cubic-bezier(.4,0,.2,1),
+               visibility 0s linear 400ms;
+  }
+  .rm-spot-slide.is-active{
+    opacity:1;visibility:visible;z-index:2;
+    transition:opacity 400ms cubic-bezier(.4,0,.2,1),
+               visibility 0s linear 0s;
   }
   .rm-spot-slide .rm-spotlight-image{border-radius:0}
   .rm-art-footer .rm-spotlight:hover .rm-spotlight-image{transform:scale(1.02)}
   .rm-art-footer .rm-spotlight.dragging{cursor:grabbing}
-  /* Overlay badges: white pill top-centre, frosted stage tag bottom-left. */
+  /* ---- View all artworks: pinned to the bottom-left, and it STAYS there ----
+     The old wide pill sat top-centre and slid on hover; the caption pill it
+     replaced sat bottom-left. This is that exact slot, with the geometry
+     restated in :hover so not one property can move it: only colour, border
+     and shadow change. `transform:none` on both states is deliberate — the
+     press feedback below is a shadow, never a nudge. */
   .rm-art-footer .rm-spotlight-browse{
-    top:12px;left:50%;transform:translateX(-50%);
-    border:none;border-radius:9999px;padding:9px 16px;
-    background-color:#FFFFFF;color:#0F1C26;
-    font-size:12px;font-weight:600;white-space:nowrap;
-    box-shadow:0 4px 12px rgba(15,28,38,.16);
-    backdrop-filter:none;-webkit-backdrop-filter:none;
-  }
-  .rm-art-footer .rm-spotlight-browse:hover{background-color:#F7FAFC}
-  .rm-art-footer .rm-spotlight-caption{
-    bottom:12px;left:12px;max-width:calc(100% - 24px);
-    background:rgba(15,28,38,.78);color:#FFFFFF;
-    font-size:11px;font-weight:700;letter-spacing:.05em;
-    border-radius:9999px;padding:6px 12px;
+    position:absolute;
+    left:14px;bottom:14px;right:auto;top:auto;
+    z-index:5;
+    display:inline-flex;align-items:center;justify-content:center;
+    width:auto;
+    padding:8px 16px;
+    border-radius:9999px;
+    background:rgba(15,28,38,.88);
+    color:#F7FAFC;
+    border:1px solid rgba(255,255,255,.18);
+    font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1;
+    white-space:nowrap;cursor:pointer;
+    transform:none;
+    box-shadow:none;
     -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    transition:background-color 180ms ease,border-color 180ms ease,
+               box-shadow 180ms ease,color 180ms ease;
   }
-  /* ≤1024px: the track is the control surface, so dots become the visible
-     pagination in the bottom-right corner and the arrows step aside. */
-  @media(max-width:1024px){
-    .rm-art-footer .rm-spotlight-dots{
-      display:flex;align-items:center;gap:6px;right:12px;bottom:12px;
-      padding:6px 10px;border-radius:9999px;
-      background:rgba(15,28,38,.65);
-      -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
-    }
-    .rm-art-footer .rm-spotlight-dot{
-      width:6px;height:6px;padding:0;border:none;border-radius:9999px;
-      background:rgba(255,255,255,.55);
-      transition:width 200ms ease,background-color 200ms ease;
-    }
-    .rm-art-footer .rm-spotlight-dot.active{width:16px;height:6px;background:#E01A59}
+  .rm-art-footer .rm-spotlight-browse:hover,
+  .rm-art-footer .rm-spotlight-browse:focus-visible{
+    left:14px;bottom:14px;right:auto;top:auto;
+    width:auto;
+    transform:none;
+    background:#E01A59;
+    border-color:#E01A59;
+    color:#FFFFFF;
+    box-shadow:0 6px 18px rgba(224,26,89,.35);
   }
+  .rm-art-footer .rm-spotlight-browse:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}
+  /* The artwork caption pill is gone: "View all artworks" owns that corner. */
+  .rm-art-footer .rm-spotlight-caption{display:none}
   @media(max-width:767px){
     .rm-art-footer .rm-spotlight{min-height:200px;max-height:280px}
     .rm-art-footer .rm-spotlight-browse{top:12px;padding:8px 14px;font-size:11px}
@@ -1586,11 +1599,24 @@ window.addEventListener("appinstalled",function(){
     body.screen-roadmap #app{position:relative;z-index:3}
     body.screen-roadmap.rm-view-held{overflow:hidden}
     /* ---- airborne 3D cards ------------------------------------------------
-       Three nested elements, three jobs, so no two ever write the same
-       transform:
-         .rm-stage    the entrance/exit translate3d (the 4-second rise)
-         .rm-float    cursor drift + rotateX/rotateY tilt + ambient levitation
-         .rm-float-in the artwork plane, pushed 16px forward for real depth
+       FOUR nested elements, four jobs, so no two ever write the same
+       transform — and, critically, so that ONLY THE WHITE BOX moves while
+       every word of type inside it stays perfectly still:
+
+         .rm-stage    the entrance/exit translate3d (the 280ms rise) — never
+                      touched by the parallax
+         .rm-float    ambient pointer drift + rotateX/rotateY tilt + levitation
+                      (written every frame by the rAF engine)
+         .rm-tilt     THE WHITE BOX: background, border, radius, elevation
+                      shadow and padding all live here, plus the hover tilt,
+                      which is CSS-transitioned so it eases back on its own
+         .rm-float-in the type. `transform:none` — badges, titles, dates and
+                      the Portfolio Deliverable text are locked flat
+
+       Putting the box chrome on the node that actually tilts is the whole
+       point: previously the white box was painted on .rm-stage (which never
+       moved) while the parallax was written to a span INSIDE it, so the card
+       stood still and only its text swam.
        ---------------------------------------------------------------------- */
     body.screen-roadmap .rm-track{
       perspective:1100px;
@@ -1598,35 +1624,87 @@ window.addEventListener("appinstalled",function(){
     }
     body.screen-roadmap .rm-stage{
       transform-style:preserve-3d;
+      /* The button is now only an invisible hit area + the slide-up carrier.
+         All card chrome moved inbound to .rm-tilt. `!important` because four
+         later generic rules (.rm-stage{padding:clamp(...)} at 296/306 and
+         body.screen-roadmap .rm-stage{padding:14px} at 1767/2805) would
+         otherwise re-pad the button and make the box drift away from its text
+         column — which is exactly the misalignment this restructure fixes. */
+      background:transparent!important;
+      border:none!important;
+      padding:0!important;
+      box-shadow:none!important;
+      border-radius:18px;
     }
+    body.screen-roadmap .rm-stage:hover{background:transparent;transform:none}
+    /* The three wrappers stretch so that every white box fills its grid cell:
+       the button is a grid item and stretches, but a plain <span> inside it
+       would collapse to its text, which made Term 1/2/3 different heights. */
+    body.screen-roadmap .rm-stage{display:flex;align-items:stretch}
     .rm-float{
-      display:block;
+      display:flex;
+      align-items:stretch;
+      flex:1 1 auto;
       transform-style:preserve-3d;
-      /* The ambient loop is a fallback: the rAF engine owns `transform` the
-         moment it starts, so this only shows before the first frame. */
       will-change:transform;
     }
-    .rm-float-in{
-      display:block;
+    .rm-tilt{
+      display:flex;
+      flex-direction:column;
+      position:relative;
+      flex:1 1 auto;
+      width:100%;
+      height:100%;
+      box-sizing:border-box;
       transform-style:preserve-3d;
-      transform:translate3d(0,0,0) scale(1.04);
-      transition:transform 900ms cubic-bezier(0.22,1,0.36,1);
-    }
-    /* Elevated air shadow: the card reads as genuinely suspended. */
-    body.screen-roadmap .rm-stage{
-      border-color:var(--ed-hair);
+      background:var(--paper);
+      border:1px solid var(--ed-hair);
+      border-radius:18px;
+      padding:clamp(18px,1.6vw,26px);
       box-shadow:0 24px 48px rgba(15,28,38,.16),0 6px 16px rgba(15,28,38,.08);
-      transition:border-color .18s ease,background-color .18s ease,
-                 box-shadow .3s ease;
+      transition:transform 220ms cubic-bezier(0.32,0.72,0,1),
+                 border-color 200ms ease,
+                 box-shadow 200ms ease;
     }
-    body.screen-roadmap .rm-stage:hover{
+    /* Selected term: the accent ring rides the box, not the bare button. */
+    body.screen-roadmap .rm-stage.selected .rm-tilt{
+      border-color:var(--brand);
+      box-shadow:0 0 0 1px var(--brand),
+                 0 24px 48px rgba(15,28,38,.16),0 6px 16px rgba(15,28,38,.08);
+    }
+    body.screen-roadmap .rm-stage:hover .rm-tilt{
       border-color:#E01A59;
-      box-shadow:0 30px 58px rgba(224,26,89,.22);
-      transform:none;              /* the float owns the transform now */
+      box-shadow:0 24px 48px rgba(15,28,38,.18);
     }
+    /* Direct hover: the box tilts toward the cursor and lifts 6px on the Z
+       axis. The engine writes --tc-rx/--tc-ry/--tc-z on the .rm-tilt node from
+       the local cursor position; they are unitless/px values composed HERE so
+       the hover response can never clobber the ambient transform on .rm-float
+       (a different node entirely). Leaving the card zeroes the variables and
+       the 220ms transition eases the box back by itself. */
+    body.screen-roadmap .rm-stage:hover .rm-tilt{
+      transform:
+        rotateX(calc(var(--tc-rx,0) * 1deg))
+        rotateY(calc(var(--tc-ry,0) * 1deg))
+        translate3d(0,var(--tc-lift,0px),var(--tc-z,0px));
+    }
+    /* The type itself: no transform, no scale, no perspective — razor sharp. */
+    .rm-float-in{
+      display:flex;
+      flex-direction:column;
+      flex:1 1 auto;
+      transform:none;
+      transform-style:flat;
+    }
+    /* The badge is a compact pill, not a full-width bar: in a flex column it
+       would otherwise stretch edge to edge. */
+    body.screen-roadmap .rm-float-in .rm-badge{align-self:flex-start}
     /* Nothing floats when motion is unwelcome. */
     @media(prefers-reduced-motion:reduce){
-      .rm-float,.rm-float-in{will-change:auto;transform:none!important;animation:none!important}
+      .rm-float,.rm-tilt,.rm-float-in{
+        will-change:auto;transform:none!important;animation:none!important;
+        transition:none!important;
+      }
     }
 
     /* ---- one screen, no scrolling ---------------------------------------
@@ -3130,6 +3208,8 @@ window.addEventListener("appinstalled",function(){
   @media (min-width: 1024px) { .home-gallery-grid { columns: 3; } }
   .home-gallery-item { break-inside: avoid; position: relative; overflow: hidden; border-radius: 24px; background: var(--paper); border: 1px solid var(--line); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; display: inline-block; width: 100%; margin-bottom: 16px; padding: 0; color: inherit; text-align: left; }
   .home-gallery-item:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(35,31,32,0.12); }
+  /* The piece the artwork box was showing when the gallery was opened. */
+  .home-gallery-item.is-lead { box-shadow: 0 0 0 2px #E01A59, 0 8px 24px rgba(224,26,89,0.22); }
   .home-gallery-item img { width: 100%; height: auto; display: block; transition: transform 0.5s; }
   .home-gallery-item:hover img { transform: scale(1.03); }
   .home-gallery-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.70), transparent); opacity: 0.85; transition: opacity 0.2s; }
@@ -4509,25 +4589,41 @@ const RM_SPOTLIGHTS={
 // Local UI state for the roadmap screen (mirrors the component's useState).
 const rmState={ termId:TERMS[0].id, planId:"early_bird", delivery:"f2f", testDrive:false, moduleIds:[], poolOpen:false };
 /* ---- Decoupled showcase pool -------------------------------------------
-   One flat pool of every showcase artwork the site ships (the deck the
-   per-term carousels draw from), shuffled with Fisher–Yates so every visit
-   gets a genuinely different order. It is the artwork box's ONLY source of
-   truth: no Term, Stage or Module can steer it. */
-const RM_ARTWORK_POOL=(function(){
+   EVERY uploaded artwork the site ships, deduplicated by src: the per-term
+   showcase decks (RM_SPOTLIGHTS) UNION the complete gallery manifest
+   (TERM_GALLERY — all terms plus the general gallery uploads). Shuffled with
+   Fisher–Yates so every visit gets a genuinely different order, and it is the
+   artwork box's ONLY source of truth: no Term, Stage or Module can steer it.
+
+   Built lazily, on first use, because TERM_GALLERY is declared much further
+   down the file and this constant is evaluated far above it. Nothing is
+   hardcoded and there is no 1-item fallback: if the manifest ever has more
+   pieces, the loop picks them up automatically. */
+let RM_ARTWORK_POOL=[];
+let __artworkPoolBuilt=false;
+function artworkPool(){
+  if(__artworkPoolBuilt) return RM_ARTWORK_POOL;
+  __artworkPoolBuilt=true;
   const seen={}, pool=[];
+  const add=(src,alt)=>{
+    if(!src||seen[src]) return;
+    seen[src]=true;
+    pool.push({src:src,alt:alt||""});
+  };
+  // 1. the per-term showcase decks
   ["term-1","term-2","term-3"].forEach(function(id){
-    (RM_SPOTLIGHTS[id]||[]).forEach(function(art){
-      if(seen[art.src]) return;
-      seen[art.src]=true;
-      pool.push({src:art.src,alt:art.alt});
-    });
+    (RM_SPOTLIGHTS[id]||[]).forEach(function(art){ add(art.src,art.alt); });
   });
+  // 2. the full gallery manifest (all terms + the general uploads)
+  const gallery=(typeof TERM_GALLERY!=="undefined"&&TERM_GALLERY)?TERM_GALLERY:[];
+  gallery.forEach(function(item){ add(item.src,item.cap||item.alt||""); });
   for(let i=pool.length-1;i>0;i--){              // Fisher–Yates
     const j=Math.floor(Math.random()*(i+1));
     const tmp=pool[i]; pool[i]=pool[j]; pool[j]=tmp;
   }
+  RM_ARTWORK_POOL=pool;
   return pool;
-})();
+}
 /* Caption for a showcase slide: the artwork's own description, never a
    Stage-locked label. */
 function rmArtworkLabel(art){
@@ -4656,11 +4752,14 @@ function renderRoadmap(app){
         ? `TERM ${t.index} · CLOSED`
         : `TERM ${t.index} · OPENS ${rmShortDate(t.openingDate||t.startDate)}`;
     const b=el("button"); b.type="button"; b.className="rm-stage"+(isSelected?" selected":"");
-    /* The slide-up lives on the button; the 3D float lives on .rm-float inside
-       it. Two nested wrappers, two transforms, so the airborne parallax can
-       never overwrite — or be overwritten by — the entrance animation. */
+    /* The slide-up lives on the button; the ambient float lives on .rm-float
+       inside it; the WHITE BOX (chrome + hover tilt) lives on .rm-tilt inside
+       that; and the type sits innermost in .rm-float-in, untransformed. Three
+       nested wrappers, three transforms, so the entrance animation, the
+       airborne drift and the hover tilt can never overwrite one another — and
+       the words never move while the box does. */
     b.dataset.rmDepth=idx;
-    b.innerHTML=`<span class="rm-float"><span class="rm-float-in">
+    b.innerHTML=`<span class="rm-float"><span class="rm-tilt"><span class="rm-float-in">
       <span class="rm-badge ${badgeOpen?"open":"soon"}">${badgeText}</span>
       <h3>${esc(t.name)}</h3>
       <p class="rm-dates">${fmtDate(t.startDate)} – ${fmtDate(t.endDate)}</p>
@@ -4669,7 +4768,7 @@ function renderRoadmap(app){
         <p class="lbl">Portfolio Deliverable</p>
         <p class="val">${esc(rmMilestone(t))}</p>
       </div>
-      </span></span>`;
+      </span></span></span>`;
     b.onclick=()=>{
       // Selecting a term box only selects that term: the Progressive Stages
       // panel, the tuition estimator and the Stage modals all follow it.
@@ -4699,8 +4798,8 @@ function renderRoadmap(app){
   const left=el("div"); left.className="rm-left";
   const ph=phaseForTerm(activeTerm,now);
   const badgeOpenL=ph.phase==="earlyBird"||ph.phase==="open"||ph.phase==="active";
-  // The artwork box draws from the shuffled showcase pool only.
-  const spotlightSlides=RM_ARTWORK_POOL;
+  // The artwork box draws from the full uploaded pool only.
+  const spotlightSlides=artworkPool();
   const spotlightIndex=((activeArtworkIndex%spotlightSlides.length)+spotlightSlides.length)%spotlightSlides.length;
   const spotlightSlide=spotlightSlides[spotlightIndex];
   left.innerHTML=`<div class="rm-mod-head">
@@ -4721,26 +4820,22 @@ function renderRoadmap(app){
     <div class="rm-mod-foot rm-art-footer">
       <div class="rm-art-frame">
       <div class="rm-spotlight" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Artwork preview — ${esc(spotlightSlide.alt)}. Opens the full student gallery.">
-        <div class="rm-spot-track" data-spot-track style="transform:translateX(-${spotlightIndex*100}%)">
-          ${spotlightSlides.map((slide,i)=>`<div class="rm-spot-slide" data-spot-slide="${i}">
+        <div class="rm-spot-stage" data-spot-stage>
+          ${spotlightSlides.map((slide,i)=>`<div class="rm-spot-slide" data-spot-slide="${i}"${i===spotlightIndex?' aria-current="true"':''}>
             <img class="rm-spotlight-image${i===spotlightIndex?" is-entering":""}" src="${slide.src}" alt="${esc(slide.alt)}" draggable="false"${i===spotlightIndex?"":` loading="lazy"`}>
           </div>`).join("")}
         </div>
-        <button type="button" class="rm-spotlight-nav rm-spotlight-prev" aria-label="Previous artwork">‹</button>
-        <button type="button" class="rm-spotlight-nav rm-spotlight-next" aria-label="Next artwork">›</button>
-        <span class="rm-spotlight-caption">${esc(rmArtworkLabel(spotlightSlide))}</span>
         <button type="button" class="rm-spotlight-browse" aria-haspopup="dialog" aria-label="View all student artworks">View all artworks</button>
-        <div class="rm-spotlight-dots" role="group" aria-label="Choose a showcase artwork">
-          ${spotlightSlides.map((art,i)=>`<button type="button" class="rm-spotlight-dot${i===spotlightIndex?" active":""}" data-artwork-dot="${i}" aria-label="Show artwork ${i+1} of ${spotlightSlides.length}" aria-pressed="${i===spotlightIndex}"></button>`).join("")}
-        </div>
       </div>
       </div>
     </div>`;
   const spotlight=left.querySelector(".rm-spotlight");
-  const spotTrack=spotlight.querySelector("[data-spot-track]");
   const spotSlides=Array.from(spotlight.querySelectorAll("[data-spot-slide]"));
   let spotTouchStartX=0, spotTouchStartY=0, spotDeltaX=0, spotDeltaY=0;
   let spotTracking=false, spotSwiping=false;
+  /* Offset of the first slide against the pool, so the full-gallery order is
+     entered at the piece this box is currently showing. */
+  const spotWrap=(((spotlightIndex-0)%spotlightSlides.length)+spotlightSlides.length)%spotlightSlides.length;
 
   /* ------------------------------------------------------------
      PROGRESSIVE STAGES — four compact cards, one destination
@@ -4780,49 +4875,39 @@ function renderRoadmap(app){
     if(spotPaused()) return;
     rmArtworkTimer=setInterval(()=>{
       if(spotPaused()||!document.contains(left)||!document.body.classList.contains("screen-roadmap")){ stopSpotLoop(); return; }
-      updateSpotlight(activeArtworkIndex+1);       // wraps at the end
-    },4500);
+      updateSpotlight(activeArtworkIndex+1);       // wraps at the end of the pool
+    },3500);
   };
   stopSpotLoop();                                 // retire any previous render's timer
 
+  /* One crossfade, driven by CSS: the outgoing slide fades over 400ms while the
+     incoming one fades up underneath it. No track, no translateX — the slides
+     are a stack, so nothing can drag a neighbouring piece into frame. */
   const updateSpotlight=(index)=>{
     const total=spotCount();
     const next=((index%total)+total)%total;        // seamless wrap both ways
     activeArtworkIndex=next;
-    spotTrack.style.transition="";
-    spotTrack.style.transform=`translateX(-${next*100}%)`;
     spotSlides.forEach((slide,i)=>{
       const img=slide.querySelector(".rm-spotlight-image");
+      const on=i===next;
+      slide.classList.toggle("is-active",on);
+      if(on) slide.setAttribute("aria-current","true");
+      else slide.removeAttribute("aria-current");
       if(!img) return;
-      img.classList.toggle("is-entering",i===next);
-      if(i===next) img.removeAttribute("loading");
+      img.classList.toggle("is-entering",on);
+      if(on) img.removeAttribute("loading");
     });
     spotAnnounce(next);
     spotCaption(next);
-    spotlight.querySelectorAll("[data-artwork-dot]").forEach((dot,i)=>{
-      dot.classList.toggle("active",i===next);
-      dot.setAttribute("aria-pressed",String(i===next));
-    });
   };
+  spotSlides.forEach((slide,i)=>slide.classList.toggle("is-active",i===spotlightIndex));
 
-  spotlight.querySelectorAll("[data-artwork-dot]").forEach((dot)=>{
-    dot.addEventListener("click",(event)=>{
-      event.stopPropagation();                     // never bubbles into the opener
-      updateSpotlight(Number(dot.dataset.artworkDot));
-      startSpotLoop();                             // restart the 4.5s clock
-    });
-  });
-  spotlight.querySelector(".rm-spotlight-prev").addEventListener("click",(event)=>{
+  spotlight.querySelector(".rm-spotlight-browse").addEventListener("click",(event)=>{
     event.stopPropagation();
-    updateSpotlight(activeArtworkIndex-1);
-    startSpotLoop();
+    // Remember which piece is on screen so the browser can lead with it.
+    galleryLeadSrc=(spotlightSlides[activeArtworkIndex]||{}).src||null;
+    openArtworkBrowser();
   });
-  spotlight.querySelector(".rm-spotlight-next").addEventListener("click",(event)=>{
-    event.stopPropagation();
-    updateSpotlight(activeArtworkIndex+1);
-    startSpotLoop();
-  });
-  spotlight.querySelector(".rm-spotlight-browse").addEventListener("click",openArtworkBrowser);
   // Desktop hover pauses the loop so a piece can be studied; leaving resumes.
   spotlight.addEventListener("mouseenter",()=>{ spotHovered=true; stopSpotLoop(); });
   spotlight.addEventListener("mouseleave",()=>{ spotHovered=false; startSpotLoop(); });
@@ -4837,21 +4922,12 @@ function renderRoadmap(app){
   startSpotLoop();
 
   /* ------------------------------------------------------------
-     Artwork track gestures (phone + tablet, ≤1024px)
-     Vertical scrolling always wins: we only take over the gesture when the
-     horizontal move is the dominant one and has cleared 10px. A 40px flick
-     steps the track (wrapping); anything shorter snaps back. A tap — under
-     8px of travel — is the gallery opener, never a swipe.
+     Artwork box gestures
+     The slides are a crossfade stack now, so there is no track to drag: a tap
+     opens the gallery and a horizontal flick steps the pool. Vertical scrolling
+     always wins, and the dominant-direction test is the same one the track
+     used, so a phone swipe up to scroll never trips it.
      ------------------------------------------------------------ */
-  const trackWidth=()=>spotlight.clientWidth||1;
-  const dragOffset=(delta)=>{
-    const atFirst=activeArtworkIndex===0&&delta>0;
-    const atLast=activeArtworkIndex===spotlightSlides.length-1&&delta<0;
-    const limit=trackWidth()*0.35;
-    const damped=atFirst||atLast?delta*0.25:delta;
-    return Math.max(-limit,Math.min(limit,damped));
-  };
-
   spotlight.addEventListener("touchstart",(event)=>{
     if(event.touches.length!==1) return;
     const touch=event.touches[0];
@@ -4859,7 +4935,6 @@ function renderRoadmap(app){
     spotDeltaX=0; spotDeltaY=0;
     spotTracking=true; spotSwiping=false;
     spotTouching=true; stopSpotLoop();             // a finger down pauses the loop
-    spotTrack.style.transition="none";
   },{passive:true});
 
   spotlight.addEventListener("touchmove",(event)=>{
@@ -4872,38 +4947,26 @@ function renderRoadmap(app){
         spotSwiping=true;                       // horizontal intent confirmed
       }else if(Math.abs(spotDeltaY)>10){
         spotTracking=false;                     // vertical scroll — hands off
-        spotTrack.style.transition="";
-        spotTrack.style.transform=`translateX(-${activeArtworkIndex*100}%)`;
         return;
       }
-    }
-    if(spotSwiping){
-      const px=-activeArtworkIndex*trackWidth()+dragOffset(spotDeltaX);
-      spotTrack.style.transform=`translateX(${px}px)`;
     }
   },{passive:true});
 
   const endSpotTouch=()=>{
     if(!spotTracking&&!spotSwiping) return;
     spotTracking=false;
-    spotTrack.style.transition="";
     spotTouching=false;
-    if(!spotSwiping){
-      spotTrack.style.transform=`translateX(-${activeArtworkIndex*100}%)`;
-      startSpotLoop();
-      return;
+    if(spotSwiping){
+      if(spotDeltaX<=-40) updateSpotlight(activeArtworkIndex+1);       // next, wrapping
+      else if(spotDeltaX>=40) updateSpotlight(activeArtworkIndex-1);   // previous
     }
     spotSwiping=false;
-    if(spotDeltaX<=-40) updateSpotlight(activeArtworkIndex+1);       // next, wrapping
-    else if(spotDeltaX>=40) updateSpotlight(activeArtworkIndex-1);   // previous
-    else updateSpotlight(activeArtworkIndex);                        // snap back
     startSpotLoop();
   };
   spotlight.addEventListener("touchend",endSpotTouch,{passive:true});
   spotlight.addEventListener("touchcancel",()=>{
-    spotTracking=false; spotSwiping=false; spotTouching=false; spotDeltaX=0; spotDeltaY=0;
-    spotTrack.style.transition="";
-    spotTrack.style.transform=`translateX(-${activeArtworkIndex*100}%)`;
+    spotTracking=false; spotSwiping=false; spotTouching=false;
+    spotDeltaX=0; spotDeltaY=0;
     startSpotLoop();
   },{passive:true});
 
@@ -4911,14 +4974,16 @@ function renderRoadmap(app){
   // gallery, Enter/Space does the same, and a swipe never does.
   if(spotlight){
     spotlight.addEventListener("click",(event)=>{
-      if(event.target.closest&&event.target.closest("button")) return;   // pill/dots/arrows own their clicks
+      if(event.target.closest&&event.target.closest("button")) return;   // the pill owns its own click
       if(Math.abs(spotDeltaX)>=8) return;                                // that was a swipe
+      galleryLeadSrc=(spotlightSlides[activeArtworkIndex]||{}).src||null;
       openArtworkBrowser();
     });
     spotlight.addEventListener("keydown",(event)=>{
       if(event.target!==spotlight) return;
       if(event.key==="Enter"||event.key===" "||event.key==="Spacebar"){
         event.preventDefault();
+        galleryLeadSrc=(spotlightSlides[activeArtworkIndex]||{}).src||null;
         openArtworkBrowser();
       }
     });
@@ -5231,7 +5296,7 @@ function openMobileSyllabus(termId){
     });
 
     const art=el("div"); art.className="mob-syl-art";
-    const pool=RM_ARTWORK_POOL;
+    const pool=artworkPool();
     const pick=pool[((activeArtworkIndex%pool.length)+pool.length)%pool.length];
     art.innerHTML=`<img src="${pick.src}" alt="${esc(pick.alt)}" draggable="false">
       <button type="button" class="mob-syl-art-browse">View all artworks</button>
@@ -5444,6 +5509,11 @@ function btnFxTarget(node){
   if(elm.disabled) return null;
   if(btnFxIsHeroCta(elm)) return null;
   if(elm.closest(".hero-stage")) return null;              // never the artboard
+  /* "View all artworks" must be 100% locked in place: its whole hit area is a
+     corner of the artwork canvas, and the global magnetic-physics engine was
+     nudging it a pixel or two and scaling it 1.015 under the cursor. It keeps
+     its ripple on press (btnFxEnhance), but it never travels. */
+  if(elm.classList.contains("rm-spotlight-browse")) return null;
   return elm;
 }
 function btnFxEnhance(elm){
@@ -5985,6 +6055,7 @@ function rmEnterRoadmap(){
     // The cards are on their marks: hand them to the airborne engine, and
     // release any handoff that arrived while they were still rising.
     startTermCardParallax();
+    termCardHoverBind();
     flushEnrollQueue();
   }, RM_WIPE.settle);
 }
@@ -6198,30 +6269,30 @@ function rmLeaveEnroll(){
 }
 
 /* ----------------------------------------------------------------------------
-   TERM CARD AIRBORNE PARALLAX — the three .rm-stage cards only.
+   TERM CARD AIRBORNE PARALLAX — the three .rm-stage cards only, and the WHITE
+   BOX only.
 
    Three layers, three separate transforms, so nothing overwrites anything:
 
-     .rm-stage     entrance/exit translate3d  (owned by the 4-second rise CSS)
+     .rm-stage     entrance/exit translate3d  (owned by the 280ms rise CSS)
      .rm-float     cursor drift + 3D tilt + ambient levitation  (this engine)
-     .rm-float-in  the artwork plane, pushed 16px forward       (this engine)
+     .rm-tilt      THE WHITE BOX: chrome + hover tilt (engine below, CSS hover
+                   for the direct-pointer response)
+     .rm-float-in  the type — never transformed, so it stays razor sharp
 
    The pointer is tracked on the window, so the cursor does not have to be over
    a card. `pointer-events` is never touched and no hit area is covered, so a
    moving card is exactly as clickable as a still one.
    -------------------------------------------------------------------------- */
 const TERM_PARALLAX={
-  x:10,            // px of drift at the edge of the viewport
-  y:7,
-  tiltX:4.5,       // deg
-  tiltY:5.5,
-  innerX:6,        // px the artwork plane slides inside the card
-  innerY:4,
-  innerZ:16,       // px it sits forward of the card face
+  x:8,             // px of drift at the edge of the viewport
+  y:6,
+  tiltX:3.5,       // deg
+  tiltY:4.5,
   floatAmp:4.5,    // px of ambient levitation
   floatSpeed:0.0018,
   lerp:0.09,       // spring smoothing on the pointer
-  depth:[0.92,1.08,0.96]
+  depth:[0.92,1.06,0.95]   // Term 1 / Term 2 / Term 3
 };
 let termParallax={ raf:0, tx:0, ty:0, cx:0, cy:0, cards:[], running:false };
 function termParallaxPaint(){
@@ -6240,12 +6311,8 @@ function termParallaxPaint(){
       floatEl.style.transform=
         "translate3d("+dx+"px,"+dy+"px,0) rotateX("+rx+"deg) rotateY("+ry+"deg)";
     }
-    const innerEl=card.querySelector(".rm-float-in");
-    if(innerEl){
-      const ix=(t.cx*L.innerX).toFixed(2), iy=(t.cy*L.innerY).toFixed(2);
-      innerEl.style.transform=
-        "translate3d("+ix+"px,"+iy+"px,"+L.innerZ+"px) scale(1.04)";
-    }
+    /* .rm-float-in (the type) is deliberately NOT touched: nothing inside a
+       card may translate, scale or tilt. */
   });
 }
 function termParallaxStep(){
@@ -6268,19 +6335,78 @@ function termParallaxBind(){
   t._bound=true;
   window.addEventListener("mousemove",(e)=>{
     if(!rmIsWide()||HERO_REDUCED_MOTION) return;
-    if(document.body.classList.contains("rm-rise")) return;
+    if(rmTransitioning) return;
     t.tx=(e.clientX/window.innerWidth)*2-1;
     t.ty=(e.clientY/window.innerHeight)*2-1;
   },{passive:true});
   document.addEventListener("mouseleave",()=>{ t.tx=0; t.ty=0; });
 }
+/* ---- direct card hover ------------------------------------------------
+   The ambient engine above makes the whole board breathe; this is the
+   per-card answer to the pointer actually being ON a card. It writes three
+   custom properties on that card's .rm-tilt node only, so the response is a
+   pure CSS transition (220ms) and can never fight the ambient transform on
+   .rm-float, which is its parent. The type inside is never touched.
+
+   Bound once, delegated on the track, and inert below 768px. */
+function termCardHoverBind(){
+  if(termCardHover._bound) return;
+  const track=document.querySelector("body.screen-roadmap .rm-track");
+  if(!track) return;
+  termCardHover._bound=true;
+  const reset=(card)=>{
+    const box=card&&card.querySelector(".rm-tilt");
+    if(!box) return;
+    box.style.setProperty("--tc-rx","0");
+    box.style.setProperty("--tc-ry","0");
+    box.style.setProperty("--tc-z","0px");
+  };
+  track.addEventListener("pointermove",(e)=>{
+    if(!rmIsWide()||HERO_REDUCED_MOTION) return;
+    const card=e.target.closest?e.target.closest(".rm-stage"):null;
+    if(!card||!track.contains(card)) return;
+    if(rmTransitioning) return;
+    const box=card.querySelector(".rm-tilt");
+    if(!box) return;
+    const r=card.getBoundingClientRect();
+    if(!r.width||!r.height) return;
+    // Normalised local cursor in [-1,1] from the card's own centre.
+    const lx=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width)*2-1));
+    const ly=Math.max(-1,Math.min(1,((e.clientY-r.top)/r.height)*2-1));
+    box.style.setProperty("--tc-rx",(-ly*6).toFixed(2));
+    box.style.setProperty("--tc-ry",(lx*7).toFixed(2));
+    box.style.setProperty("--tc-z","12px");
+    // A 6px lift rides the same variables via the CSS rule's translate3d Y.
+    box.style.setProperty("--tc-lift","-6px");
+  },{passive:true});
+  track.addEventListener("pointerout",(e)=>{
+    const card=e.target.closest?e.target.closest(".rm-stage"):null;
+    if(!card) return;
+    // Ignore moves between children of the same card.
+    if(e.relatedTarget&&card.contains(e.relatedTarget)) return;
+    const box=card.querySelector(".rm-tilt");
+    if(box) box.style.setProperty("--tc-lift","0px");
+    reset(card);
+  },{passive:true});
+  window.addEventListener("blur",()=>{
+    track.querySelectorAll(".rm-stage .rm-tilt").forEach((box)=>{
+      box.style.setProperty("--tc-lift","0px");
+      box.style.setProperty("--tc-rx","0");
+      box.style.setProperty("--tc-ry","0");
+      box.style.setProperty("--tc-z","0px");
+    });
+  });
+}
+const termCardHover={ _bound:false };
 function startTermCardParallax(){
   if(!rmIsWide()) return;                 // phones keep their untouched cards
   if(HERO_REDUCED_MOTION) return;         // no motion when motion is unwelcome
   const cards=[...document.querySelectorAll(".rm-track .rm-stage")];
   if(!cards.length) return;
-  // The 4-second rise owns the outer transform until it lands.
-  if(document.body.classList.contains("rm-rise")||rmTransitioning) return;
+  /* The rise is the persistent open state now, so `rm-rise` cannot be the
+     gate: it is on for the whole visit. The lock is what actually says "a wipe
+     is still in flight", and that is what is checked. */
+  if(rmTransitioning) return;
   termParallax.cards=cards;
   termParallaxBind();
   termParallax.running=true;
@@ -6291,9 +6417,7 @@ function startTermCardParallax(){
 function startTermFloatPark(){
   document.querySelectorAll(".rm-track .rm-stage").forEach(card=>{
     const f=card.querySelector(".rm-float");
-    const inn=card.querySelector(".rm-float-in");
     if(f) f.style.transform="translate3d(0,0,0) rotateX(0deg) rotateY(0deg)";
-    if(inn) inn.style.transform="translate3d(0,0,0) scale(1.04)";
   });
 }
 function stopTermCardParallax(){
@@ -6302,9 +6426,7 @@ function stopTermCardParallax(){
   if(t.raf){ cancelAnimationFrame(t.raf); t.raf=0; }
   t.cards.forEach(card=>{
     const f=card.querySelector(".rm-float");
-    const inn=card.querySelector(".rm-float-in");
     if(f) f.style.transform="";
-    if(inn) inn.style.transform="";
   });
   t.cards=[]; t.tx=0; t.ty=0; t.cx=0; t.cy=0;
 }
@@ -6907,6 +7029,9 @@ const TERM_GALLERY=[
 ];
 let activeGalleryFilter="All";
 let selectedGalleryItem=null;
+/* The piece the artwork box is showing when "View all artworks" is pressed, so
+   the full gallery can open on it instead of at the top of the grid. */
+let galleryLeadSrc=null;
 let galleryLB=null;
 let artworkBrowser=null;
 
@@ -6975,6 +7100,20 @@ function openArtworkBrowser(){
   card.querySelector(".artwork-browser-close").addEventListener("click",closeArtworkBrowser);
   document.body.appendChild(overlay);
   artworkBrowser=overlay;
+  /* Lead with whatever the showcase was displaying: find that piece in the
+     rendered grid, open it in the lightbox, and scroll it into view. The grid
+     itself is untouched. */
+  if(galleryLeadSrc){
+    const lead=[...overlay.querySelectorAll(".home-gallery-item")].find(
+      (n)=>n.querySelector("img")&&n.querySelector("img").getAttribute("src")===galleryLeadSrc);
+    if(lead){
+      // Guarded: scrollIntoView is absent in some embedders and test DOMs, and
+      // focusing a match must never be able to break the dialog.
+      if(typeof lead.scrollIntoView==="function") lead.scrollIntoView({block:"center"});
+      lead.classList.add("is-lead");
+      if(typeof lead.focus==="function") lead.focus({preventScroll:true});
+    }
+  }
   document.addEventListener("keydown",artworkBrowserKey);
   card.querySelector(".artwork-browser-close").focus();
 }

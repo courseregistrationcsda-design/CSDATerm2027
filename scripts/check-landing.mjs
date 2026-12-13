@@ -543,13 +543,14 @@ ok("roadmap estimator separates selections from checkout for tablet layout", !!d
   ok("r17: switching Terms cannot reset the artwork index", idx() === 2);
   win.eval("rmState.termId='term-1'; render();");
   await sleep(80);
-  ok("r17: the box still holds the full shuffled pool after a term switch",
-    doc.querySelectorAll("#app .rm-spot-slide").length === pool && pool === 10);
-  ok("r17: the loop is a single 4500ms interval with the full pause conditions",
-    /rmArtworkTimer=setInterval\(/.test(HTML) && /\},4500\);/.test(HTML) &&
+  ok("r17: the box still holds the full uploaded pool after a term switch",
+    doc.querySelectorAll("#app .rm-spot-slide").length === pool && pool > 10);
+  ok("r17: the loop is a single 3500ms interval with the full pause conditions",
+    /rmArtworkTimer=setInterval\(/.test(HTML) && /\},3500\);/.test(HTML) &&
     /spotTouching\|\|spotHovered\|\|activeModalModule!==null\|\|HERO_REDUCED_MOTION/.test(HTML));
-  ok("r17: the caption carries the artwork's own title and no Stage label",
-    !/^STAGE 0\d/.test(doc.querySelector("#app .rm-spotlight-caption").textContent));
+  ok("r17: the artwork caption pill is gone and View all artworks owns that corner",
+    !doc.querySelector("#app .rm-spotlight-caption") &&
+    !!doc.querySelector("#app .rm-spotlight-browse"));
   ok("r17: framing stays cropped-free (contain, 16/12 concentric radii, #050507)",
     /object-fit:contain;object-position:center/.test(HTML) &&
     /\.rm-art-frame\{[\s\S]{0,120}?border-radius:16px/.test(HTML) &&
@@ -603,9 +604,12 @@ const expectedPromoDetails=[
 ok("each promo has an info icon and an accessible hover tooltip with its exact terms", doc.querySelectorAll("#app .rm-pill-info").length===7 && JSON.stringify(Array.from(doc.querySelectorAll("#app .rm-pill-tooltip"),(tip)=>tip.textContent))===JSON.stringify(expectedPromoDetails));
 ok("selected promo terms remain visible below the promo grid for touch users", doc.querySelector("#app .rm-promo-detail")?.textContent===expectedPromoDetails[0]);
 ok("early-bird pricing shows the itemized base, discount, total, and savings", (()=>{const card=doc.querySelector("#app .rm-est");return card?.querySelector(".rm-save")?.textContent==="Save ₱3,790"&&card.querySelector(".base-amount")?.textContent==="₱25,270"&&card.querySelector(".base-amount")?.classList.contains("discounted")&&card.querySelector(".row.discount")?.textContent.includes("Early Bird Discount (15% OFF)")&&card.querySelector(".total")?.textContent==="₱21,480"&&card.querySelector(".rm-savings-pill")?.textContent==="You save ₱3,790";})());
-ok("roadmap artwork box is a shuffled showcase pool with one dot per artwork", (()=>{
-  const pool=win.eval("RM_ARTWORK_POOL.length");
-  return pool===10 && doc.querySelectorAll("#app .rm-spot-slide").length===pool && doc.querySelectorAll("#app .rm-spotlight-dot").length===pool;
+ok("roadmap artwork box loops the full uploaded pool (deduplicated, one slide each)", (()=>{
+  const pool=win.eval("artworkPool().length");
+  const gallery=win.eval("TERM_GALLERY.length");
+  return pool>=gallery && pool>10 &&
+    doc.querySelectorAll("#app .rm-spot-slide").length===pool &&
+    doc.querySelectorAll("#app .rm-spot-slide.is-active").length===1;
 })());
 const spotlight=doc.querySelector("#app .rm-spotlight");
 const artIndex=()=>win.eval("activeArtworkIndex");
@@ -615,10 +619,17 @@ artIndexKeep();
 doc.querySelectorAll("#app .rm-stage-card")[1]?.click();
 ok("clicking a Stage opens its modal and never moves the artwork", !!doc.querySelector(".mp-overlay") && artIndex()===idxAt);
 win.eval("closeModulePreview()");
-spotlight?.querySelector(".rm-spotlight-next")?.click();
-ok("the next arrow advances the artwork box", artIndex()===((idxAt+1)%poolSize));
-spotlight?.querySelector('.rm-spotlight-dots [data-artwork-dot="3"]')?.click();
-ok("pagination dots jump the artwork box", artIndex()===3);
+ok("there is no top arrow set any more — the box is a crossfade with one button",
+  !spotlight?.querySelector(".rm-spotlight-next") && !!spotlight?.querySelector(".rm-spotlight-browse"));
+ok("a horizontal flick steps the artwork box", (()=>{
+  const fire=(type,x,y)=>{const t={clientX:x,clientY:y,identifier:1,target:spotlight};
+    const ev=new win.Event(type,{bubbles:true,cancelable:true});
+    ev.touches=type==="touchend"?[]:[t]; ev.changedTouches=[t];
+    spotlight?.dispatchEvent(ev);};
+  const before=artIndex();
+  fire("touchstart",300,200); fire("touchmove",200,205); fire("touchend",200,205);
+  return artIndex()===((before+1)%poolSize);
+})());
 spotlight?.focus();
 spotlight?.dispatchEvent(new win.KeyboardEvent("keydown",{key:"ArrowLeft",bubbles:true,cancelable:true}));
 ok("keyboard arrows navigate the artwork box", artIndex()===2);
@@ -633,8 +644,8 @@ dispatchTouch("touchstart",100,300); dispatchTouch("touchmove",130,300); dispatc
 ok("roadmap ignores swipes shorter than 40px", artIndex()===2);
 dispatchTouch("touchstart",145,300); dispatchTouch("touchmove",100,300); dispatchTouch("touchend",100,300);
 ok("roadmap swipe of 40px or more advances the artwork box", artIndex()===3);
-ok("the box auto-advances on a 4500ms timer that honours the pause conditions",
-  /rmArtworkTimer=setInterval\(/.test(HTML) && /\},4500\);/.test(HTML) &&
+ok("the box auto-advances on a 3500ms timer that honours the pause conditions",
+  /rmArtworkTimer=setInterval\(/.test(HTML) && /\},3500\);/.test(HTML) &&
   /const spotPaused=\(\)=>spotTouching\|\|spotHovered\|\|activeModalModule!==null\|\|HERO_REDUCED_MOTION/.test(HTML));
 ok("the showcase caption is the artwork's own title, not a stage label",
   !/^STAGE 0\d/.test(doc.querySelector("#app .rm-spotlight-caption")?.textContent||"") &&
@@ -752,9 +763,9 @@ ok("r19: term-detail milestone bar deleted with the view (no .tl-lbl rules)", !/
   ok("r19: every Stage modal still works after closing enrollment",
     (() => { doc.querySelector("#app .rm-stage-card")?.click(); return !!doc.querySelector(".mp-overlay"); })());
   win.eval("closeModulePreview()"); await sleep(60);
-  ok("r19: the looping artwork box survives (pool + dots intact)",
-    doc.querySelectorAll("#app .rm-spot-slide").length === win.eval("RM_ARTWORK_POOL.length") &&
-    doc.querySelectorAll("#app .rm-spotlight-dot").length === win.eval("RM_ARTWORK_POOL.length"));
+  ok("r19: the looping artwork box survives (full pool + one active slide)",
+    doc.querySelectorAll("#app .rm-spot-slide").length === win.eval("artworkPool().length") &&
+    doc.querySelectorAll("#app .rm-spot-slide.is-active").length === 1);
 }
 
 // ===== Round 19 — the schedule resolver behind "Enroll now" =====

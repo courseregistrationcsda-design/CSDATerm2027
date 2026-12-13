@@ -196,10 +196,10 @@ ok("roadmap(r15/r18): Term 3 Stage 4 ends on M4.3 (the capstone) with Stage-next
   if(ov) win.eval("closeModulePreview()");
   return hit;
 })());
-ok("roadmap(r15): the preview is a swipe track with a 300ms eased transform", /\.rm-spot-track\{[\s\S]{0,200}?display:flex[\s\S]{0,200}?transition:transform 300ms cubic-bezier\(\.22,1,\.36,1\)/.test(HTML) && /\.rm-spot-slide\{[\s\S]{0,160}?width:100%;flex-shrink:0/.test(HTML));
+ok("roadmap(r15/r20): the preview is a crossfade stack with a 400ms opacity dissolve", /\.rm-spot-slide\{[\s\S]{0,320}?opacity:0;visibility:hidden[\s\S]{0,200}?transition:opacity 400ms/.test(HTML) && /\.rm-spot-slide\.is-active\{[\s\S]{0,200}?opacity:1;visibility:visible/.test(HTML));
 ok("roadmap(r15): touch handling only intercepts dominant horizontal moves", /Math\.abs\(spotDeltaX\)>Math\.abs\(spotDeltaY\)&&Math\.abs\(spotDeltaX\)>10/.test(HTML) && /\.rm-art-footer \.rm-spotlight\{[\s\S]{0,320}?touch-action:pan-y/.test(HTML));
 ok("roadmap(r15): a swipe never triggers the gallery, a tap always does", /Math\.abs\(spotDeltaX\)>=8\) return/.test(HTML) && /spotDeltaX<=-40/.test(HTML) && /spotDeltaX>=40/.test(HTML));
-ok("roadmap(r15): compact dots restyle at ≤1024px with an accent active pill", /@media\(max-width:1024px\)\{[\s\S]{0,700}?\.rm-art-footer \.rm-spotlight-dot\.active\{width:16px;height:6px;background:#E01A59\}/.test(HTML));
+ok("roadmap(r20): View all artworks is pinned bottom-left and cannot move on hover", /\.rm-art-footer \.rm-spotlight-browse\{[\s\S]{0,160}?left:14px;bottom:14px;right:auto;top:auto[\s\S]{0,600}?transform:none/.test(HTML) && /\.rm-art-footer \.rm-spotlight-browse:hover,[\s\S]{0,300}?left:14px;bottom:14px;right:auto;top:auto[\s\S]{0,200}?transform:none/.test(HTML) && !/\.rm-art-footer \.rm-spotlight-caption\{[\s\S]{0,200}?background/.test(HTML));
 ok("roadmap(r17/r18): each Stage card opens the stage modal with its first module expanded", (()=>{
   let allOk=true;
   for(const si of [0,1,2,3]){
@@ -214,13 +214,17 @@ ok("roadmap(r17/r18): each Stage card opens the stage modal with its first modul
 ok("roadmap(r18): nothing expands inline on the page itself",
   !doc.querySelector(".rm-left .rm-module-list") && doc.querySelectorAll(".rm-left .rm-stage-chevron").length === 4 &&
   [...doc.querySelectorAll(".rm-left .rm-stage-chevron")].every(c=>c.textContent === "▸"));
-ok("roadmap(r17): the artwork box cycles a shuffled pool independently of the curriculum", (()=>{
-  const pool=win.eval("RM_ARTWORK_POOL.length");
+ok("roadmap(r17/r20): the artwork box loops the FULL deduplicated gallery pool, independently of the curriculum", (()=>{
+  const pool=win.eval("artworkPool().length");
+  const gallery=win.eval("TERM_GALLERY.length");
   win.eval("activeArtworkIndex=1");
   doc.querySelector('.rm-left [data-stage-toggle="2"]')?.click();
   const held=win.eval("activeArtworkIndex")===1;
   doc.querySelectorAll(".rm-stage")[0]?.click();
-  return held && pool===10 && doc.querySelectorAll(".rm-spotlight-dot").length===pool;
+  const slides=doc.querySelectorAll(".rm-spot-slide").length;
+  // Every uploaded artwork, deduplicated, and never a hardcoded short list.
+  return held && pool>10 && pool>=gallery && slides===pool &&
+         doc.querySelectorAll(".rm-spot-slide.is-active").length===1;
 })());
 // Leave Term 1 selected so the estimator assertions below keep their baseline.
 doc.querySelectorAll(".rm-stage")[0]?.click();
