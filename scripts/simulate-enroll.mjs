@@ -270,6 +270,7 @@ async function runStuckServerTest() {
   Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Enroll now/.test(b.textContent || ""))?.click(); // hero CTA -> enroll modal
   await sleep(150);
   H.setInput("e-student", "Stuck Tester");
+  H.setInput("e-phone", "0917 123 4567");   // Contact number is required on Step 1.
   H.setInput("e-parent", "Parent of Stuck");
   H.setInput("e-email", "stuck@example.com");
   H.continueBtn().click();        // step 0 -> 1

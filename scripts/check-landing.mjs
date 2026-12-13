@@ -793,6 +793,7 @@ ok("r19: Reserve Seat on the pipeline opens the enrollment modal", !!doc.querySe
 await sleep(60);
 const setVal = (id, v) => { const n = doc.getElementById(id); if (!n) return; n.value = v; n.dispatchEvent(new win.Event("input", { bubbles: true })); };
 setVal("e-student", "Test Student");
+setVal("e-phone", "0917 123 4567");
 setVal("e-parent", "Ana Dela Cruz");
 setVal("e-email", "ana@example.com");
 const conts = () => Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => b.textContent === "Continue");
@@ -1001,6 +1002,7 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
   await sleep(250);
 
   setVal("e-student", "Preview Student");
+  setVal("e-phone", "0917 123 4567");
   setVal("e-parent", "Preview Parent");
   setVal("e-email", "preview@example.com");
 
@@ -1080,6 +1082,7 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
     Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
     await sleep(250);
     setVal("e-student", "No Mail Student");
+    setVal("e-phone", "0917 123 4567");
     setVal("e-parent", "No Mail Parent");
     setVal("e-email", "nomail@example.com");
     const cont2 = () => Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => b.textContent === "Continue");
