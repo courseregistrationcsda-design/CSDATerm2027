@@ -1414,6 +1414,170 @@ window.addEventListener("appinstalled",function(){
   body.screen-roadmap #app{display:block;height:auto;min-height:0}
 
   /* ---- top bar ------------------------------------------------------------ */
+  /* ==========================================================================
+     ROADMAP WIPE — TABLET & DESKTOP ONLY (min-width: 768px)
+     Every rule in this block is inside the media query, so a phone never sees
+     a single one of them: no blur, no veil, no slide, no card transform.
+     ========================================================================== */
+  @media(min-width:768px){
+    /* Keep the hero on screen for the length of the wipe. Scoped under
+       .screen-roadmap so it expires by itself and can never strand the app. */
+    body.screen-roadmap.rm-wipe-held .hero{display:block}
+    /* A composited layer ignores `filter`, so the forest plate has to give up
+       its permanent will-change for the duration of the wipe. */
+    body.rm-wipe-held .layer-bg{will-change:filter!important}
+
+    /* Parked hero stack: the readable column survives the exit tween on <body>. */
+    .hero-text.rm-hero-parked{
+      position:fixed;inset:0;z-index:21;
+      display:flex;flex-direction:column;justify-content:center;
+      padding:0;margin:0;width:100%;height:100dvh;
+      transition:opacity 320ms cubic-bezier(0.22,1,0.36,1);
+    }
+    .hero-text.rm-hero-parked .hero-panel{width:min(92vw,var(--hero-logo-w,38vw))}
+    .hero-text.rm-hero-out{opacity:0!important;pointer-events:none!important}
+
+    /* The forest plate blurs to 45% behind the pipeline cards.
+       `filter` takes filter functions only — a `scale()` there is invalid and
+       would drop the whole declaration — so the anti-edge-bleed magnification
+       rides on the stage wrapper instead, and the two compose. */
+    body.rm-wipe-held .layer-bg{
+      transition:filter 650ms cubic-bezier(0.22,1,0.36,1);
+      filter:blur(0px);
+    }
+    body.rm-wipe-held .hero-stage{
+      transition:transform 650ms cubic-bezier(0.22,1,0.36,1);
+      transform:scale(1.06);
+    }
+    body.rm-wipe-forward.rm-wipe-play .layer-bg{filter:blur(18px)}
+    body.rm-wipe-forward.rm-wipe-play .hero-stage{transform:scale(1.12)}
+    /* The roadmap rests on the blurred forest, not on an opaque fill: the
+       stage stays behind the cards for as long as the view is open. */
+    body.screen-roadmap.rm-wipe-held .layer-bg{filter:blur(18px)}
+    body.screen-roadmap.rm-wipe-held .hero-stage{transform:scale(1.12)}
+    /* Reverse: the plate starts blurred and eases back to sharp. */
+    body.rm-wipe-reverse.rm-wipe-held .layer-bg{filter:blur(18px)}
+    body.rm-wipe-reverse.rm-wipe-held .hero-stage{transform:scale(1.12)}
+    body.rm-wipe-reverse.rm-wipe-enter-home .layer-bg{
+      filter:blur(0px);
+      transition:filter 650ms cubic-bezier(0.22,1,0.36,1);
+    }
+    body.rm-wipe-reverse.rm-wipe-enter-home .hero-stage{
+      transform:scale(1.06);
+      transition:transform 650ms cubic-bezier(0.22,1,0.36,1);
+    }
+
+    /* Translucent Frost White veil: keeps #0F1C26 type well past AAA over the
+       blurred painting. */
+    .rm-veil{
+      position:fixed;inset:0;z-index:1;pointer-events:none;
+      background:rgba(247,250,252,.62);
+      opacity:0;transition:opacity 650ms cubic-bezier(0.22,1,0.36,1);
+    }
+    body.rm-wipe-held .rm-veil{opacity:1}
+    body.rm-wipe-reverse.rm-wipe-enter-home .rm-veil{opacity:0}
+
+    /* The creature glides off to the right and STAYS gone for as long as the
+       pipeline is on screen, so the roadmap really does rest on the forest
+       plate. The exit tween has to beat the inline parallax transform, hence
+       the !important on the class-scoped rule. */
+    .layer-front{
+      transition:transform 550ms cubic-bezier(0.22,1,0.36,1),opacity 320ms linear;
+    }
+    .layer-front.rm-exit-right{transform:translate3d(120vw,0,0)!important}
+    body.screen-roadmap.rm-wipe-held .layer-front{opacity:0}
+    body.screen-roadmap.rm-wipe-held .hero-stage .layer-front{
+      transform:translate3d(120vw,0,0)!important;
+    }
+    /* …and becomes visible again only once the exit tween has brought home. */
+    body.rm-wipe-reverse.rm-wipe-enter-home .layer-front{opacity:1}
+
+    /* The readable stack dissolves first, and stops taking clicks immediately. */
+    .hero-text{
+      transition:opacity 320ms cubic-bezier(0.22,1,0.36,1);
+    }
+    body.rm-wipe-forward .hero-text,
+    body.rm-wipe-forward.rm-wipe-play .hero-text{opacity:0;pointer-events:none}
+    body.rm-wipe-reverse .hero-text{opacity:0;pointer-events:none}
+    body.rm-wipe-reverse.rm-wipe-enter-home .hero-text{opacity:1;pointer-events:auto}
+
+    /* Cards and header rise from below with the 70ms stagger. `both` fill so
+       they are already off-screen on the first painted frame. */
+    @keyframes rmRiseIn{
+      from{opacity:0;transform:translate3d(0,100vh,0)}
+      to{opacity:1;transform:translate3d(0,0,0)}
+    }
+    @keyframes rmDropOut{
+      from{opacity:1;transform:translate3d(0,0,0)}
+      to{opacity:0;transform:translate3d(0,100vh,0)}
+    }
+    body.rm-wipe-forward.rm-wipe-play .rm-head,
+    body.rm-wipe-forward.rm-wipe-play .rm-stage{
+      animation:rmRiseIn 560ms cubic-bezier(0.22,1,0.36,1) both;
+    }
+    body.rm-wipe-reverse.rm-wipe-play .rm-head,
+    body.rm-wipe-reverse.rm-wipe-play .rm-stage{
+      animation:rmDropOut 560ms cubic-bezier(0.22,1,0.36,1) both;
+    }
+
+    /* bg.png is the backdrop: drop the opaque page fill on this breakpoint. */
+    body.screen-roadmap{background:transparent}
+    body.screen-roadmap .wrap{background:transparent}
+    body.screen-roadmap #app{position:relative;z-index:3}
+    body.screen-roadmap.rm-wipe-held{overflow:hidden}
+    /* Cards keep a little lift so the blur reads behind them. */
+    body.screen-roadmap .rm-stage{
+      background:var(--ed-card);
+      box-shadow:0 14px 36px rgba(15,28,38,.14);
+      will-change:transform;
+    }
+  }
+  /* ---- Term Syllabus dialog (min-width: 768px only) ----------------------- */
+  @media(min-width:768px){
+    .rm-syl-overlay{
+      position:fixed;inset:0;z-index:90;
+      display:flex;align-items:center;justify-content:center;padding:24px;
+      background:rgba(15,28,38,.55);
+      -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+      animation:popin .16s ease;
+    }
+    .rm-syl-card{
+      width:min(1140px, calc(100vw - 48px));
+      max-height:calc(100dvh - 48px);
+      display:flex;flex-direction:column;
+      background:#F7FAFC;border:1px solid #DCE6EC;border-radius:24px;
+      box-shadow:0 24px 64px rgba(15,28,38,.25);
+      overflow:hidden;
+    }
+    .rm-syl-head{
+      flex:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
+      padding:22px 26px 18px;border-bottom:1px solid var(--ed-hair);
+      background:#F7FAFC;
+    }
+    .rm-syl-kicker{
+      margin:0;font-size:10px;font-weight:700;letter-spacing:.1em;
+      text-transform:uppercase;color:#E01A59;
+    }
+    .rm-syl-title{margin:6px 0 0;font-size:23px;font-weight:800;letter-spacing:-.01em;color:#0F1C26;line-height:1.2}
+    .rm-syl-dates{margin:6px 0 0;font-size:13px;color:#253D4D}
+    .rm-syl-close{
+      flex:0 0 auto;width:36px;height:36px;border-radius:9999px;
+      border:1px solid #DCE6EC;background:#F7FAFC;color:#253D4D;
+      font-size:20px;line-height:1;cursor:pointer;
+      display:inline-flex;align-items:center;justify-content:center;
+      transition:border-color .18s,color .18s,background-color .18s;
+    }
+    .rm-syl-close:hover{border-color:#E01A59;color:#E01A59;background:#FDEDF3}
+    .rm-syl-close:focus-visible{outline:2px solid #E01A59;outline-offset:2px}
+    .rm-syl-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 26px 26px}
+    /* The reused page panel drops its own frame: the dialog is the frame now. */
+    .rm-syl-body .rm-panel{
+      margin:0;padding:0;border:none;background:none;border-radius:0;
+      grid-template-columns:1fr;
+    }
+    @media(min-width:980px){ .rm-syl-body .rm-panel{grid-template-columns:1.35fr 1fr;gap:20px} }
+    .rm-syl-body .rm-left{border:none;background:none;padding:0}
+  }
   .rm-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 34px;padding-left:0}
   .rm-back,.rm-faq-link{
     display:inline-flex;align-items:center;gap:6px;
@@ -2917,7 +3081,13 @@ document.addEventListener("webkitfullscreenchange",onFsChange);
 function render(){
   syncChrome();
   measureSafeZone();
-  const app=$("app"); app.innerHTML="";
+  const app=$("app");
+  /* The hero's readable stack lives inside #app, which this function empties.
+     During the wide-viewport wipe the old stack has to survive the exit tween,
+     so it is parked on <body> BEFORE the wipe. Class-based, so CSS drives
+     opacity and pointer-events and a lost timer can never trap the UI. */
+  rmParkHeroUI();
+  app.innerHTML="";
   app.style.paddingBottom="";
   if(screen==="fees") screen="roadmap"; // Fees tab removed — fees live on the tuition panel
   document.body.classList.toggle("screen-home", screen==="home");
@@ -2988,7 +3158,8 @@ function renderHome(app){
   const navCta=el("button"); navCta.className="cta-box cta-box--secondary"; navCta.type="button";
   navCta.setAttribute("data-interactive-btn","secondary");
   navCta.innerHTML='<span class="btn-label">Navigate Masterclass Roadmap<span class="btn-arrow" aria-hidden="true">→</span></span>';
-  navCta.onclick=()=>{ screen="roadmap"; render(); scrollTop(); };
+  // Wide viewports play the wipe; phones keep the instant swap.
+  navCta.onclick=()=>{ screen="roadmap"; if(rmIsWide()){ rmEnterRoadmap(); return; } render(); scrollTop(); };
   ctaRow.appendChild(cta);
   ctaRow.appendChild(navCta);
   panel.appendChild(ctaRow);
@@ -3646,7 +3817,7 @@ function renderRoadmap(app){
   // Window header: back button + Contact & FAQ link, aligned on one row.
   const topbar=el("div"); topbar.className="rm-topbar";
   const back=el("button"); back.className="rm-back"; back.type="button"; back.textContent="← Back";
-  back.onclick=()=>{ screen="home"; render(); scrollTop(); };
+  back.onclick=()=>{ rmLeaveRoadmap(); };
   const faqLink=el("button"); faqLink.className="rm-faq-link"; faqLink.type="button"; faqLink.textContent="Contact & FAQ";
   faqLink.onclick=()=>openFaqPop();
   topbar.appendChild(back);
@@ -3688,6 +3859,9 @@ function renderRoadmap(app){
       expandedStageId=null;       // no inline drawer; artwork box untouched
       activeModalModule=null;     // and no stale preview modal
       closeModulePreview();
+      // Tablet & desktop open the two-column Syllabus + Tuition dialog for the
+      // term that was clicked. Phones keep the inline selection they always had.
+      if(rmIsWide()){ openTermSyllabus(t.id,b); return; }
       render();
     };
     track.appendChild(b);
@@ -4048,9 +4222,86 @@ function renderRoadmap(app){
   };
   panel.appendChild(right);
   app.appendChild(panel);
+  rmPanelRender=()=>{ try{ render(); }catch(e){} };
   // Pool enlistment and Contact/FAQ are no longer rendered below the roadmap:
   // the pool is a popup opened from the Tuition Summary CTA, and Contact/FAQ
   // is a link in the window header (topbar).
+}
+
+/* ============================================================================
+   TERM SYLLABUS DIALOG — tablet & desktop only (min-width: 768px)
+   ----------------------------------------------------------------------------
+   Clicking a Term card opens the same two-column Syllabus + Tuition Summary the
+   roadmap page renders (4 Progressive Stages on the left, the estimator on the
+   right), lifted into a centered dialog so the blurred stage stays visible.
+
+   The dialog carries the page's already-built `.rm-panel`, so promos, prices and
+   the Legacy / Barkada prompt all behave exactly as they do inline.
+   #promoVerifyModal sits at z-index 120, above this dialog, so the verification
+   prompt still lands on top.
+   ========================================================================== */
+let rmSyllabusPop=null, rmSyllabusKey=null, rmSyllabusReturnFocus=null;
+function closeTermSyllabus(){
+  if(rmSyllabusPop&&rmSyllabusPop.parentNode) rmSyllabusPop.parentNode.removeChild(rmSyllabusPop);
+  rmSyllabusPop=null;
+  if(rmSyllabusKey){ document.removeEventListener("keydown",rmSyllabusKey); rmSyllabusKey=null; }
+  if(rmSyllabusReturnFocus&&rmSyllabusReturnFocus.focus){ try{ rmSyllabusReturnFocus.focus(); }catch(e){} }
+  rmSyllabusReturnFocus=null;
+}
+function openTermSyllabus(termId,opener){
+  if(!rmIsWide()) return;
+  const term=TERMS.find(t=>t.id===termId);
+  if(!term) return;
+  // Select the clicked term first so the panel inside the dialog is that term.
+  rmState.termId=termId;
+  expandedStageId=null; activeModalModule=null;
+  try{ closeModulePreview(); }catch(e){}
+  render();                                  // fresh .rm-panel for this term
+  const panel=document.querySelector(".rm-panel");
+  closeTermSyllabus();
+  rmSyllabusReturnFocus=opener||document.activeElement;
+
+  const ov=el("div"); ov.className="rm-syl-overlay";
+  ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true");
+  ov.setAttribute("aria-labelledby","rm-syl-title");
+  const card=el("div"); card.className="rm-syl-card";
+  const head=el("div"); head.className="rm-syl-head";
+  head.innerHTML=`<div>
+      <p class="rm-syl-kicker">TERM ${term.index} \u00b7 SYLLABUS &amp; TUITION</p>
+      <h2 class="rm-syl-title" id="rm-syl-title">${esc(term.name)}</h2>
+      <p class="rm-syl-dates">${fmtDate(term.startDate)} \u2013 ${fmtDate(term.endDate)} \u00b7 ${rmSessionLabel(term)}</p>
+    </div>`;
+  const closeBtn=el("button"); closeBtn.type="button"; closeBtn.className="rm-syl-close";
+  closeBtn.setAttribute("aria-label","Close syllabus and tuition");
+  closeBtn.innerHTML="&times;";
+  closeBtn.onclick=closeTermSyllabus;
+  head.appendChild(closeBtn);
+  card.appendChild(head);
+
+  // The page's own two-column panel, reused verbatim.
+  const body=el("div"); body.className="rm-syl-body";
+  if(panel){
+    body.appendChild(panel);
+  }else{
+    const p2=el("p"); p2.textContent="This term's syllabus could not be loaded.";
+    body.appendChild(p2);
+  }
+  card.appendChild(body);
+  ov.appendChild(card);
+  document.body.appendChild(ov);
+  rmSyllabusPop=ov;
+  closeBtn.focus();
+  ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closeTermSyllabus(); });
+  rmSyllabusKey=(e)=>{
+    if(e.key==="Escape"){ e.preventDefault(); closeTermSyllabus(); return; }
+    if(e.key!=="Tab") return;
+    const f=card.querySelectorAll("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])");
+    if(!f.length) return;
+    const first=f[0], last=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+  };
+  document.addEventListener("keydown",rmSyllabusKey);
 }
 
 // Hero artboard — three registered 16:9 plates (forest / wordmark / creature).
@@ -4494,6 +4745,205 @@ function startHeroParallax(){
   }
   p.step=step;
   step();
+}
+
+/* ============================================================================
+   ROADMAP WIPE — tablet & desktop only (min-width: 768px)
+
+   The Hero uses to be torn down instantly on the way to the Studio Pipeline.
+   On tablets and desktops it now plays one synchronized 650ms choreography
+   instead: the readable stack dissolves, the creature plate glides off to the
+   right, the forest plate blurs under a Frost White veil, and the pipeline
+   header plus the three Term cards rise from below with a 70ms stagger.
+
+   Everything here is behind `matchMedia("(min-width: 768px)")`. Phones never
+   enter any of it: they keep the instant swap they always had, and no inline
+   style is ever written to their nodes.
+
+   The Hero is a persistent body-level element that CSS hides with
+   `body:not(.screen-home) .hero{display:none}`, so the wipe has to keep that
+   rule satisfied for the duration. It does this with `wipe-held`, which is
+   scoped under `screen-roadmap` and therefore expires on its own if a timer is
+   ever lost — it can never strand the app on a dead screen.
+   ========================================================================== */
+const RM_WIPE={ dur:650, ease:"cubic-bezier(0.22, 1, 0.36, 1)", stagger:70,
+                cardDur:560, uiDur:320, frontDur:550 };
+const RM_WIDE="(min-width: 768px)";
+const rmIsWide=()=>{ try{ return window.matchMedia(RM_WIDE).matches; }catch(e){ return window.innerWidth>=768; } };
+let rmTransitioning=false;
+
+/* ----------------------------------------------------------------------------
+   HERO STACK PARKING
+   The readable column is built into #app, and render() empties #app. Mid-wipe
+   the outgoing stack has to keep animating, so it is moved onto <body> and
+   handed the .rm-hero-parked layout (fixed, centered, z 21). On the way home
+   the stack is rebuilt into #app and the parked copy is swept away. Either
+   way this only ever runs for a wide viewport that is actually transitioning.
+   -------------------------------------------------------------------------- */
+let rmParkedHeroText=null;
+function rmParkHeroUI(){
+  if(!rmTransitioning || !rmIsWide()) return;
+  const ht=document.querySelector(".hero-text");
+  if(!ht || ht.classList.contains("rm-hero-parked")) return;
+  rmParkedHeroText=ht;
+  ht.classList.add("rm-hero-parked");
+  document.body.appendChild(ht);     // out of #app, out of render()'s reach
+}
+function rmDropParkedHeroUI(){
+  if(rmParkedHeroText && rmParkedHeroText.parentNode){
+    rmParkedHeroText.parentNode.removeChild(rmParkedHeroText);
+  }
+  rmParkedHeroText=null;
+}
+
+let rmWipeTimer=0, rmWipeEndTimer=0;
+function rmClearWipeTimers(){ if(rmWipeTimer) clearTimeout(rmWipeTimer); if(rmWipeEndTimer) clearTimeout(rmWipeEndTimer); rmWipeTimer=0; rmWipeEndTimer=0; }
+/* One lock for both directions: a second click while a wipe is in flight is
+   ignored, which is what stops rapid double-clicks from stacking timers. */
+function rmWipeBusy(){ return rmTransitioning; }
+
+/* Forward: hero dissolves, creature exits right, forest blurs, cards rise. */
+function rmEnterRoadmap(){
+  if(!rmIsWide()){ screen="roadmap"; render(); scrollTop(); return; }
+  if(rmWipeBusy()) return;
+  if(HERO_REDUCED_MOTION){ screen="roadmap"; render(); scrollTop(); return; }
+  rmTransitioning=true;
+  const hero=document.querySelector(".hero");
+  const front=hero&&hero.querySelector(".layer-front");
+  // Freeze the hero engine where it stands so it cannot fight the exit tween.
+  const p=heroParallax;
+  if(p.raf){ cancelAnimationFrame(p.raf); p.raf=0; }
+  p.running=false;
+  if(hero) hero.classList.add("rm-wipe-armed");
+  // Keep the hero displayed long enough to animate: the CSS `display:none`
+  // for non-home screens is overridden by .rm-wipe-held (see the stylesheet).
+  document.body.classList.add("screen-roadmap","rm-wipe-held");
+  document.body.classList.add("rm-wipe-forward");
+  screen="roadmap";
+  render();
+  scrollTop();
+  // The creature leaves along its own axis, then the stack fades beneath it.
+  if(front) front.classList.add("rm-exit-right");
+  if(rmParkedHeroText) rmParkedHeroText.classList.add("rm-hero-out");
+  window.requestAnimationFrame(()=>{
+    document.body.classList.add("rm-wipe-play");
+    const cards=[...document.querySelectorAll(".rm-head, .rm-stage")];
+    cards.forEach((card,i)=>{ card.style.animationDelay=(i*RM_WIPE.stagger)+"ms"; });
+    rmWipeTimer=setTimeout(()=>{
+      // Hand the stage to the resting roadmap state: cards land in flow and
+      // the three Term cards pick up their own pointer parallax.
+      document.body.classList.remove("rm-wipe-forward","rm-wipe-play");
+      if(front) front.classList.remove("rm-exit-right");
+      if(hero) hero.classList.remove("rm-wipe-armed");
+      // `rm-wipe-held` deliberately stays for the whole roadmap visit: it is
+      // what keeps the blurred forest on screen behind the cards. It is
+      // scoped to .screen-roadmap, so leaving the view releases it.
+      cards.forEach(card=>{ card.style.animationDelay=""; });
+      rmDropParkedHeroUI();
+      startTermCardParallax();
+      rmTransitioning=false;
+      rmWipeTimer=0;
+    }, RM_WIPE.dur+60);
+  });
+}
+
+/* Reverse: cards drop away, forest unblurs, creature returns, stack fades in. */
+function rmLeaveRoadmap(){
+  if(!rmIsWide()){ screen="home"; render(); scrollTop(); return; }
+  if(rmWipeBusy()) return;
+  if(HERO_REDUCED_MOTION){ screen="home"; render(); scrollTop(); return; }
+  rmTransitioning=true;
+  stopTermCardParallax();
+  const hero=document.querySelector(".hero");
+  const front=hero&&hero.querySelector(".layer-front");
+  const cards=[...document.querySelectorAll(".rm-head, .rm-stage")];
+  document.body.classList.add("rm-wipe-held","rm-wipe-reverse","rm-wipe-play");
+  // Reverse stagger: the last card leaves first.
+  cards.forEach((card,i)=>{ card.style.animationDelay=((cards.length-1-i)*RM_WIPE.stagger)+"ms"; });
+  if(hero) hero.classList.add("rm-wipe-armed");
+  // The registry value drives render(), which re-applies the body classes from
+  // it — so it has to move first or the roadmap would simply repaint.
+  screen="home";
+  document.body.classList.add("screen-home");
+  document.body.classList.remove("screen-roadmap");
+  render();
+  scrollTop();
+  window.requestAnimationFrame(()=>{
+    document.body.classList.add("rm-wipe-enter-home");
+    if(front) front.classList.remove("rm-exit-right");
+    rmDropParkedHeroUI();
+    rmWipeTimer=setTimeout(()=>{
+      document.body.classList.remove("rm-wipe-reverse","rm-wipe-play","rm-wipe-enter-home");
+      document.body.classList.remove("rm-wipe-held");
+      if(hero) hero.classList.remove("rm-wipe-armed");
+      cards.forEach(card=>{ card.style.animationDelay=""; });
+      rmTransitioning=false;
+      rmWipeTimer=0;
+      startHeroParallax();
+      startTermCardParallax();
+    }, RM_WIPE.dur+60);
+  });
+}
+
+/* ----------------------------------------------------------------------------
+   TERM CARD POINTER PARALLAX — the three .rm-stage cards only.
+   ±10px X / ±7px Y with a 0.12 lerp, tracked on the window so the cursor does
+   not have to be over a card. Clicks are untouched: the transform lives on the
+   button itself and never covers a hit area, and `pointer-events` is never
+   changed, so click detection is identical with or without it.
+   ---------------------------------------------------------------------------- */
+const TERM_PARALLAX={ x:10, y:7, lerp:0.12 };
+let termParallax={ raf:0, tx:0, ty:0, cx:0, cy:0, cards:[] };
+function termParallaxStep(){
+  const t=termParallax;
+  t.cx+=(t.tx-t.cx)*TERM_PARALLAX.lerp;
+  t.cy+=(t.ty-t.cy)*TERM_PARALLAX.lerp;
+  const dx=(t.cx*TERM_PARALLAX.x).toFixed(2), dy=(t.cy*TERM_PARALLAX.y).toFixed(2);
+  t.cards.forEach(card=>{
+    if(!document.contains(card)||card.classList.contains("rm-card-lift")) return;
+    card.style.transform="translate3d("+dx+"px,"+dy+"px,0)";
+  });
+  // Settle and stop: no rAF is burned once the cards are at rest and the
+  // pointer has left, and none at all off the roadmap screen.
+  if(Math.abs(t.tx-t.cx)<0.001 && Math.abs(t.ty-t.cy)<0.001 &&
+     !document.body.classList.contains("rm-wipe-play")){
+    t.raf=0; return;
+  }
+  t.raf=requestAnimationFrame(termParallaxStep);
+}
+function termParallaxKick(){
+  const t=termParallax;
+  if(t.raf) return;
+  t.raf=requestAnimationFrame(termParallaxStep);
+}
+function startTermCardParallax(){
+  if(!rmIsWide()) return;                 // phones keep their untouched cards
+  if(HERO_REDUCED_MOTION) return;         // no motion when motion is unwelcome
+  const cards=[...document.querySelectorAll(".rm-track .rm-stage")];
+  if(!cards.length) return;
+  if(document.body.classList.contains("rm-wipe-play")) return;
+  termParallax.cards=cards;
+  if(!termParallax._bound){
+    termParallax._bound=true;
+    window.addEventListener("mousemove",(e)=>{
+      if(!termParallax.cards.length) return;
+      if(!rmIsWide()||HERO_REDUCED_MOTION) return;
+      if(document.body.classList.contains("rm-wipe-play")||rmTransitioning) return;
+      termParallax.tx=(e.clientX/window.innerWidth)*2-1;
+      termParallax.ty=(e.clientY/window.innerHeight)*2-1;
+      termParallaxKick();
+    },{passive:true});
+    document.addEventListener("mouseleave",()=>{
+      termParallax.tx=0; termParallax.ty=0; termParallaxKick();
+    });
+  }
+  termParallaxKick();
+}
+function stopTermCardParallax(){
+  const t=termParallax;
+  if(t.raf){ cancelAnimationFrame(t.raf); t.raf=0; }
+  t.cards.forEach(card=>{ card.style.transform=""; });
+  t.cards=[]; t.tx=0; t.ty=0; t.cx=0; t.cy=0;
 }
 
 /* ============================================================================
@@ -6417,6 +6867,15 @@ function initPWA(){
    ============================================================ */
 initTheme();
 buildHero();
+/* Frost White veil over the blurred forest plate during the roadmap wipe.
+   Wide viewports only — it is never created on a phone. */
+(function rmVeil(){
+  try{ if(!window.matchMedia(RM_WIDE).matches) return; }catch(e){ return; }
+  if(document.querySelector(".rm-veil")) return;
+  const v=document.createElement("div");
+  v.className="rm-veil"; v.setAttribute("aria-hidden","true");
+  document.body.appendChild(v);
+})();
 buildChrome();
 initPWA();
 initButtonPhysics();
