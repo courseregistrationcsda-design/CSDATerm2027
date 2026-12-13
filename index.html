@@ -2308,6 +2308,226 @@ window.addEventListener("appinstalled",function(){
     body.screen-roadmap .wrap{flex:0 0 auto;min-height:auto;overflow:visible;margin:0 auto;padding:18px 20px 24px}
     body.screen-roadmap .footer{position:static;left:auto;right:auto;bottom:auto;z-index:auto;flex:0 0 auto;padding:8px 12px 10px;text-align:center;font-size:11px}
   }
+  /* ==========================================================================
+     MOBILE PROGRESSIVE DISCLOSURE — phones only (max-width: 767px)
+     --------------------------------------------------------------------------
+     Phones get a three-step flow where the wide viewport gets one screen:
+
+       1. the Roadmap is ONLY the three Term cards, all unselected
+       2. tapping a Term opens a compact Syllabus sheet (no pricing in it)
+       3. tapping a Stage swaps that sheet's body to the curriculum, and its
+          modules expand in place
+
+     Tuition Summary exists on a phone only inside the ENROLL NOW sheet.
+
+     Every rule here is inside the max-width query, so tablets and desktops
+     never see one of them.
+     ========================================================================== */
+  @media(max-width:767px){
+    /* ---- 1. Roadmap = three neutral cards, nothing else ------------------ */
+    /* No inline syllabus and no inline Tuition Summary on this screen. The
+       panel is the container; hiding it alone leaves the summary itself
+       laying out, so both are taken out of the flow.
+       Scoped to #app because the Term Syllabus dialog re-parents a copy of
+       this panel onto <body>, and that copy is what the compact sheet is
+       built from — it must keep laying out normally. */
+    #app .rm-panel,
+    #app .rm-est,
+    #app .rm-mods.rm-stages{display:none!important}
+
+    #app .rm-track .rm-stage,
+    #app .rm-track .rm-stage.selected{
+      border:1px solid #DCE6EC!important;
+      background:#FFFFFF!important;
+      box-shadow:none!important;
+      padding:14px 15px!important;
+      border-radius:14px!important;
+    }
+    /* All three stay unselected: the ring only ever appears in the sheet. */
+    #app .rm-track .rm-stage.selected .rm-badge.open{
+      background:#E01A59;border-color:#E01A59;color:#FFFFFF;
+    }
+    #app .rm-track .rm-stage .rm-milestone{margin-top:9px;padding-top:8px}
+    #app .rm-track .rm-stage .rm-milestone .val{
+      display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+      overflow:hidden;
+    }
+
+    /* ---- 2. the compact Syllabus sheet ---------------------------------- */
+    .mob-syl{
+      position:fixed;inset:12px;z-index:60;
+      display:flex;flex-direction:column;
+      background:#F7FAFC;border:1px solid #DCE6EC;border-radius:22px;
+      padding:14px;overflow-y:auto;overscroll-behavior:contain;
+      box-shadow:0 20px 48px rgba(15,28,38,.28);
+      -webkit-overflow-scrolling:touch;
+      animation:mobSylIn .22s cubic-bezier(0.22,1,0.36,1);
+    }
+    @keyframes mobSylIn{
+      from{opacity:0;transform:translate3d(0,24px,0)}
+      to{opacity:1;transform:translate3d(0,0,0)}
+    }
+    .mob-syl-head{
+      flex:0 0 auto;display:flex;align-items:flex-start;gap:10px;
+      position:sticky;top:-14px;z-index:3;
+      background:#F7FAFC;padding:2px 0 10px;margin:-2px 0 0;
+    }
+    .mob-syl-head-txt{flex:1 1 auto;min-width:0}
+    .mob-syl-kicker{
+      margin:0;font-size:9.5px;font-weight:800;letter-spacing:.08em;
+      text-transform:uppercase;color:#E01A59;
+    }
+    .mob-syl-pill{
+      display:inline-block;margin:6px 0 0;border-radius:999px;padding:3px 9px;
+      background:#E01A59;color:#FFFFFF;
+      font-size:9px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+    }
+    .mob-syl-title{
+      margin:6px 0 0;font-size:17px;font-weight:800;line-height:1.25;color:#0F1C26;
+      letter-spacing:-.01em;
+    }
+    .mob-syl-x{
+      flex:0 0 auto;width:32px;height:32px;border-radius:999px;
+      display:inline-flex;align-items:center;justify-content:center;
+      border:1px solid #DCE6EC;background:#FFFFFF;color:#0F1C26;
+      font-size:17px;line-height:1;cursor:pointer;
+    }
+    .mob-syl-x:active{background:#EDF2F6}
+
+    /* stage rows */
+    .mob-stage{
+      width:100%;display:flex;align-items:center;gap:10px;text-align:left;
+      background:#FFFFFF;border:1px solid #DCE6EC;border-radius:14px;
+      padding:10px 12px;margin:0 0 8px;cursor:pointer;font:inherit;color:inherit;
+    }
+    .mob-stage:active{background:#F2F6F9}
+    .mob-stage .num{
+      flex:0 0 auto;width:24px;height:24px;border-radius:999px;
+      display:inline-flex;align-items:center;justify-content:center;
+      background:#FDEDF3;color:#E01A59;font-size:11.5px;font-weight:800;
+    }
+    .mob-stage .txt{flex:1 1 auto;min-width:0}
+    .mob-stage .name{
+      display:block;font-size:13.5px;font-weight:700;color:#0F1C26;line-height:1.3;
+    }
+    .mob-stage .meta{
+      display:block;margin-top:2px;font-size:11.5px;color:#253D4D;line-height:1.35;
+    }
+    .mob-stage .chev{flex:0 0 auto;color:#4A6070;font-size:12px}
+
+    /* compact artwork strip */
+    .mob-syl-art{
+      flex:0 0 auto;position:relative;height:112px;margin:4px 0 0;
+      border-radius:14px;overflow:hidden;background:#0F1C26;
+    }
+    .mob-syl-art img{
+      width:100%;height:100%;object-fit:cover;display:block;
+    }
+    .mob-syl-art-cap{
+      position:absolute;left:8px;bottom:8px;
+      font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+      color:#FFFFFF;text-shadow:0 1px 6px rgba(15,28,38,.7);
+    }
+    .mob-syl-art-browse{
+      position:absolute;right:8px;top:8px;
+      border:1px solid rgba(255,255,255,.7);border-radius:999px;
+      background:rgba(255,255,255,.92);color:#0F1C26;
+      padding:5px 10px;font-size:10px;font-weight:700;cursor:pointer;
+    }
+
+    /* ---- 3. stage curriculum view --------------------------------------- */
+    .mob-stage-eyebrow{
+      margin:0;font-size:10px;font-weight:800;letter-spacing:.07em;
+      text-transform:uppercase;color:#E01A59;line-height:1.4;
+    }
+    .mob-stage-title{
+      margin:4px 0 0;font-size:18px;font-weight:800;color:#0F1C26;line-height:1.25;
+    }
+    .mob-back-stages{
+      display:inline-flex;align-items:center;gap:5px;margin:8px 0 0;
+      border:1px solid #DCE6EC;border-radius:999px;background:#FFFFFF;
+      padding:5px 11px;font-size:11px;font-weight:700;color:#253D4D;cursor:pointer;
+    }
+    .mob-mod{
+      background:#FFFFFF;border:1px solid #DCE6EC;border-radius:14px;
+      padding:12px;margin:8px 0 0;transition:border-color .18s ease;
+    }
+    .mob-mod.open{border-color:#E01A59}
+    .mob-mod-head{
+      width:100%;display:flex;align-items:flex-start;gap:9px;text-align:left;
+      border:none;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;
+    }
+    .mob-mod-badge{
+      flex:0 0 auto;border-radius:999px;padding:2px 8px;
+      background:#FDEDF3;color:#E01A59;font-size:9.5px;font-weight:800;letter-spacing:.04em;
+    }
+    .mob-mod.open .mob-mod-badge{background:#E01A59;color:#FFFFFF}
+    .mob-mod-txt{flex:1 1 auto;min-width:0}
+    .mob-mod-title{
+      display:block;font-size:13.5px;font-weight:700;color:#0F1C26;line-height:1.3;
+    }
+    .mob-mod-span{display:block;margin-top:2px;font-size:11px;color:#4A6070}
+    .mob-mod-chev{
+      flex:0 0 auto;color:#4A6070;font-size:11px;
+      transition:transform .24s cubic-bezier(0.22,1,0.36,1);
+    }
+    .mob-mod.open .mob-mod-chev{transform:rotate(90deg);color:#E01A59}
+    .mob-mod-body{overflow:hidden;max-height:0;transition:max-height .24s ease}
+    .mob-mod.open .mob-mod-body{max-height:var(--mob-mod-h,1200px)}
+    .mob-mod-inner{padding-top:10px}
+    .mob-lbl{
+      margin:10px 0 4px;font-size:10px;font-weight:800;letter-spacing:.07em;
+      text-transform:uppercase;color:#4A6070;
+    }
+    .mob-mod-inner .mob-lbl:first-child{margin-top:0}
+    .mob-overview{margin:0;font-size:11.5px;line-height:1.5;color:#253D4D}
+    .mob-tools{display:flex;flex-wrap:wrap;gap:4px}
+    .mob-tools span{
+      border-radius:999px;background:#EDF2F6;color:#253D4D;
+      padding:3px 9px;font-size:10px;font-weight:600;
+    }
+    .mob-output{
+      position:relative;background:#F7FAFC;border-radius:10px;
+      padding:8px 10px 8px 14px;font-size:11.5px;font-weight:700;color:#0F1C26;
+    }
+    .mob-output::before{
+      content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;
+      border-radius:3px;background:#E01A59;
+    }
+    .mob-pager{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      margin:12px 0 0;
+    }
+    .mob-pager button{
+      flex:1 1 0;border:1px solid #DCE6EC;border-radius:999px;background:#FFFFFF;
+      padding:9px 8px;font-size:11.5px;font-weight:700;color:#253D4D;cursor:pointer;
+    }
+    .mob-pager button:disabled{opacity:.4;cursor:default}
+    .mob-enroll-cta{
+      width:100%;margin:10px 0 0;border:none;border-radius:999px;
+      background:#E01A59;color:#FFFFFF;
+      padding:13px 16px;font-size:13.5px;font-weight:800;cursor:pointer;
+      box-shadow:0 6px 18px rgba(224,26,89,.28);
+    }
+    .mob-enroll-cta:active{transform:scale(.99)}
+
+    /* ---- 4. the ENROLL NOW sheet, with its own close button ------------- */
+    .ep-overlay{
+      inset:10px;padding:0;background:rgba(15,28,38,.4);
+      align-items:stretch;justify-content:center;
+      -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+    }
+    .ep-overlay .ep-card{
+      width:100%;height:100%;max-height:none;border-radius:22px;
+      margin:0;background:#F7FAFC;overflow-y:auto;overscroll-behavior:contain;
+    }
+    .ep-overlay .mp-close{
+      position:sticky;top:0;
+      width:34px!important;height:34px!important;flex:0 0 34px;
+      background:#FFFFFF!important;border:1px solid #DCE6EC!important;
+      color:#0F1C26!important;font-size:16px;z-index:4;
+    }
+  }
   @media(min-width:768px) and (max-width:1023px){
     body.screen-roadmap{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto}
     body.screen-roadmap .wrap{flex:0 0 auto;min-height:auto;overflow:visible;margin:0 auto;padding:18px 40px 24px 28px}
@@ -3746,13 +3966,26 @@ function closeEnrollModal(opts){
   // ENROLL NOW reached from the Hero has no pipeline to fall back on: put the
   // landing back exactly as the visitor left it rather than dropping them on a
   // roadmap they never asked for.
-  if(rmEnrollDoorwayHero && rmIsWide()){
+  // Whether it was the Hero's ENROLL NOW on a phone or on a wide viewport,
+  // dismissing the sheet puts the visitor back on the landing they left. A
+  // viewport that is neither (nothing we can classify) keeps the legacy
+  // behaviour: leave them on the pipeline with their term still selected.
+  if(rmEnrollDoorwayHero && (rmIsWide() || mobIsPhone())){
     rmEnrollDoorwayHero=false;
     screen="home"; render(); scrollTop();
   }else if(!document.body.classList.contains("screen-roadmap")){
     rmEnrollDoorwayHero=false;
   }
   if(enrollKeyHandler){ document.removeEventListener("keydown",enrollKeyHandler); enrollKeyHandler=null; }
+  // Back to the stage view the visitor came from, if this was the back path.
+  if(mobEnrollReturn && mobIsPhone()){
+    const back=mobEnrollReturn; mobEnrollReturn=null;
+    openMobileSyllabus(back.termId);
+    if(mobSylPop && back.stageIndex!=null){
+      const stageBtn=mobSylPop.querySelectorAll(".mob-stage")[back.stageIndex];
+      if(stageBtn) stageBtn.click();
+    }
+  }
   document.body.style.overflow="";
   if(typeof spotLoopPause==="function") try{ spotLoopPause(); }catch(err){}
 }
@@ -4214,8 +4447,12 @@ function renderRoadmap(app){
       activeModalModule=null;     // and no stale preview modal
       closeModulePreview();
       // Tablet & desktop open the two-column Syllabus + Tuition dialog for the
-      // term that was clicked. Phones keep the inline selection they always had.
+      // term that was clicked. Phones open the compact, pricing-free Syllabus
+      // sheet — the roadmap itself never shows an inline syllabus or summary.
       if(rmIsWide()){ openTermSyllabus(t.id,b); return; }
+      if(mobIsPhone()){ openMobileSyllabus(t.id); return; }
+      // Anything that is neither (a viewport we cannot classify) keeps the
+      // classic inline selection, so this can never strand a visitor.
       render();
     };
     track.appendChild(b);
@@ -4659,6 +4896,183 @@ function buildStageAccordion(term){
     wrap.appendChild(item);
   });
   return wrap;
+}
+
+/* ============================================================================
+   MOBILE SYLLABUS SHEET — phones only (max-width: 767px)
+
+   A phone cannot hold the two-column dialog, so the same content is delivered
+   in three steps inside one sheet:
+     stages  → the term's four stages + artwork strip (no pricing at all)
+     stage   → that stage's modules, each expanding in place
+   Tuition lives only in the ENROLL NOW sheet, never here.
+   ========================================================================== */
+const MOB_Q="(max-width: 767px)";
+const mobIsPhone=()=>{ try{ return window.matchMedia(MOB_Q).matches; }catch(e){ return window.innerWidth<768; } };
+let mobSylPop=null, mobSylKey=null, mobSylState={termId:null,stageIndex:null,moduleCode:null};
+/* Set when the mobile "Enroll in Term X →" button opens the sheet, so closing
+   the sheet can restore the exact stage view the visitor left. */
+let mobEnrollReturn=null;
+
+function closeMobileSyllabus(){
+  if(mobSylPop&&mobSylPop.parentNode) mobSylPop.parentNode.removeChild(mobSylPop);
+  mobSylPop=null;
+  if(mobSylKey){ document.removeEventListener("keydown",mobSylKey); mobSylKey=null; }
+}
+
+function openMobileSyllabus(termId){
+  if(!mobIsPhone()) return;
+  const term=TERMS.find(t=>t.id===termId);
+  if(!term) return;
+  rmState.termId=termId;
+  mobSylState={termId:termId,stageIndex:null,moduleCode:null};
+  closeMobileSyllabus();
+
+  const sheet=el("div"); sheet.className="mob-syl";
+  sheet.setAttribute("role","dialog"); sheet.setAttribute("aria-modal","true");
+  sheet.setAttribute("aria-label",term.name+" syllabus");
+  document.body.appendChild(sheet);
+  mobSylPop=sheet;
+  document.body.style.overflow="hidden";
+
+  const paint=()=>{
+    if(!document.contains(sheet)) return;
+    sheet.innerHTML="";
+    if(mobSylState.stageIndex===null) paintStages(sheet,term);
+    else paintStage(sheet,term,mobSylState.stageIndex);
+    sheet.scrollTop=0;
+  };
+
+  const headRow=(kicker,title,extra)=>{
+    const head=el("div"); head.className="mob-syl-head";
+    const txt=el("div"); txt.className="mob-syl-head-txt";
+    txt.innerHTML=`<p class="mob-syl-kicker">${esc(kicker)}</p>
+      <h2 class="mob-syl-title">${esc(title)}</h2>`;
+    if(extra) txt.appendChild(extra);
+    const x=el("button"); x.type="button"; x.className="mob-syl-x";
+    x.setAttribute("aria-label","Close syllabus"); x.innerHTML="&times;";
+    x.onclick=closeMobileSyllabus;
+    head.appendChild(txt); head.appendChild(x);
+    return head;
+  };
+
+  const paintStages=(host,t)=>{
+    const ph=phaseForTerm(t,new Date());
+    const live=ph.phase==="earlyBird"||ph.phase==="open"||ph.phase==="active";
+    const badge=live
+      ? (ph.phase==="earlyBird"?`TERM ${t.index} · EARLY BIRD LIVE`:`TERM ${t.index} · ${ph.phase==="open"?"OPEN NOW":"IN PROGRESS"}`)
+      : `TERM ${t.index} · OPENS ${rmShortDate(t.openingDate||t.startDate)}`;
+    const pill=el("span"); pill.className="mob-syl-pill"; pill.textContent=badge;
+    host.appendChild(headRow(`TERM ${t.index} · SYLLABUS`, `${t.name} — 4 Progressive Stages`, pill));
+
+    const stages=curriculumFor(t);
+    stages.forEach((stage,i)=>{
+      const b=el("button"); b.type="button"; b.className="mob-stage";
+      b.innerHTML=`<span class="num">${i+1}</span>
+        <span class="txt">
+          <span class="name">${esc(stage.title)}</span>
+          <span class="meta">${esc(stage.sessionsLabel||"")}${stage.modalityLabel?" · "+esc(stage.modalityLabel):""}</span>
+        </span>
+        <span class="chev" aria-hidden="true">▸</span>`;
+      b.onclick=()=>{ mobSylState.stageIndex=i; mobSylState.moduleCode=null; paint(); };
+      host.appendChild(b);
+    });
+
+    const art=el("div"); art.className="mob-syl-art";
+    const pool=RM_ARTWORK_POOL;
+    const pick=pool[((activeArtworkIndex%pool.length)+pool.length)%pool.length];
+    art.innerHTML=`<img src="${pick.src}" alt="${esc(pick.alt)}" draggable="false">
+      <button type="button" class="mob-syl-art-browse">View all artworks</button>
+      <span class="mob-syl-art-cap">${esc(rmArtworkLabel(pick))}</span>`;
+    art.querySelector(".mob-syl-art-browse").onclick=()=>{ closeMobileSyllabus(); openArtworkBrowser(); };
+    host.appendChild(art);
+  };
+
+  const paintStage=(host,t,index)=>{
+    const stages=curriculumFor(t);
+    const stage=stages[index];
+    if(!stage) return;
+    const back=el("button"); back.type="button"; back.className="mob-back-stages";
+    back.textContent="← All Stages";
+    back.onclick=()=>{ mobSylState.stageIndex=null; paint(); };
+
+    const head=el("div"); head.className="mob-syl-head";
+    const txt=el("div"); txt.className="mob-syl-head-txt";
+    txt.innerHTML=`<p class="mob-stage-eyebrow">TERM ${t.index} · STAGE 0${index+1} · ${esc(stage.sessionsLabel||"")} · ${esc(stage.modalityLabel||"")}</p>
+      <h2 class="mob-stage-title">${esc(stage.title)}</h2>`;
+    txt.appendChild(back);
+    const x=el("button"); x.type="button"; x.className="mob-syl-x";
+    x.setAttribute("aria-label","Close syllabus"); x.innerHTML="&times;";
+    x.onclick=closeMobileSyllabus;
+    head.appendChild(txt); head.appendChild(x);
+    host.appendChild(head);
+
+    stage.modules.forEach(m=>{
+      const card=el("div"); card.className="mob-mod";
+      const headBtn=el("button"); headBtn.type="button"; headBtn.className="mob-mod-head";
+      headBtn.innerHTML=`<span class="mob-mod-badge">${esc(m.code)}</span>
+        <span class="mob-mod-txt">
+          <span class="mob-mod-title">${esc(m.title)}</span>
+          <span class="mob-mod-span">${esc(sessionSpanBare(m))}</span>
+        </span>
+        <span class="mob-mod-chev" aria-hidden="true">▸</span>`;
+      const body=el("div"); body.className="mob-mod-body";
+      const inner=el("div"); inner.className="mob-mod-inner";
+      inner.innerHTML=`<p class="mob-lbl">Overview</p>
+        <p class="mob-overview">${esc(m.overview)}</p>
+        <p class="mob-lbl">Software &amp; Tools</p>
+        <div class="mob-tools">${(m.software||[]).map(sw=>`<span>${esc(sw)}</span>`).join("")}</div>
+        <p class="mob-lbl">Module Output</p>
+        <div class="mob-output">${esc(m.output)}</div>`;
+      body.appendChild(inner);
+      headBtn.onclick=()=>{
+        const open=card.classList.contains("open");
+        card.parentNode.querySelectorAll(".mob-mod.open").forEach(o=>o.classList.remove("open"));
+        if(!open){
+          body.style.setProperty("--mob-mod-h", inner.scrollHeight+"px");
+          card.classList.add("open");
+        }
+      };
+      card.appendChild(headBtn); card.appendChild(body);
+      host.appendChild(card);
+    });
+
+    const pager=el("div"); pager.className="mob-pager";
+    const prev=el("button"); prev.type="button";
+    prev.textContent=index>0?`← Stage ${index}`:`← Stage 1`;
+    prev.disabled=index===0;
+    prev.onclick=()=>{ if(index>0){ mobSylState.stageIndex=index-1; paint(); } };
+    const next=el("button"); next.type="button";
+    next.textContent=index<stages.length-1?`Stage ${index+2} →`:`Stage ${index+1} →`;
+    next.disabled=index>=stages.length-1;
+    next.onclick=()=>{ if(index<stages.length-1){ mobSylState.stageIndex=index+1; paint(); } };
+    pager.appendChild(prev); pager.appendChild(next);
+    host.appendChild(pager);
+
+    const cta=el("button"); cta.type="button"; cta.className="mob-enroll-cta";
+    cta.textContent=`Enroll in Term ${t.index} →`;
+    cta.onclick=()=>{
+      // Hand off to the enrollment sheet for THIS term, keeping its plan.
+      rmState.termId=t.id;
+      enroll={step:0,termId:t.id,plan:rmState.planId||"single",mode:rmState.delivery||"f2f",
+        schedule:"full",moduleIds:[],legacyScope:"term",
+        student:"",parentName:"",parentPhone:"",parentEmail:"",policiesAgreed:false};
+      enrollError=null;
+      // Remember where we were, so dismissing the enrollment sheet puts the
+      // visitor back on that stage rather than on the bare roadmap.
+      mobEnrollReturn={termId:t.id,stageIndex:index};
+      closeMobileSyllabus();
+      openEnrollModal();
+    };
+    host.appendChild(cta);
+  };
+
+  mobSylKey=(e)=>{
+    if(e.key==="Escape"){ e.preventDefault(); closeMobileSyllabus(); }
+  };
+  document.addEventListener("keydown",mobSylKey);
+  paint();
+  const x0=sheet.querySelector(".mob-syl-x"); if(x0&&x0.focus) x0.focus();
 }
 
 function openTermSyllabus(termId,opener){
