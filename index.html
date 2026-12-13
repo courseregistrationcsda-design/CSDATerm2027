@@ -1511,9 +1511,17 @@ window.addEventListener("appinstalled",function(){
     .hero-text.rm-hero-parked{
       position:fixed;inset:0;z-index:2;
       display:flex;flex-direction:column;justify-content:center;
-      padding:0;margin:0;width:100%;height:100dvh;
-      /* Anchors the pinned panel below: the stack must land in exactly the
-         place it occupies at rest, so the two states cannot drift apart. */
+      /* NO padding, gap or alignment override here — not `0`, not `inherit`
+         (which would read the BODY's values, not this element's resting ones).
+         The parked state may only change WHERE the column sits, never how its
+         children are placed inside it.
+         Zeroing the left padding was the bug: at rest the column carries
+         padding-left:clamp(32px,5vw,72px) and the stack is off-centre because
+         of it, so resetting it to 0 slid everything 72px left (51px at 1024,
+         180px on a centred portrait tablet) the instant a CTA was pressed.
+         Leaving these properties alone lets the orientation rules below keep
+         owning them, exactly as they do at rest. */
+      margin:0;width:100%;height:100dvh;
       transform:translateZ(0);
     }
     /* Parked, the column is the blurred backdrop — and the block keeps the
@@ -1734,9 +1742,27 @@ window.addEventListener("appinstalled",function(){
     /* The window chrome is pinned to the window, not to the centered column,
        so ← Back and Contact & FAQ sit in the same place on every wide width
        and never drift with the card grid. */
+    /* The utility row is no longer pinned to the far corners of the viewport:
+       it sits INSIDE the centred stage, directly above the eyebrow and matched
+       to the exact width of the 3-card grid, so ← Back lines up with Term 1's
+       left edge and Contact & FAQ with Term 3's right edge. It is a normal flex
+       child of the stage now, so it travels with the header and the cards
+       instead of floating over them. */
     body.screen-roadmap.rm-view-held .rm-topbar{
-      position:fixed;top:20px;left:28px;right:28px;z-index:25;
-      margin:0;width:auto;
+      position:relative;inset:auto;
+      z-index:25;pointer-events:auto;
+      flex:0 0 auto;
+      width:min(1140px, calc(100vw - 48px));
+      max-width:calc(100vw - 48px);
+      box-sizing:border-box;
+      margin:0 auto 12px;
+      padding:0;
+      display:flex;justify-content:space-between;align-items:center;
+    }
+    /* It is part of the stage's own entrance, not a separate fixed layer. */
+    body.screen-roadmap.rm-view-held .rm-header{
+      flex:0 0 auto;display:flex;flex-direction:column;align-items:center;
+      width:100%;
     }
     /* `0 0 auto`, not `0 1 auto`: a shrinking header squeezes its own
        paragraph out of its box and the cards then paint over the overflow. */
@@ -1886,6 +1912,16 @@ window.addEventListener("appinstalled",function(){
       width:100%;padding:0;height:100dvh;
     }
     .hero-text.rm-hero-parked{display:flex}
+    /* Exactly 768px is a boundary both stylesheets cover: the ≤768 block still
+       supplies `body.screen-home .hero-text{padding:0 18px 20px}`, and that
+       padding is what vertically centres the stack. Parking the column swaps
+       <body> to screen-roadmap, so that rule stops matching and the stack sank
+       10px. Restating the SAME padding for both states at this one width keeps
+       the geometry identical and touches nothing below 768. */
+    @media(max-width:768px){
+      .hero-text,
+      .hero-text.rm-hero-parked{padding:0 18px calc(20px + env(safe-area-inset-bottom))}
+    }
     .hero-panel{
       position:relative;right:auto;left:auto;top:auto;margin:0;
       display:flex;flex-direction:column;align-items:flex-start;
@@ -4674,8 +4710,15 @@ let rmEnrollDoorwayHero=false;
    promo and track the visitor had chosen, instead of dropping them on the
    roadmap — the dialog is the view they left. */
 let rmEnrollReturnSyllabus=null;
+/* Where the form was opened FROM, remembered for the whole visit so the reverse
+   can hand the visitor back to the view they actually left — the syllabus
+   dialog, the roadmap stage, or the Hero. Read by rmLeaveEnroll; it used to be
+   re-derived from the body classes at reverse time, by which point the wipe had
+   already changed them. */
+let rmEnrollOrigin="hero";
 function openActiveTermEnrollment(){
   rmEnrollFromHero=!document.body.classList.contains("screen-roadmap");
+  rmEnrollOrigin=rmEnrollFromHero?"hero":"roadmap";
   rmEnrollDoorwayHero=rmEnrollFromHero;
   // This function renders the pipeline away below, which would take the Hero's
   // readable stack with it. Park it first so the wipe has something to fade.
@@ -4718,6 +4761,133 @@ function rmSessionLabel(t){
 }
 function rmMilestone(t){ return t.culminatingOutput || t.benefits.join(" + "); }
 function rmTermMeta(m){ return `${m.sessions} sessions · ${m.mode} ${m.slot}`; }
+
+/* ----------------------------------------------------------------------------
+   TUITION SUMMARY COLUMN — built once, reused by two owners.
+
+   The page's Roadmap and the Term Syllabus dialog both need this exact column,
+   and the dialog re-parents the page's copy into itself. Building it in one
+   place is what lets a state change be repainted INTO the dialog instead of
+   into a panel nobody can see (see refreshSyllabusPanel).
+   -------------------------------------------------------------------------- */
+function buildTuitionPanel(activeTerm,now){
+  const right=el("div"); right.className="rm-est";
+  const rmPlan=RM_PLANS.find(p=>p.id===rmState.planId)||RM_PLANS[0];
+  const isModules=rmPlan.app==="modules";
+  // Inactive term (enrollment not open yet) → the CTA becomes "Join the pool"
+  // instead of "Reserve Seat". phase.poolOpen is true for upcoming terms.
+  const isInactive=phaseForTerm(activeTerm,now).poolOpen;
+  // One fee-engine call drives the whole summary (promo plans + modules share it).
+  let quote; try{ quote=buildQuote({plan:rmPlan.app,mode:rmState.delivery,termId:activeTerm.id,schedule:"full",moduleIds:rmState.moduleIds,legacyScope:"term"}); }catch(e){ quote=null; }
+  const rawTotal=quote?quote.regularTotal:(isModules?0:FEES.termF2F*rmPlan.terms);
+  const discTotal=quote?quote.total:(isModules?0:Math.round((rawTotal*(1-rmPlan.discount/100))/10)*10);
+  const savings=rawTotal-discTotal;
+  const dueAfter=rmState.testDrive?Math.max(0,discTotal-FEES.testDrive):discTotal;
+  const testDriveCredit=rmState.testDrive?Math.min(discTotal,FEES.testDrive):0;
+  const displayedTotal=rmState.testDrive?dueAfter:discTotal;
+  const displayedTotalLabel=rmState.testDrive?"Remaining Balance":"Total Tuition";
+  const savingsLabel=rmPlan.id==="early_bird"
+    ? "Early Bird Discount (15% OFF)"
+    : rmPlan.id==="modules"
+      ? "Individual Modules Discount (10% OFF)"
+      : `${rmPlan.label} Discount (${rmPlan.discount}% OFF)`;
+  // Inline module selection — same rule as the enroll flow: 2+ modules → 10% off.
+  const modSel = isModules ? `<p class="rm-label">Select modules</p>
+    <p class="xtiny muted" style="margin:-2px 0 10px">Pick 2 or more to trigger the 10% module promo.</p>
+    <div class="rm-modsel">${FEES.modules.map(m=>{
+      const on=rmState.moduleIds.includes(m.index);
+      const promo=rmState.moduleIds.length>=2;
+      const price=rmState.delivery==="online"?(promo?m.onlinePromo:m.online):(promo?m.f2fPromo:m.f2f);
+      return `<button type="button" class="rm-modsel-btn ${on?"active":""}" data-rmm="${m.index}">
+        <span class="ms-name">${esc(m.label)}</span>
+        <span class="ms-meta">${m.sessions} sessions · ${php(price)}${promo?" · 10% off":""}</span>
+      </button>`;
+    }).join("")}</div>` : "";
+  right.innerHTML=`<div class="rm-est-head">
+      <div>
+        <h4>Tuition Summary</h4>
+        <p class="rm-est-helper">Pick a bundle and a delivery track. The total updates as you go.</p>
+      </div>
+      ${savings>0?`<span class="rm-save">Save ${php(savings)}</span>`:""}
+    </div>
+    <div class="rm-est-options">
+      <p class="rm-label">Select Promo / Bundle</p>
+      <div class="rm-pills">${RM_PLANS.map(p=>`
+        <button type="button" class="rm-pill ${p.id===rmState.planId?"active":""}" data-rmp="${p.id}" aria-describedby="rm-promo-tip-${p.id}">
+          <span class="rm-pill-title"><span class="lbl">${p.label}</span><span class="rm-pill-info" aria-hidden="true">ⓘ</span></span>
+          <span class="tag">${p.tag}</span>
+          <span class="rm-pill-tooltip" role="tooltip" id="rm-promo-tip-${p.id}">${esc(rmPlanDetail(p))}</span>
+        </button>`).join("")}
+      </div>
+      <p class="rm-promo-detail" aria-live="polite">${esc(rmPlanDetail(rmPlan))}</p>
+      ${((rmPlan.app==="legacy"||rmPlan.app==="barkada"))?`<p class="rm-verify-note"><span class="rm-verify-dot" aria-hidden="true"></span>Pending Promo Verification — the registrar confirms this claim after you reserve.</p>`:""}
+      ${modSel}
+      <p class="rm-label">Delivery Track</p>
+      <div class="rm-toggles">
+        <button type="button" class="rm-toggle ${rmState.delivery==="f2f"?"active":""}" data-rmd="f2f" aria-pressed="${rmState.delivery==="f2f"}">Face-to-Face${rmState.delivery==="f2f"?'<span class="rm-tick" aria-hidden="true">✓</span>':""}</button>
+        <button type="button" class="rm-toggle ${rmState.delivery==="online"?"active":""}" data-rmd="online" aria-pressed="${rmState.delivery==="online"}">Online${rmState.delivery==="online"?'<span class="rm-tick" aria-hidden="true">✓</span>':""}</button>
+      </div>
+    </div>
+    <div class="rm-est-checkout">
+      <div class="rm-testdrive">
+        <div class="rm-testdrive-copy">
+          <p class="rm-testdrive-title">Optional ₱1,500 Test Drive</p>
+          <p class="rm-testdrive-description">Try Week 1 before committing • Deducted from tuition</p>
+        </div>
+        <button type="button" class="rm-toggle ${rmState.testDrive?"active":""}" data-rmt="1" aria-pressed="${rmState.testDrive}">${rmState.testDrive?"Deducted":"Apply"}</button>
+      </div>
+      <div class="rm-price">
+        <div class="row base"><span>Subtotal Fee (${rmState.delivery==="f2f"?"Face-to-Face":"Online"})</span><span class="base-amount${savings>0?" discounted":""}">${php(rawTotal)}</span></div>
+        ${savings>0?`<div class="row discount"><span>Discount — ${savingsLabel}</span><span>− ${php(savings)}</span></div>`:""}
+        ${testDriveCredit>0?`<div class="row testdrive-credit"><span>Test Drive credit (applied to balance)</span><span>− ${php(testDriveCredit)}</span></div>`:""}
+        ${isModules&&rmState.moduleIds.length===0?`<p class="td-note" style="color:var(--ink5);font-weight:600">Select at least one module to see pricing.</p>`:""}
+        <div class="rm-price-total">
+          <div>
+            <p class="rm-price-total-label">${displayedTotalLabel==="Total Tuition"?"Total":displayedTotalLabel}</p>
+            <div class="total">${php(displayedTotal)}</div>
+          </div>
+          ${savings>0?`<span class="rm-savings-pill">You save ${php(savings)}</span>`:""}
+        </div>
+        ${rmState.testDrive&&discTotal>0?`<p class="td-note">${php(testDriveCredit)} Test Drive paid now · ${php(dueAfter)} remaining balance</p>`:""}
+      </div>
+      <button type="button" class="rm-cta" id="rm-reserve">${isInactive?"Join the pool →":`Join the pool with ${rmPlan.label} →`}</button>
+    </div>
+    `;
+  right.querySelectorAll("[data-rmp]").forEach(b=>b.onclick=()=>{
+    rmState.planId=b.dataset.rmp;
+    repaintPanel();
+    // Same claims as the wizard: picking a promo that a registrar has to
+    // verify opens the verification explanation, and the tier stays selected.
+    const picked=RM_PLANS.find(p=>p.id===b.dataset.rmp);
+    if(picked&&(picked.app==="legacy"||picked.app==="barkada")) openPromoVerificationModal(picked.app);
+  });
+  right.querySelectorAll("[data-rmd]").forEach(b=>b.onclick=()=>{ rmState.delivery=b.dataset.rmd; repaintPanel(); });
+  right.querySelector("[data-rmt]").onclick=()=>{ rmState.testDrive=!rmState.testDrive; repaintPanel(); };
+  right.querySelectorAll("[data-rmm]").forEach(b=>b.onclick=()=>{
+    const i=parseInt(b.dataset.rmm,10);
+    rmState.moduleIds=rmState.moduleIds.includes(i)?rmState.moduleIds.filter(x=>x!==i):[...rmState.moduleIds,i].sort((a,b)=>a-b);
+    repaintPanel();
+  });
+  right.querySelector("#rm-reserve").onclick=()=>{
+    if(isInactive){ // Inactive term: open the pool enrollment popup (name/contact/email).
+      openPoolPop(activeTerm.name);
+      return;
+    }
+    // `Join the pool →` inside the Term Syllabus dialog: dismissing the
+    // enrollment form has to come back to that dialog, not to the landing.
+    rmEnrollReturnSyllabus=document.body.classList.contains("rm-syl-on")
+      ? {termId:activeTerm.id, planId:rmState.planId, delivery:rmState.delivery,
+         testDrive:rmState.testDrive, moduleIds:[...rmState.moduleIds]}
+      : null;
+    rmEnrollOrigin=rmEnrollReturnSyllabus?"syllabus":"roadmap";
+    // Hook into the existing enroll flow with the chosen term/plan/mode.
+    const planApp=rmPlan.app;
+    enroll={step:0,termId:activeTerm.id,plan:planApp,mode:rmState.delivery,schedule:"full",moduleIds:[...rmState.moduleIds],legacyScope:"term",student:"",parentName:"",parentPhone:"",parentEmail:"",policiesAgreed:false};
+    enrollError=null;
+    openEnrollModal();
+  };
+  return right;
+}
 
 function renderRoadmap(app){
   const now=new Date();
@@ -4996,126 +5166,28 @@ function renderRoadmap(app){
   });
   panel.appendChild(left);
 
-  // Right: unified Tuition Summary — the promo estimator and the tuition
-  // summary are one panel driven by a single buildQuote call (they share the
-  // exact same fee logic). Individual-module selection lives inline here too.
-  const right=el("div"); right.className="rm-est";
-  const rmPlan=RM_PLANS.find(p=>p.id===rmState.planId)||RM_PLANS[0];
-  const isModules=rmPlan.app==="modules";
-  // Inactive term (enrollment not open yet) → the CTA becomes "Join the pool"
-  // instead of "Reserve Seat". phase.poolOpen is true for upcoming terms.
-  const isInactive=phaseForTerm(activeTerm,now).poolOpen;
-  // One fee-engine call drives the whole summary (promo plans + modules share it).
-  let quote; try{ quote=buildQuote({plan:rmPlan.app,mode:rmState.delivery,termId:activeTerm.id,schedule:"full",moduleIds:rmState.moduleIds,legacyScope:"term"}); }catch(e){ quote=null; }
-  const rawTotal=quote?quote.regularTotal:(isModules?0:FEES.termF2F*rmPlan.terms);
-  const discTotal=quote?quote.total:(isModules?0:Math.round((rawTotal*(1-rmPlan.discount/100))/10)*10);
-  const savings=rawTotal-discTotal;
-  const dueAfter=rmState.testDrive?Math.max(0,discTotal-FEES.testDrive):discTotal;
-  const testDriveCredit=rmState.testDrive?Math.min(discTotal,FEES.testDrive):0;
-  const displayedTotal=rmState.testDrive?dueAfter:discTotal;
-  const displayedTotalLabel=rmState.testDrive?"Remaining Balance":"Total Tuition";
-  const savingsLabel=rmPlan.id==="early_bird"
-    ? "Early Bird Discount (15% OFF)"
-    : rmPlan.id==="modules"
-      ? "Individual Modules Discount (10% OFF)"
-      : `${rmPlan.label} Discount (${rmPlan.discount}% OFF)`;
-  // Inline module selection — same rule as the enroll flow: 2+ modules → 10% off.
-  const modSel = isModules ? `<p class="rm-label">Select modules</p>
-    <p class="xtiny muted" style="margin:-2px 0 10px">Pick 2 or more to trigger the 10% module promo.</p>
-    <div class="rm-modsel">${FEES.modules.map(m=>{
-      const on=rmState.moduleIds.includes(m.index);
-      const promo=rmState.moduleIds.length>=2;
-      const price=rmState.delivery==="online"?(promo?m.onlinePromo:m.online):(promo?m.f2fPromo:m.f2f);
-      return `<button type="button" class="rm-modsel-btn ${on?"active":""}" data-rmm="${m.index}">
-        <span class="ms-name">${esc(m.label)}</span>
-        <span class="ms-meta">${m.sessions} sessions · ${php(price)}${promo?" · 10% off":""}</span>
-      </button>`;
-    }).join("")}</div>` : "";
-  right.innerHTML=`<div class="rm-est-head">
-      <div>
-        <h4>Tuition Summary</h4>
-        <p class="rm-est-helper">Pick a bundle and a delivery track. The total updates as you go.</p>
-      </div>
-      ${savings>0?`<span class="rm-save">Save ${php(savings)}</span>`:""}
-    </div>
-    <div class="rm-est-options">
-      <p class="rm-label">Select Promo / Bundle</p>
-      <div class="rm-pills">${RM_PLANS.map(p=>`
-        <button type="button" class="rm-pill ${p.id===rmState.planId?"active":""}" data-rmp="${p.id}" aria-describedby="rm-promo-tip-${p.id}">
-          <span class="rm-pill-title"><span class="lbl">${p.label}</span><span class="rm-pill-info" aria-hidden="true">ⓘ</span></span>
-          <span class="tag">${p.tag}</span>
-          <span class="rm-pill-tooltip" role="tooltip" id="rm-promo-tip-${p.id}">${esc(rmPlanDetail(p))}</span>
-        </button>`).join("")}
-      </div>
-      <p class="rm-promo-detail" aria-live="polite">${esc(rmPlanDetail(rmPlan))}</p>
-      ${((rmPlan.app==="legacy"||rmPlan.app==="barkada"))?`<p class="rm-verify-note"><span class="rm-verify-dot" aria-hidden="true"></span>Pending Promo Verification — the registrar confirms this claim after you reserve.</p>`:""}
-      ${modSel}
-      <p class="rm-label">Delivery Track</p>
-      <div class="rm-toggles">
-        <button type="button" class="rm-toggle ${rmState.delivery==="f2f"?"active":""}" data-rmd="f2f" aria-pressed="${rmState.delivery==="f2f"}">Face-to-Face${rmState.delivery==="f2f"?'<span class="rm-tick" aria-hidden="true">✓</span>':""}</button>
-        <button type="button" class="rm-toggle ${rmState.delivery==="online"?"active":""}" data-rmd="online" aria-pressed="${rmState.delivery==="online"}">Online${rmState.delivery==="online"?'<span class="rm-tick" aria-hidden="true">✓</span>':""}</button>
-      </div>
-    </div>
-    <div class="rm-est-checkout">
-      <div class="rm-testdrive">
-        <div class="rm-testdrive-copy">
-          <p class="rm-testdrive-title">Optional ₱1,500 Test Drive</p>
-          <p class="rm-testdrive-description">Try Week 1 before committing • Deducted from tuition</p>
-        </div>
-        <button type="button" class="rm-toggle ${rmState.testDrive?"active":""}" data-rmt="1" aria-pressed="${rmState.testDrive}">${rmState.testDrive?"Deducted":"Apply"}</button>
-      </div>
-      <div class="rm-price">
-        <div class="row base"><span>Subtotal Fee (${rmState.delivery==="f2f"?"Face-to-Face":"Online"})</span><span class="base-amount${savings>0?" discounted":""}">${php(rawTotal)}</span></div>
-        ${savings>0?`<div class="row discount"><span>Discount — ${savingsLabel}</span><span>− ${php(savings)}</span></div>`:""}
-        ${testDriveCredit>0?`<div class="row testdrive-credit"><span>Test Drive credit (applied to balance)</span><span>− ${php(testDriveCredit)}</span></div>`:""}
-        ${isModules&&rmState.moduleIds.length===0?`<p class="td-note" style="color:var(--ink5);font-weight:600">Select at least one module to see pricing.</p>`:""}
-        <div class="rm-price-total">
-          <div>
-            <p class="rm-price-total-label">${displayedTotalLabel==="Total Tuition"?"Total":displayedTotalLabel}</p>
-            <div class="total">${php(displayedTotal)}</div>
-          </div>
-          ${savings>0?`<span class="rm-savings-pill">You save ${php(savings)}</span>`:""}
-        </div>
-        ${rmState.testDrive&&discTotal>0?`<p class="td-note">${php(testDriveCredit)} Test Drive paid now · ${php(dueAfter)} remaining balance</p>`:""}
-      </div>
-      <button type="button" class="rm-cta" id="rm-reserve">${isInactive?"Join the pool →":`Join the pool with ${rmPlan.label} →`}</button>
-    </div>
-    `;
-  right.querySelectorAll("[data-rmp]").forEach(b=>b.onclick=()=>{
-    rmState.planId=b.dataset.rmp;
-    render();
-    // Same claims as the wizard: picking a promo that a registrar has to
-    // verify opens the verification explanation, and the tier stays selected.
-    const picked=RM_PLANS.find(p=>p.id===b.dataset.rmp);
-    if(picked&&(picked.app==="legacy"||picked.app==="barkada")) openPromoVerificationModal(picked.app);
-  });
-  right.querySelectorAll("[data-rmd]").forEach(b=>b.onclick=()=>{ rmState.delivery=b.dataset.rmd; render(); });
-  right.querySelector("[data-rmt]").onclick=()=>{ rmState.testDrive=!rmState.testDrive; render(); };
-  right.querySelectorAll("[data-rmm]").forEach(b=>b.onclick=()=>{
-    const i=parseInt(b.dataset.rmm,10);
-    rmState.moduleIds=rmState.moduleIds.includes(i)?rmState.moduleIds.filter(x=>x!==i):[...rmState.moduleIds,i].sort((a,b)=>a-b);
-    render();
-  });
-  right.querySelector("#rm-reserve").onclick=()=>{
-    if(isInactive){ // Inactive term: open the pool enrollment popup (name/contact/email).
-      openPoolPop(activeTerm.name);
-      return;
-    }
-    // `Join the pool →` inside the Term Syllabus dialog: dismissing the
-    // enrollment form has to come back to that dialog, not to the landing.
-    rmEnrollReturnSyllabus=document.body.classList.contains("rm-syl-on")
-      ? {termId:activeTerm.id, planId:rmState.planId, delivery:rmState.delivery,
-         testDrive:rmState.testDrive, moduleIds:[...rmState.moduleIds]}
-      : null;
-    // Hook into the existing enroll flow with the chosen term/plan/mode.
-    const planApp=rmPlan.app;
-    enroll={step:0,termId:activeTerm.id,plan:planApp,mode:rmState.delivery,schedule:"full",moduleIds:[...rmState.moduleIds],legacyScope:"term",student:"",parentName:"",parentPhone:"",parentEmail:"",policiesAgreed:false};
-    enrollError=null;
-    openEnrollModal();
-  };
+  // Right: unified Tuition Summary, built by the one shared builder.
+  const right=buildTuitionPanel(activeTerm,now);
   panel.appendChild(right);
   app.appendChild(panel);
   rmPanelRender=()=>{ try{ render(); }catch(e){} };
+  /* Redraw the Tuition Summary where the visitor is actually looking.
+     While the Term Syllabus dialog is up it OWNS the panel: openTermSyllabus
+     re-parented the page's .rm-panel into the dialog. Calling render() from
+     inside the dialog therefore rebuilt a panel inside #app that nobody can
+     see, leaving the visible copy frozen on the old promo — every selector
+     looked dead even though rmState had already changed. So: refresh the
+     dialog's own copy when it exists, and only fall back to a full render
+     when the panel being clicked is the one on the page. */
+  repaintPanel=()=>{
+    try{
+      if(document.body.classList.contains("rm-syl-on")&&rmSyllabusPop&&document.contains(rmSyllabusPop)){
+        refreshSyllabusPanel(activeTerm);
+        return;
+      }
+    }catch(e){}
+    render();
+  };
   // Pool enlistment and Contact/FAQ are no longer rendered below the roadmap:
   // the pool is a popup opened from the Tuition Summary CTA, and Contact/FAQ
   // is a link in the window header (topbar).
@@ -5134,6 +5206,35 @@ function renderRoadmap(app){
    prompt still lands on top.
    ========================================================================== */
 let rmSyllabusPop=null, rmSyllabusKey=null, rmSyllabusReturnFocus=null;
+/* Redraw the syllabus dialog's Tuition Summary from the current rmState.
+   The dialog owns a copy of the page's .rm-panel, so a state change has to be
+   painted into THAT copy. Rebuilding only the right-hand column keeps the
+   accordion's open Stage, its scroll position and the dialog itself untouched;
+   everything else (term header, promo grid, track, test drive, totals, CTA) is
+   derived from rmState by buildTuitionPanel and comes back fully wired. */
+function refreshSyllabusPanel(term){
+  if(!rmSyllabusPop||!term) return;
+  const card=rmSyllabusPop.querySelector(".rm-syl-card");
+  const body=rmSyllabusPop.querySelector(".rm-syl-body");
+  const panel=body&&body.querySelector(".rm-panel");
+  if(!card||!body||!panel){ try{ render(); }catch(e){} return; }
+  const old=panel.querySelector(".rm-est")||panel.querySelector(".rm-right");
+  if(!old||!old.parentNode) return;
+  try{
+    const fresh=buildTuitionPanel(term,new Date());
+    old.parentNode.replaceChild(fresh,old);
+  }catch(e){
+    // Never leave the dialog half-rebuilt: fall back to a full pass.
+    try{ render(); }catch(e2){}
+    return;
+  }
+  // Keep the dialog header's own term label honest too.
+  const kick=card.querySelector(".rm-syl-kicker");
+  if(kick) kick.textContent="TERM "+term.index+" \u00b7 SYLLABUS & TUITION";
+  const title=card.querySelector(".rm-syl-title");
+  if(title) title.textContent=term.name;
+}
+
 function closeTermSyllabus(opts){
   const pop=rmSyllabusPop;
   rmSyllabusPop=null;
@@ -5141,6 +5242,14 @@ function closeTermSyllabus(opts){
   if(rmSyllabusKey){ document.removeEventListener("keydown",rmSyllabusKey); rmSyllabusKey=null; }
   const finish=()=>{
     if(pop&&pop.parentNode) pop.parentNode.removeChild(pop);
+    /* The cards were kept mounted underneath for the whole visit, so dismissing
+       the dialog must LAND on them: re-assert the Roadmap explicitly instead of
+       trusting that they are still visible. This is what guarantees ×, Escape
+       and a backdrop click can never drop the visitor onto an empty blurred
+       backdrop. */
+    if(rmIsWide()&&!document.querySelector(".ep-overlay")){
+      try{ setDesktopViewState("roadmap"); }catch(e){}
+    }
     if(rmSyllabusReturnFocus&&rmSyllabusReturnFocus.focus){ try{ rmSyllabusReturnFocus.focus(); }catch(e){} }
     rmSyllabusReturnFocus=null;
   };
@@ -6070,6 +6179,15 @@ function rmLeaveRoadmap(opts){
   if(HERO_REDUCED_MOTION){ screen="home"; render(); scrollTop(); done(); return; }
   rmTransitioning=true;
   stopTermCardParallax();
+  /* Leaving the Roadmap must not leave a dialog floating over the Hero. ← Back
+     is behind the dialog while it is up, but a dismissal that races the dialog
+     (or arrives from a restored doorway) would otherwise strand the overlay on
+     top of the landing. Close it instantly: the wipe below is the transition. */
+  /* A doorway reverse is about to re-open this very dialog, and the instant
+     close below removes it from the DOM — leaving `rmRestoreSyllabusDoorway`
+     with nothing to restore and the visitor on a bare backdrop. So the doorway
+     reverse keeps the node; every other departure dismisses it here. */
+  if(rmSyllabusPop && !opts.fromSyllabusDoorway) closeTermSyllabus({__instant:true});
   // The stack comes back into focus in place, on the same 280ms clock as the
   // slots falling away.
   document.body.classList.remove("rm-blur-on");
@@ -6099,6 +6217,9 @@ function rmLeaveRoadmap(opts){
     rmTransitioning=false;
     rmWipeTimer=0;
     startHeroParallax();
+    /* Last line of defence: if anything above ever leaves the backdrop blurred
+       with nothing in front of it, hand the visitor a sharp Hero. */
+    rmEnsureForeground("rmLeaveRoadmap");
     done();
   }, RM_WIPE.settle);
 }
@@ -6246,6 +6367,86 @@ function rmRestoreSyllabusDoorway(){
   }
 }
 
+/* ============================================================================
+   ONE SOURCE OF TRUTH FOR THE WIDE FOREGROUND
+   ----------------------------------------------------------------------------
+   Four things can be on screen at 768px and up: the Hero, the Roadmap stage,
+   the Term Syllabus dialog and the Enrollment card. The blurred backdrop is
+   only ever legitimate while one of the last three is actually visible — the
+   bug this guards against is the backdrop holding its blur with nothing in
+   front of it (an empty blurred screen).
+
+   `setDesktopViewState` is the single place that decides. It is idempotent and
+   cheap, so the wipe paths can simply call it as their final statement instead
+   of each hand-rolling its own class list.
+   ========================================================================== */
+function desktopViewState(){
+  const has=n=>{
+    if(!n) return false;
+    const cs=getComputedStyle(n);
+    if(cs.display==="none"||cs.visibility==="hidden") return false;
+    if(parseFloat(cs.opacity||"1")<=0.05) return false;
+    const r=n.getBoundingClientRect();
+    return r.width>0&&r.height>0;
+  };
+  if(has(document.querySelector(".ep-overlay")))       return "enroll";
+  if(has(document.querySelector(".rm-syl-overlay")))   return "syllabus";
+  const cards=[...document.querySelectorAll(".rm-track .rm-stage")];
+  if(cards.length && cards.some(has))                  return "roadmap";
+  return "hero";
+}
+/* Force the three Term cards + the utility bar back on their marks. Used when
+   returning to the Roadmap from a modal: no wipe needed, the cards never left,
+   they just have to be guaranteed visible rather than assumed to be. */
+function rmReassertRoadmap(){
+  screen="roadmap";
+  document.body.classList.remove("screen-home");
+  document.body.classList.add("screen-roadmap","rm-view-held","rm-blur-on");
+  document.body.classList.remove("rm-fall");
+  document.body.classList.add("rm-rise");
+  rmPlateScale(1.04);
+  // Re-derive the cards if the stage was emptied while the modal owned it.
+  if(!document.querySelector(".rm-track .rm-stage")) { try{ render(); scrollTop(); }catch(e){} }
+  startTermCardParallax();
+  termCardHoverBind();
+}
+function setDesktopViewState(next){
+  if(!rmIsWide()) return desktopViewState();
+  switch(next){
+    case "hero":
+      document.body.classList.remove("rm-blur-on","rm-enroll-on","rm-view-held",
+        "rm-rise","rm-fall","rm-hide-track","rm-enroll-hold","rm-enroll-in","rm-enroll-out");
+      rmPlateScale(1.06);
+      break;
+    case "roadmap":
+      rmReassertRoadmap();
+      break;
+    case "syllabus":
+      // The dialog is already up; the stage simply stays mounted beneath it.
+      document.body.classList.add("rm-blur-on","rm-view-held","rm-rise");
+      break;
+    case "enroll":
+      document.body.classList.add("rm-blur-on","rm-view-held","rm-enroll-on");
+      break;
+  }
+  return desktopViewState();
+}
+/* The guarantee: whenever a wide view is held, something must be in front of
+   the blur. If the state machine still finds nothing, hand the visitor back a
+   sharp Hero rather than a blank wash. */
+function rmEnsureForeground(reason){
+  if(!rmIsWide()||rmTransitioning) return;
+  const state=desktopViewState();
+  const blurred=document.body.classList.contains("rm-blur-on")
+    ||document.body.classList.contains("rm-enroll-on")
+    ||/blur\((?!0px)/.test((getComputedStyle(document.querySelector(".hero .layer-bg")||document.body).filter||""));
+  if(blurred&&state==="hero"){
+    // Nothing is in front of the backdrop: drop the defocus, all of it.
+    try{ console.warn("[ui] no foreground while blurred ("+(reason||"")+") — reverting to hero"); }catch(e){}
+    setDesktopViewState("hero");
+  }
+}
+
 /* Reverse: the card drops away, then the Hero returns through the same
    choreography ← Back uses on the roadmap — cards sink on the reverse stagger,
    the plate unblurs, the creature glides home, the hero stack fades in. */
@@ -6254,15 +6455,31 @@ function rmLeaveEnroll(){
   if(rmWipeBusy()) return;
   rmTransitioning=true;
   document.body.classList.remove("rm-enroll-in");
-  // The card falls while the Hero comes back into focus — one 4s clock for
-  // both, so the reverse is the exact mirror of the forward.
+  /* Where did this visitor come from? The card can be opened from the Hero
+     (straight in), from the Roadmap's own panel, or from the Term Syllabus
+     dialog. Dismissing it must hand them back to THAT view — the reverse used
+     to always run as a trip home to the Hero, which is how a visitor who
+     pressed ← Back inside the form ended up on a blurred landing with no cards
+     and no dialog: an empty screen. */
+  const cameFromSyllabus=rmEnrollOrigin==="syllabus"&&Boolean(rmEnrollReturnSyllabus);
+  const cameFromRoadmap=!cameFromSyllabus&&!rmEnrollDoorwayHero;
+  // The card falls while the view behind it comes back into focus — one clock
+  // for both, so the reverse is the exact mirror of the forward.
   document.body.classList.add("rm-enroll-out");
-  rmLeaveRoadmap({fromEnroll:true, onDone:()=>{
+  rmLeaveRoadmap({fromEnroll:true, fromSyllabusDoorway:cameFromSyllabus, onDone:()=>{
     // `rm-enroll-out` stayed on for the whole reverse, so the card stayed
-    // parked below the fold instead of rebounding into the returning Hero.
+    // parked below the fold instead of rebounding into the returning view.
     rmTeardownEnroll();
     document.body.classList.remove("rm-enroll-out","rm-enroll-hold","rm-hide-track");
-    rmRestoreSyllabusDoorway();
+    rmEnrollOrigin="hero";
+    if(cameFromSyllabus){
+      rmRestoreSyllabusDoorway();          // re-opens the dialog over the stage
+    }else if(cameFromRoadmap){
+      /* The visitor never left the Roadmap: put them back on the three cards,
+         sharp-as-blurred exactly as they were, with no hero trip and no
+         window in which nothing is on screen. */
+      rmReassertRoadmap();
+    }
     document.body.classList.add("rm-enroll-reverted");
     if(typeof spotLoopResume==="function") try{ spotLoopResume(); }catch(err){}
   }});
@@ -7027,6 +7244,8 @@ const TERM_GALLERY=[
   { src:"/art/inv-1-lou06-csda-png.webp", cap:"Inv Lou06 — 3D archway study", kind:"Artwork", term:"term-1", stage:"3D Builds", badge:"3D Build", student:"Module 4 Showcase", featured:false },
   { src:"/art/pose3-csda-png.webp", cap:"Pose3 — 3D character pose study", kind:"Artwork", term:"term-1", stage:"3D Builds", badge:"3D Build", student:"Module 4 Showcase", featured:false },
 ];
+/* Redraws the Tuition Summary in place (see repaintPanel in renderRoadmap). */
+let repaintPanel=()=>{ try{ render(); }catch(e){} };
 let activeGalleryFilter="All";
 let selectedGalleryItem=null;
 /* The piece the artwork box is showing when "View all artworks" is pressed, so
