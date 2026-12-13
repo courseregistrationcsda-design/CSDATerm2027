@@ -1458,18 +1458,18 @@ window.addEventListener("appinstalled",function(){
        so the defocus, the plate push-in and the reverse all read as a single
        system rather than three different speeds. */
     .layer-bg{
-      transition:filter 450ms cubic-bezier(0.32,0.72,0,1),
-                 transform 450ms cubic-bezier(0.32,0.72,0,1)!important;
+      transition:filter 280ms cubic-bezier(0.42,0,1,1),
+                 transform 280ms cubic-bezier(0.42,0,1,1)!important;
       filter:blur(0px);
     }
     .layer-front{
-      transition:filter 450ms cubic-bezier(0.32,0.72,0,1)!important;
+      transition:filter 280ms cubic-bezier(0.42,0,1,1)!important;
       filter:drop-shadow(-14px 10px 28px rgba(5,8,18,.38));
     }
     .hero-text{
-      transition:filter 450ms cubic-bezier(0.32,0.72,0,1),
-                 transform 450ms cubic-bezier(0.32,0.72,0,1),
-                 opacity 380ms cubic-bezier(0.32,0.72,0,1);
+      transition:filter 280ms cubic-bezier(0.42,0,1,1),
+                 transform 280ms cubic-bezier(0.42,0,1,1),
+                 opacity 220ms cubic-bezier(0.42,0,1,1);
       filter:blur(0px);
     }
 
@@ -1499,8 +1499,14 @@ window.addEventListener("appinstalled",function(){
       position:fixed;inset:0;z-index:2;
       display:flex;flex-direction:column;justify-content:center;
       padding:0;margin:0;width:100%;height:100dvh;
+      /* Anchors the pinned panel below: the stack must land in exactly the
+         place it occupies at rest, so the two states cannot drift apart. */
+      transform:translateZ(0);
     }
-    .hero-text.rm-hero-parked .hero-panel{width:min(92vw,var(--hero-logo-w,38vw))}
+    /* Parked, the column is the blurred backdrop — and the block keeps the
+       EXACT geometry it has at rest. This must not set a width of its own:
+       doing so is what made the stack appear to stretch to 100% the moment
+       the Roadmap or the form opened. It inherits the pinned 460px rule. */
 
     /* The window chrome (← Back + Contact & FAQ) stays; only the pipeline's
        own header block and estimator/card panel are held out of the way when
@@ -1512,45 +1518,65 @@ window.addEventListener("appinstalled",function(){
     body.rm-hide-track .rm-track,
     body.rm-hide-track .rm-panel{opacity:0!important;pointer-events:none}
 
-    /* ---- 450ms staggered rise --------------------------------------------
-       The header leads at 0ms; the three card slots follow at a 50ms stagger,
-       so Term 1 lands at 500ms, Term 2 at 550ms and Term 3 at exactly 600ms.
-       `both` fill means the cards hold their from-frame between the class
-       landing and their own delay expiring — without it they would flash at
-       their resting place and then jump down to start the rise. */
-    @keyframes rmRiseIn{
-      from{opacity:0;transform:translate3d(0,48px,0)}
-      to{opacity:1;transform:translate3d(0,0,0)}
+    /* ---- 280ms bottom-to-centre slide ------------------------------------
+       Driven by CSS TRANSITIONS, not keyframes. Every slot rests a full
+       viewport BELOW the bottom edge and is brought to its mark by adding
+       `rm-rise`; removing it (or adding `rm-fall`) sends it back down. A
+       transition is used rather than an animation because the slots are
+       rebuilt by render() on every visit, and a transition re-applies itself to
+       each new node without the fill-mode bookkeeping an animation needs.
+
+       The stagger lives in `transition-delay`: the header leads at 0ms and the
+       three card slots follow at 35ms each, so Term 3 settles at 385ms. On the
+       way out the order reverses and each slot visibly falls past the bottom
+       edge before `visibility` flips 280ms later. */
+    body.screen-roadmap .rm-head,
+    body.screen-roadmap .rm-track .rm-stage{
+      opacity:0;
+      transform:translate3d(0,100vh,0);
+      visibility:hidden;
+      pointer-events:none;
+      transition:transform 280ms cubic-bezier(0.42,0,1,1),
+                 opacity 220ms cubic-bezier(0.42,0,1,1),
+                 visibility 0s linear 280ms;
     }
-    @keyframes rmDropOut{
-      from{opacity:1;transform:translate3d(0,0,0)}
-      to{opacity:0;transform:translate3d(0,40px,0)}
+    body.screen-roadmap.rm-rise .rm-head,
+    body.screen-roadmap.rm-rise .rm-track .rm-stage{
+      opacity:1;
+      transform:translate3d(0,0,0);
+      visibility:visible;
+      pointer-events:auto;
+      transition:transform 280ms cubic-bezier(0.42,0,1,1),
+                 opacity 220ms cubic-bezier(0.42,0,1,1),
+                 visibility 0s linear 0s;
     }
-    body.rm-rise .rm-head{
-      animation:rmRiseIn 450ms cubic-bezier(0.32,0.72,0,1) both;
-    }
-    body.rm-rise .rm-track .rm-stage:nth-child(1){
-      animation:rmRiseIn 450ms cubic-bezier(0.32,0.72,0,1) 50ms both;
-    }
-    body.rm-rise .rm-track .rm-stage:nth-child(2){
-      animation:rmRiseIn 450ms cubic-bezier(0.32,0.72,0,1) 100ms both;
-    }
-    body.rm-rise .rm-track .rm-stage:nth-child(3){
-      animation:rmRiseIn 450ms cubic-bezier(0.32,0.72,0,1) 150ms both;
-    }
-    /* ← Back: the cards drop away first and the header follows them out, so
-       the exit reads as the inverse of the entrance. */
-    body.rm-fall .rm-track .rm-stage:nth-child(3){
-      animation:rmDropOut 450ms cubic-bezier(0.32,0.72,0,1) both;
-    }
-    body.rm-fall .rm-track .rm-stage:nth-child(2){
-      animation:rmDropOut 450ms cubic-bezier(0.32,0.72,0,1) 50ms both;
-    }
-    body.rm-fall .rm-track .rm-stage:nth-child(1){
-      animation:rmDropOut 450ms cubic-bezier(0.32,0.72,0,1) 100ms both;
-    }
-    body.rm-fall .rm-head{
-      animation:rmDropOut 450ms cubic-bezier(0.32,0.72,0,1) 150ms both;
+    /* `rm-rise` IS the open state and stays on for as long as the Roadmap is
+       up; dropping it is what sends the slots back down. The two orders are
+       therefore expressed as the delays of the open state and of the resting
+       state respectively.
+
+       In: header first, then the three slots 35ms apart. */
+    body.screen-roadmap.rm-rise .rm-head{transition-delay:0ms,0ms,0s}
+    body.screen-roadmap.rm-rise .rm-track .rm-stage:nth-child(1){transition-delay:35ms,35ms,0s}
+    body.screen-roadmap.rm-rise .rm-track .rm-stage:nth-child(2){transition-delay:70ms,70ms,0s}
+    body.screen-roadmap.rm-rise .rm-track .rm-stage:nth-child(3){transition-delay:105ms,105ms,0s}
+    /* ← Back: the last slot leaves first and the header follows it out, each
+       sliding a full viewport down before `visibility` flips at 280ms. */
+    body.screen-roadmap .rm-track .rm-stage:nth-child(3){transition-delay:0ms,0ms,280ms}
+    body.screen-roadmap .rm-track .rm-stage:nth-child(2){transition-delay:35ms,35ms,280ms}
+    body.screen-roadmap .rm-track .rm-stage:nth-child(1){transition-delay:70ms,70ms,280ms}
+    body.screen-roadmap .rm-head{transition-delay:105ms,105ms,280ms}
+    /* Reduced motion: nothing travels and nothing fades — the slots are
+       simply already at their marks. `transform` is reset on BOTH states, so
+       the 100vh resting offset cannot survive and leave an empty stage. */
+    @media(prefers-reduced-motion:reduce){
+      body.screen-roadmap .rm-head,
+      body.screen-roadmap .rm-track .rm-stage,
+      body.screen-roadmap.rm-rise .rm-head,
+      body.screen-roadmap.rm-rise .rm-track .rm-stage{
+        transition:none!important;transform:none!important;
+        transition-delay:0ms!important;
+      }
     }
 
     /* bg.png is the backdrop: drop the opaque page fill on this breakpoint so
@@ -1608,15 +1634,24 @@ window.addEventListener("appinstalled",function(){
        vertically centered in the remaining 100dvh, so the whole Roadmap fits
        without a scrollbar and the cards land dead centre at 600ms. The panel
        below is out of the way: the Term Syllabus dialog is the detail view. */
-    body.screen-roadmap.rm-view-held .wrap{
-      display:flex;flex-direction:column;
+    /* Detached from the Hero's column entirely: the Roadmap stage owns the
+       whole viewport and centres its own header and card grid. */
+    /* `.wrap` IS `#app`, and `body.screen-roadmap #app{display:block}` is
+       declared later in the sheet at the same weight — so the flex column has
+       to be re-asserted at equal-or-higher specificity to win. */
+    body.screen-roadmap.rm-view-held .wrap,
+    body.screen-roadmap.rm-view-held #app.wrap{
+      position:fixed;inset:0;
+      width:100vw;height:100dvh;
+      display:flex!important;flex-direction:column;
       justify-content:center;align-items:center;
-      min-height:100dvh;height:100dvh;
-      padding:72px 32px 28px;overflow:hidden;
+      padding:68px 24px 24px;box-sizing:border-box;
+      margin:0;max-width:none;
+      overflow:hidden;
     }
     body.screen-roadmap.rm-view-held .rm-header{
-      flex:1 1 auto;min-height:0;
-      display:flex;flex-direction:column;
+      flex:0 0 auto;width:100%;
+      display:flex;flex-direction:column;align-items:center;
     }
     /* The window chrome is pinned to the window, not to the centered column,
        so ← Back and Contact & FAQ sit in the same place on every wide width
@@ -1628,45 +1663,68 @@ window.addEventListener("appinstalled",function(){
     /* `0 0 auto`, not `0 1 auto`: a shrinking header squeezes its own
        paragraph out of its box and the cards then paint over the overflow. */
     body.screen-roadmap.rm-view-held .rm-head{flex:0 0 auto;margin:0;padding:0}
-    /* A soft Frost White scrim hugs the header only — never a page cover — so
-       the dark type keeps its contrast against the 25%-blurred painting while
-       the artwork stays clearly visible on every side of it. */
     body.screen-roadmap.rm-view-held .rm-head{
-      position:relative;padding:10px 24px 14px;
+      position:relative;padding:0;
     }
-    body.screen-roadmap.rm-view-held .rm-head::before{
-      content:"";position:absolute;inset:-24px -22% -26px;z-index:-1;
-      /* A single subtle neutral tint, and nothing else. The previous Frost
-         White radial washed a milky circle over the forest and the creature;
-         this keeps them vibrant and recognisable while still holding the dark
-         type off the painting. It fades to fully transparent well inside its
-         own box, so no rectangle edge shows over the art. */
-      background:radial-gradient(ellipse 64% 74% at 50% 50%,
-        rgba(15,28,38,.34) 0%,rgba(15,28,38,.26) 40%,
-        rgba(15,28,38,.13) 62%,rgba(15,28,38,0) 86%);
-      pointer-events:none;
+    /* No glass box behind the title: no fill, no blur, no border, no shadow.
+       The type sits directly on the painting and is held legible by its own
+       text-shadow (see the colour rules below). The old Frost White radial
+       scrim and the neutral tint that replaced it are both gone. */
+    body.screen-roadmap.rm-view-held .rm-head::before{content:none;display:none}
+    body.screen-roadmap.rm-view-held .rm-head{
+      width:min(760px, calc(100vw - 48px));margin:0 auto 22px;text-align:center;
+      background:transparent!important;
+      -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+      border:none!important;box-shadow:none!important;padding:0;
     }
     body.screen-roadmap.rm-view-held .rm-head h2{font-size:clamp(22px,2.4vw,34px);margin:8px 0 0}
     body.screen-roadmap.rm-view-held .rm-head p{margin:8px auto 0;font-size:clamp(12px,.95vw,15px)}
     /* A dark tint replaced the Frost White wash, so the editorial header flips
        to light type to keep its contrast. Scoped to this one held view; the
        header keeps its normal dark palette on every other screen. */
-    body.screen-roadmap.rm-view-held .rm-head .rm-kicker{color:rgba(255,255,255,.82)}
-    body.screen-roadmap.rm-view-held .rm-head h2{color:#FFFFFF;text-shadow:0 2px 18px rgba(8,14,22,.45)}
-    body.screen-roadmap.rm-view-held .rm-head p{color:rgba(255,255,255,.9);text-shadow:0 1px 12px rgba(8,14,22,.5)}
+    /* Crisp white type, lifted off the painting by a shadow rather than a box. */
+    body.screen-roadmap.rm-view-held .rm-head .rm-kicker{
+      color:#FFFFFF;text-shadow:0 2px 14px rgba(15,28,38,.48);
+    }
+    body.screen-roadmap.rm-view-held .rm-head h2{
+      color:#FFFFFF;text-shadow:0 2px 14px rgba(15,28,38,.48);
+    }
+    body.screen-roadmap.rm-view-held .rm-head p{
+      color:rgba(255,255,255,.94);text-shadow:0 2px 14px rgba(15,28,38,.48);
+    }
     /* Centered at every wide width: `min(1140px, 100%)` guarantees the grid
        is never wider than the space between the 32px side gutters, so the
        outer slots can never clip the viewport edge even with the cards'
        airborne drift and tilt applied. `box-sizing` is explicit because the
        grid used to size itself off the content box and run past the gutter. */
     body.screen-roadmap.rm-view-held .rm-track{
-      flex:0 0 auto;margin:auto 0;padding:18px 0;
+      flex:0 0 auto;padding:0;
       box-sizing:border-box;
-      width:min(1140px,100%);margin-left:auto;margin-right:auto;
+      width:min(1140px, calc(100vw - 48px));margin:0 auto;
+      grid-template-columns:repeat(3, minmax(0,1fr));
+      gap:clamp(12px,1.8vw,20px);
     }
     /* Only the roadmap's own panel: the Term Syllabus dialog re-parents its
        copy onto <body>, where it must stay visible. */
     body.screen-roadmap.rm-view-held #app .rm-panel{display:none}
+
+    /* The stage owns the whole viewport now, so the shell footer is dropped
+       for this one view — it would otherwise paint its credit line across the
+       centred title. Phones keep it: this rule is inside the wide query. */
+    body.screen-roadmap.rm-view-held .footer{display:none}
+
+    /* Tablet portrait: the three cards share a narrow width, so their padding
+       and type tighten a notch rather than letting the third card clip. */
+    @media(min-width:768px) and (max-width:959px){
+      body.screen-roadmap .rm-stage{padding:14px}
+      body.screen-roadmap .rm-stage.selected{padding:13px}
+      body.screen-roadmap .rm-stage h3,
+      body.screen-roadmap .rm-stage .rm-stage-name{font-size:15px;line-height:1.25}
+      body.screen-roadmap .rm-stage .rm-dates,
+      body.screen-roadmap .rm-stage .rm-sessions{font-size:11.5px}
+      body.screen-roadmap .rm-stage .rm-milestone .val{font-size:11.5px}
+      body.screen-roadmap .rm-badge{font-size:9px;padding:3px 8px}
+    }
 
     /* Cards keep a little lift so the blur reads behind them. */
     body.screen-roadmap .rm-stage{
@@ -1712,8 +1770,8 @@ window.addEventListener("appinstalled",function(){
     /* The enrollment card travels on the same 4-second clock as the roadmap
        rise, so both doorways feel like one system. */
     .ep-overlay .ep-card{
-      transition:transform 450ms cubic-bezier(0.32,0.72,0,1),
-                 opacity 450ms cubic-bezier(0.32,0.72,0,1);
+      transition:transform 280ms cubic-bezier(0.42,0,1,1),
+                 opacity 220ms cubic-bezier(0.42,0,1,1);
     }
 
     /* Handoff: the Term Syllabus dialog fades out while the card is still
@@ -1723,6 +1781,59 @@ window.addEventListener("appinstalled",function(){
       transition:opacity 320ms cubic-bezier(0.32,0.72,0,1)!important;
     }
   }
+  /* ==========================================================================
+     HERO UI BLOCK — PINNED SQUARED-OFF GEOMETRY (min-width: 768px only)
+
+     The readable stack is a 460px block, never a full-width strip, and it
+     holds that shape in every state: at rest, blurred behind the Roadmap and
+     blurred behind the enrollment form. `right:auto` + `width` pin all four
+     edges so the description card, the button pair, the 4-box countdown and
+     the Early Bird strip share one left and one right edge.
+
+     The stack is positioned rather than laid out in the column flow because
+     the hero parallax engine writes `transform` on `.hero-panel` every frame
+     — a CSS transform used for centring would be overwritten on the first
+     animation frame. Pinning with `left`/`top`/`margin` leaves `transform`
+     entirely to the engine, so the drift keeps working untouched.
+
+     Phones never see one of these rules.
+     ========================================================================== */
+  @media(min-width:768px){
+    /* The column is the flex box that centres the block; the panel is its
+       only child, so flexbox does the vertical work and no transform is
+       involved. */
+    .hero-text{
+      position:relative;
+      display:flex;flex-direction:column;justify-content:center;
+      width:100%;padding:0;height:100dvh;
+    }
+    .hero-text.rm-hero-parked{display:flex}
+    .hero-panel{
+      position:relative;right:auto;left:auto;top:auto;margin:0;
+      display:flex;flex-direction:column;align-items:flex-start;
+      width:min(460px, calc(100vw - 64px));
+      gap:clamp(12px,1.6vh,20px);
+    }
+    /* Landscape: off the left edge, vertically centred. */
+    @media(orientation:landscape){
+      .hero-text{align-items:flex-start;padding-left:clamp(32px,5vw,72px)}
+      .hero-panel{width:min(460px, 43vw)}
+    }
+    /* Portrait: horizontally centred, vertically centred. */
+    @media(orientation:portrait){
+      .hero-text{align-items:center;padding-left:0}
+      .hero-panel{width:min(460px, calc(100vw - 64px))}
+    }
+    /* The wordmark leads the block and matches its width exactly. */
+    .hero-text .hero-logo{width:100%;max-width:100%;margin:0 0 clamp(10px,1.4vh,18px)}
+    /* Every child row keeps the block's full width, so the edges line up. */
+    .hero-panel > *{width:100%;max-width:100%}
+    .hero-panel .cta-row{width:100%;gap:clamp(8px,0.9vw,12px)}
+    /* Both buttons share the row, but the longer label gets the extra room it
+       needs so NAVIGATE MASTERCLASS ROADMAP stays on one line at 460px. */
+    .hero-panel .cta-row .cta-box{flex:1 1 auto;min-width:0;padding-left:clamp(10px,1.1vw,22px);padding-right:clamp(10px,1.1vw,22px)}
+  }
+
   /* ---- Term Syllabus dialog (min-width: 768px only) ----------------------- */
   @media(min-width:768px){
     .rm-syl-overlay{
@@ -5753,13 +5864,13 @@ function startHeroParallax(){
 /* Apple iOS standard timing: one 450ms clock for every direction. Nothing
    slides off-screen any more — the plates and the Hero UI stay exactly where
    they are and only lose focus, so the only travel is the cards coming up. */
-const RM_EASE="cubic-bezier(0.32, 0.72, 0, 1)";
-const RM_WIPE={ dur:450, ease:RM_EASE,
-                rise:450, headRise:450, stagger:50, cardDur:450 };
+const RM_EASE="cubic-bezier(0.42, 0, 1, 1)";
+const RM_WIPE={ dur:280, ease:RM_EASE,
+                rise:280, headRise:280, stagger:35, cardDur:280 };
 /* The last card settles at dur + 2 stagger, and ← Back's header leaves at
    dur + 3 stagger, so the lock has to outlast the full stagger rather than a
    single transition. */
-RM_WIPE.settle=RM_WIPE.dur+RM_WIPE.stagger*3+60;
+RM_WIPE.settle=RM_WIPE.dur+RM_WIPE.stagger*3+60;   // 415ms: past the last slot
 const RM_WIDE="(min-width: 768px)";
 const rmIsWide=()=>{ try{ return window.matchMedia(RM_WIDE).matches; }catch(e){ return window.innerWidth>=768; } };
 let rmTransitioning=false;
@@ -5846,31 +5957,36 @@ function rmEnterRoadmap(){
   rmParkHeroUI(true);
   // Keep the hero displayed: it is the backdrop now, not a leaving element.
   document.body.classList.add("screen-roadmap","rm-view-held");
-  // The blur starts on the very next frame so it has the whole 450ms.
-  window.requestAnimationFrame(()=>{
-    document.body.classList.add("rm-blur-on");
-    rmPlateScale(1.04);
-  });
+  /* The slots rest below the fold whenever `rm-rise` is absent, so it has to
+     go BEFORE render() builds them — otherwise the fresh nodes would paint at
+     their final position for a frame and then jump down to start the slide. */
+  document.body.classList.remove("rm-rise");
   screen="roadmap";
   render();
   scrollTop();
-  // Cards rise: header at 0ms, three cards at 450ms + 50/100/150ms delay, so
-  // Term 3 settles at exactly 600ms.
-  window.requestAnimationFrame(()=>{
-    document.body.classList.add("rm-rise");
-    rmWipeTimer=setTimeout(()=>{
-      // Hand the stage to the resting roadmap state. `rm-view-held` and
-      // `rm-blur-on` deliberately stay: the blurred Hero is what the cards
-      // rest on for as long as the view is open.
-      document.body.classList.remove("rm-rise");
-      rmTransitioning=false;
-      rmWipeTimer=0;
-      // The cards are on their marks: hand them to the airborne engine, and
-      // release any handoff that arrived while they were still rising.
-      startTermCardParallax();
-      flushEnrollQueue();
-    }, RM_WIPE.settle);
-  });
+  // Cards rise: header at 0ms, then 35/70/105ms, so Term 3 settles at 385ms.
+  /* Flush the resting style that render() just committed, then flip to the
+     open state on the very same tick. Forcing the reflow is what makes the
+     transition run at all — without it the browser would coalesce both styles
+     into one and the slots would simply appear at their marks. Doing it this
+     way, rather than on the next animation frame, means the slide starts on a
+     schedule nothing can throttle. */
+  void document.body.offsetWidth;
+  // Blur and slide are one movement: both start on this tick, on the same
+  // 280ms curve, so the cards never appear to travel over a sharp scene.
+  document.body.classList.add("rm-blur-on","rm-rise");
+  rmPlateScale(1.04);
+  rmWipeTimer=setTimeout(()=>{
+    // `rm-rise` deliberately STAYS: it is the open state that holds the slots
+    // at their marks. Removing it here would drop them straight back below the
+    // fold. `rm-view-held` and `rm-blur-on` stay for the same reason.
+    rmTransitioning=false;
+    rmWipeTimer=0;
+    // The cards are on their marks: hand them to the airborne engine, and
+    // release any handoff that arrived while they were still rising.
+    startTermCardParallax();
+    flushEnrollQueue();
+  }, RM_WIPE.settle);
 }
 
 /* Reverse: the cards fall away while the Hero comes back into focus. */
@@ -5883,31 +5999,32 @@ function rmLeaveRoadmap(opts){
   if(HERO_REDUCED_MOTION){ screen="home"; render(); scrollTop(); done(); return; }
   rmTransitioning=true;
   stopTermCardParallax();
-  // Cards drop out on the reverse stagger.
-  document.body.classList.add("rm-fall");
-  // The parked stack goes BEFORE render() paints the landing's own stack, so
-  // the two can never both be on screen. It happens in the same synchronous
-  // task as the render, so no frame is ever painted with neither.
-  rmReclaimHeroUI();
+  // The stack comes back into focus in place, on the same 280ms clock as the
+  // slots falling away.
+  document.body.classList.remove("rm-blur-on");
   rmPlateScale(1.06);
-  // The registry value drives render(), which re-applies the body classes from
-  // it — so it has to move first or the roadmap would simply repaint.
-  screen="home";
-  document.body.classList.add("screen-home");
-  document.body.classList.remove("screen-roadmap");
-  render();
-  scrollTop();
-  // Double rAF: the first frame paints the landing's fresh stack still inside
-  // `rm-blur-on`, so its first computed style is the same 6px the parked stack
-  // had; the second then releases the class and that stack comes into focus on
-  // the 450ms curve instead of snapping sharp. A single frame is not enough —
-  // the style is read before the paint, so the landing would never look blurred
-  // and the plate would lose its blur two frames early.
-  window.requestAnimationFrame(()=>{
-    window.requestAnimationFrame(()=>{ document.body.classList.remove("rm-blur-on"); });
-  });
+  // Dropping `rm-rise` is what sends the slots back down the viewport, on the
+  // reverse stagger. `rm-fall` records that a departure is in progress so the
+  // other wipe paths know the stage is on its way out.
+  document.body.classList.add("rm-fall");
+  document.body.classList.remove("rm-rise");
+  /* ...and the roadmap has to STAY on screen while they do it. render() would
+     wipe #app on this very frame, destroying the nodes the exit animation is
+     running on, so the swap waits for the slots to fall past the bottom edge.
+     Meanwhile the landing's stack is already in place behind them — it is the
+     same element that was parked, so there is never a moment without one. */
+  rmReclaimHeroUI();
+  document.body.classList.remove("rm-blur-on");
   rmWipeTimer=setTimeout(()=>{
     document.body.classList.remove("rm-fall","rm-view-held");
+    screen="home";
+    document.body.classList.add("screen-home");
+    document.body.classList.remove("screen-roadmap");
+    render();
+    scrollTop();
+    // render() re-derives the body classes from the new screen; the Hero owns
+    // its own stack again, so nothing may stay blurred.
+    document.body.classList.remove("rm-blur-on");
     rmTransitioning=false;
     rmWipeTimer=0;
     startHeroParallax();
@@ -6094,10 +6211,10 @@ function rmLeaveEnroll(){
    moving card is exactly as clickable as a still one.
    -------------------------------------------------------------------------- */
 const TERM_PARALLAX={
-  x:15,            // px of drift at the edge of the viewport
-  y:11,
-  tiltX:5.5,       // deg
-  tiltY:6.5,
+  x:10,            // px of drift at the edge of the viewport
+  y:7,
+  tiltX:4.5,       // deg
+  tiltY:5.5,
   innerX:6,        // px the artwork plane slides inside the card
   innerY:4,
   innerZ:16,       // px it sits forward of the card face
