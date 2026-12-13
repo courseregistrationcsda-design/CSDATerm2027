@@ -1500,7 +1500,11 @@ window.addEventListener("appinstalled",function(){
     /* The window chrome (← Back + Contact & FAQ) stays; only the pipeline's
        own header block and estimator/card panel are held out of the way when
        ENROLL NOW goes straight to the card. */
+    /* ENROLL NOW goes straight to one term's form: no term switcher, no
+       pipeline header, nothing to imply a choice was offered. The window
+       chrome (← Back / Contact & FAQ) stays. */
     body.rm-hide-track .rm-head,
+    body.rm-hide-track .rm-track,
     body.rm-hide-track .rm-panel{opacity:0!important;pointer-events:none}
 
     /* ---- 4-second staggered rise -----------------------------------------
@@ -1631,7 +1635,9 @@ window.addEventListener("appinstalled",function(){
     body.screen-roadmap.rm-view-held .rm-track{
       flex:0 0 auto;margin:auto 0;padding:18px 0;
     }
-    body.screen-roadmap.rm-view-held .rm-panel{display:none}
+    /* Only the roadmap's own panel: the Term Syllabus dialog re-parents its
+       copy onto <body>, where it must stay visible. */
+    body.screen-roadmap.rm-view-held #app .rm-panel{display:none}
 
     /* Cards keep a little lift so the blur reads behind them. */
     body.screen-roadmap .rm-stage{
@@ -1691,18 +1697,24 @@ window.addEventListener("appinstalled",function(){
   /* ---- Term Syllabus dialog (min-width: 768px only) ----------------------- */
   @media(min-width:768px){
     .rm-syl-overlay{
-      position:fixed;inset:0;z-index:90;
-      display:flex;align-items:center;justify-content:center;padding:24px;
-      background:rgba(15,28,38,.55);
+      position:fixed;inset:0;z-index:40;
+      display:flex;align-items:center;justify-content:center;padding:20px 24px;
+      background:rgba(15,28,38,.38);
       -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
       animation:popin .16s ease;
     }
+    /* The utility column (theme / download / fullscreen) lives at z-index 50;
+       while a dialog is up it steps behind it, so the card's own controls are
+       never obscured by floating buttons. */
+    body.rm-syl-on .util-stack,
+    body.rm-syl-on .utility-controls{z-index:35}
     .rm-syl-card{
-      width:min(1140px, calc(100vw - 48px));
-      max-height:calc(100dvh - 48px);
-      display:flex;flex-direction:column;
+      width:min(1240px, calc(100vw - 48px));
+      height:min(840px, calc(100dvh - 40px));
       background:#F7FAFC;border:1px solid #DCE6EC;border-radius:24px;
-      box-shadow:0 24px 64px rgba(15,28,38,.25);
+      box-shadow:0 28px 72px rgba(15,28,38,.28);
+      padding:clamp(18px,2.2vh,28px);
+      display:flex;flex-direction:column;
       overflow:hidden;
     }
     .rm-syl-head{
@@ -1725,14 +1737,157 @@ window.addEventListener("appinstalled",function(){
     }
     .rm-syl-close:hover{border-color:#E01A59;color:#E01A59;background:#FDEDF3}
     .rm-syl-close:focus-visible{outline:2px solid #E01A59;outline-offset:2px}
-    .rm-syl-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 26px 26px}
-    /* The reused page panel drops its own frame: the dialog is the frame now. */
+    /* No dialog-level scrolling: the two columns share the height and each
+       one manages its own overflow, so TOTAL and Join the pool are always
+       reachable without dragging the outer page. */
+    .rm-syl-body{flex:1 1 auto;min-height:0;display:flex;padding:0}
     .rm-syl-body .rm-panel{
+      flex:1 1 auto;min-height:0;display:grid;
       margin:0;padding:0;border:none;background:none;border-radius:0;
-      grid-template-columns:1fr;
+      grid-template-columns:1fr;gap:0;
     }
-    @media(min-width:980px){ .rm-syl-body .rm-panel{grid-template-columns:1.35fr 1fr;gap:20px} }
-    .rm-syl-body .rm-left{border:none;background:none;padding:0}
+    @media(min-width:900px){
+      .rm-syl-body .rm-panel{grid-template-columns:1.5fr 1fr;gap:clamp(16px,1.8vw,28px)}
+    }
+    .rm-syl-body .rm-left{
+      border:none;background:none;padding:0;min-height:0;
+      display:flex;flex-direction:column;
+    }
+    .rm-syl-body .rm-acc{
+      flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+      padding-right:4px;
+    }
+    .rm-syl-body .rm-est{
+      min-height:0;display:flex;flex-direction:column;
+      overflow-y:auto;overscroll-behavior:contain;
+      padding-right:4px;
+    }
+
+    /* ---- in-place Stage accordion ---------------------------------------- */
+    .rm-acc{display:flex;flex-direction:column;gap:8px;margin:10px 0 0}
+    .rm-acc-item{
+      /* `0 0 auto` matters: as a shrinking flex child the item is squeezed to
+         its header, which collapses the drawer's 1fr row to 0px. Pinned, the
+         item keeps its content height and .rm-acc scrolls instead. */
+      flex:0 0 auto;
+      border:1px solid #DCE6EC;border-radius:14px;background:#FFFFFF;
+      overflow:hidden;transition:border-color .18s ease,box-shadow .18s ease;
+    }
+    .rm-acc-item.open{border-color:#E01A59;box-shadow:0 6px 18px rgba(224,26,89,.10)}
+    .rm-acc-head{
+      width:100%;display:flex;align-items:center;gap:12px;
+      padding:11px 14px;border:none;background:none;text-align:left;
+      cursor:pointer;font:inherit;color:inherit;
+    }
+    .rm-acc-head:focus-visible{outline:2px solid #E01A59;outline-offset:-2px;border-radius:14px}
+    .rm-acc-head .num{
+      flex:0 0 auto;width:26px;height:26px;border-radius:999px;
+      display:inline-flex;align-items:center;justify-content:center;
+      background:#FDEDF3;color:#E01A59;font-size:12px;font-weight:800;
+    }
+    .rm-acc-item.open .rm-acc-head .num{background:#E01A59;color:#fff}
+    .rm-acc-copy{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+    .rm-acc-copy .name{font-size:13.5px;font-weight:700;color:#0F1C26;line-height:1.3}
+    .rm-acc-copy .meta{font-size:11.5px;color:#4A6070}
+    .rm-acc-chevron{
+      flex:0 0 auto;color:#4A6070;font-size:12px;
+      transition:transform .26s cubic-bezier(0.22,1,0.36,1),color .18s;
+    }
+    .rm-acc-item.open .rm-acc-chevron{transform:rotate(90deg);color:#E01A59}
+    /* A measured max-height drawer. `grid-template-rows: 0fr → 1fr` is the
+       tidier trick, but inside this flex/grid chain the open row resolves to
+       0px instead of the content height, so the drawer is driven by an
+       explicit ceiling the JS sets from its own scrollHeight — same 260ms
+       ease, and it can never leave a stage invisible. */
+    .rm-acc-drawer{
+      overflow:hidden;
+      max-height:0;
+      transition:max-height 260ms ease;
+    }
+    .rm-acc-item.open .rm-acc-drawer{max-height:var(--rm-acc-h,2400px)}
+    .rm-acc-inner{
+      overflow:hidden;min-height:0;
+      padding:0 14px;
+      transition:padding 260ms ease;
+    }
+    .rm-acc-item.open .rm-acc-inner{padding:0 14px 12px}
+    .rm-acc-mod{padding:9px 0;border-top:1px solid #EDF2F6}
+    .rm-acc-mod:first-child{border-top:none;padding-top:2px}
+    .rm-acc-mod-head{
+      margin:0;display:flex;justify-content:space-between;gap:10px;align-items:baseline;
+      font-size:12.5px;color:#0F1C26;
+    }
+    .rm-acc-span{flex:0 0 auto;font-size:11px;color:#4A6070;font-weight:600}
+    .rm-acc-overview{margin:4px 0 0;font-size:11.5px;line-height:1.45;color:#253D4D}
+    .rm-acc-tools{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
+    .rm-acc-tools span{
+      font-size:10px;font-weight:600;color:#253D4D;
+      background:#EDF2F6;border-radius:999px;padding:2px 8px;
+    }
+    .rm-acc-out{
+      margin:6px 0 0;font-size:11px;color:#0F1C26;
+    }
+    .rm-acc-out span{
+      font-size:9.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;
+      color:#E01A59;margin-right:4px;
+    }
+
+    /* ---- Tuition Summary, fitted ----------------------------------------
+       Inside the dialog the summary cannot be allowed to exceed the card: the
+       whole point is that TOTAL and Join the pool are reachable without
+       hunting. Every block keeps its content but tightens its rhythm. */
+    .rm-syl-body .rm-est{gap:0}
+    .rm-syl-body .rm-est-head{padding:0 0 10px}
+    .rm-syl-body .rm-est-head h4{font-size:15px}
+    .rm-syl-body .rm-est-helper{font-size:11.5px;line-height:1.4;margin:3px 0 0}
+    .rm-syl-body .rm-est .rm-label{margin:10px 0 6px;font-size:9px}
+    .rm-syl-body .rm-est-options>.rm-label:first-child{margin-top:10px}
+    .rm-syl-body .rm-pill{padding:7px 10px;border-radius:9px}
+    .rm-syl-body .rm-pill.active{padding:6.5px 9.5px}
+    .rm-syl-body .rm-pill .lbl{font-size:11.5px}
+    .rm-syl-body .rm-pill .tag,
+    .rm-syl-body .rm-pill-info{font-size:10px;margin-top:1px}
+    .rm-syl-body .rm-pill-info{display:none}
+    .rm-syl-body .rm-promo-detail{margin:6px 0 0;padding:6px 9px;font-size:10.5px;line-height:1.35}
+    .rm-syl-body .rm-testdrive-description{font-size:11px;line-height:1.3;margin:1px 0 0}
+    .rm-syl-body .rm-est-checkout{gap:8px;margin-top:10px}
+    .rm-syl-body .rm-price{font-size:22px}
+    .rm-syl-body .rm-save{padding:3px 8px;font-size:10px}
+    .rm-syl-body #rm-reserve{padding:11px 16px;font-size:13px}
+
+    /* Short tablets in landscape (1024×768 and friends): the summary has less
+       vertical room than the desktop card, so it tightens a further notch and
+       the promo blurb is dropped — the pills already carry the tier names, and
+       TOTAL plus the CTA are what must stay on screen. */
+    @media(min-width:900px) and (max-height:820px){
+      .rm-syl-card{padding:14px 18px}
+      .rm-syl-head{padding:0 0 10px}
+      .rm-syl-title{font-size:20px}
+      .rm-syl-dates{margin-top:3px;font-size:12px}
+      .rm-syl-body .rm-est-head{padding:0 0 6px}
+      .rm-syl-body .rm-est-helper{margin:2px 0 0;font-size:11px}
+      .rm-syl-body .rm-est .rm-label{margin:7px 0 4px}
+      .rm-syl-body .rm-est-options>.rm-label:first-child{margin-top:7px}
+      .rm-syl-body .rm-pill{padding:6px 9px}
+      .rm-syl-body .rm-pill .lbl{font-size:11px}
+      .rm-syl-body .rm-promo-detail{display:none}
+      .rm-syl-body .rm-est-checkout{margin-top:6px;gap:5px}
+      .rm-syl-body .rm-price{font-size:18px}
+      .rm-syl-body .rm-testdrive{padding:0}
+      .rm-syl-body .rm-testdrive-description{font-size:10.5px;line-height:1.25}
+      .rm-syl-body .rm-save{padding:2px 7px;font-size:9.5px}
+      .rm-syl-body #rm-reserve{padding:9px 14px;font-size:12.5px}
+    }
+
+    /* Portrait tablets: one column, and the card scrolls as a whole so the CTA
+       is never cropped by the fixed card height. */
+    @media(max-width:899px){
+      .rm-syl-body{overflow-y:auto;overscroll-behavior:contain;display:block}
+      .rm-syl-body .rm-panel{display:block}
+      .rm-syl-body .rm-left{display:block}
+      .rm-syl-body .rm-est{display:block;overflow-y:visible;margin-top:16px}
+      .rm-syl-body .rm-acc{display:block;overflow-y:visible;min-height:auto;max-height:none}
+    }
   }
   .rm-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 34px;padding-left:0}
   .rm-back,.rm-faq-link{
@@ -4443,10 +4598,69 @@ let rmSyllabusPop=null, rmSyllabusKey=null, rmSyllabusReturnFocus=null;
 function closeTermSyllabus(){
   if(rmSyllabusPop&&rmSyllabusPop.parentNode) rmSyllabusPop.parentNode.removeChild(rmSyllabusPop);
   rmSyllabusPop=null;
+  document.body.classList.remove("rm-syl-on");
   if(rmSyllabusKey){ document.removeEventListener("keydown",rmSyllabusKey); rmSyllabusKey=null; }
   if(rmSyllabusReturnFocus&&rmSyllabusReturnFocus.focus){ try{ rmSyllabusReturnFocus.focus(); }catch(e){} }
   rmSyllabusReturnFocus=null;
 }
+/* ----------------------------------------------------------------------------
+   IN-PLACE STAGE ACCORDION — inside the Term Syllabus dialog only
+   The roadmap's own left column opens the Stage preview window; inside the
+   dialog that would mean a second window over the first. Here the four Stage
+   cards become accordion headers whose drawers expand inline (0fr → 1fr), and
+   opening one closes the other so the column stays balanced.
+   -------------------------------------------------------------------------- */
+function buildStageAccordion(term){
+  const wrap=el("div"); wrap.className="rm-acc";
+  const stages=curriculumFor(term);
+  stages.forEach((stage,i)=>{
+    const item=el("div"); item.className="rm-acc-item";
+    const head=el("button"); head.type="button"; head.className="rm-acc-head";
+    head.setAttribute("aria-expanded","false");
+    head.innerHTML=`<span class="num">${i+1}</span>
+      <span class="rm-acc-copy">
+        <span class="name">${esc(stage.title)}</span>
+        <span class="meta">${esc(stage.sessionsLabel||"")}${stage.modalityLabel?" · "+esc(stage.modalityLabel):""}</span>
+      </span>
+      <span class="rm-acc-chevron" aria-hidden="true">▸</span>`;
+    const drawer=el("div"); drawer.className="rm-acc-drawer";
+    drawer.setAttribute("role","region");
+    drawer.setAttribute("aria-label",`Stage ${i+1} modules`);
+    const inner=el("div"); inner.className="rm-acc-inner";
+    inner.innerHTML=stage.modules.map(m=>`
+      <div class="rm-acc-mod">
+        <p class="rm-acc-mod-head"><b>${esc(m.title)}</b>
+          <span class="rm-acc-span">${esc(sessionSpanBare(m))}</span></p>
+        <p class="rm-acc-overview">${esc(m.overview)}</p>
+        <div class="rm-acc-tools">${(m.software||[]).map(sw=>`<span>${esc(sw)}</span>`).join("")}</div>
+        <p class="rm-acc-out"><span>Deliverable</span> ${esc(m.output)}</p>
+      </div>`).join("");
+    drawer.appendChild(inner);
+    item.appendChild(head);
+    item.appendChild(drawer);
+    head.onclick=()=>{
+      const open=item.classList.contains("open");
+      // One at a time: opening a Stage closes the one before it.
+      wrap.querySelectorAll(".rm-acc-item.open").forEach(o=>{
+        o.classList.remove("open");
+        o.querySelector(".rm-acc-head").setAttribute("aria-expanded","false");
+      });
+      if(!open){
+        // Measure first: the ceiling has to be a real number before the
+        // transition can interpolate towards it.
+        drawer.style.setProperty("--rm-acc-h", inner.scrollHeight+"px");
+        item.classList.add("open");
+        head.setAttribute("aria-expanded","true");
+        // Once it has finished opening, releasing the ceiling lets the drawer
+        // grow if a later reflow makes the content taller (wrapping, resize).
+        setTimeout(()=>{ if(item.classList.contains("open")) drawer.style.setProperty("--rm-acc-h","none"); },300);
+      }
+    };
+    wrap.appendChild(item);
+  });
+  return wrap;
+}
+
 function openTermSyllabus(termId,opener){
   if(!rmIsWide()) return;
   const term=TERMS.find(t=>t.id===termId);
@@ -4477,9 +4691,15 @@ function openTermSyllabus(termId,opener){
   head.appendChild(closeBtn);
   card.appendChild(head);
 
-  // The page's own two-column panel, reused verbatim.
+  // The page's own two-column panel, reused verbatim — except the Stage list,
+  // which becomes the in-place accordion so a module never opens a second
+  // window on top of this one.
   const body=el("div"); body.className="rm-syl-body";
   if(panel){
+    const stageList=panel.querySelector(".rm-mods.rm-stages");
+    if(stageList && stageList.parentNode){
+      stageList.parentNode.replaceChild(buildStageAccordion(term),stageList);
+    }
     body.appendChild(panel);
   }else{
     const p2=el("p"); p2.textContent="This term's syllabus could not be loaded.";
@@ -4489,6 +4709,7 @@ function openTermSyllabus(termId,opener){
   ov.appendChild(card);
   document.body.appendChild(ov);
   rmSyllabusPop=ov;
+  document.body.classList.add("rm-syl-on");
   /* Join the pool inside this dialog needs no handler of its own: the panel's
      button stages the Term/Promo/Track/Test-Drive state and calls
      openEnrollModal(), whose wide-viewport intercept starts the wipe. The wipe
@@ -5178,6 +5399,7 @@ function rmEnterEnroll(opts){
       // The dialog spent the whole rise fading out over the blurred Hero, so
       // it can go now that the card owns the stage.
       if(rmSyllabusPop&&rmSyllabusPop.parentNode) rmSyllabusPop.parentNode.removeChild(rmSyllabusPop);
+      if(rmSyllabusPop) document.body.classList.remove("rm-syl-on");
       rmSyllabusPop=null;
       rmTransitioning=false;
       rmWipeTimer=0;
@@ -5190,7 +5412,11 @@ function rmEnterEnroll(opts){
    at them — clear them and the call is a plain removal. */
 function rmTeardownEnroll(){
   document.body.classList.remove("rm-enroll-hold","rm-enroll-in","rm-enroll-out",
-                                "rm-view-held","rm-hide-track","rm-blur-on","rm-enroll-on");
+                                "rm-view-held","rm-hide-track","rm-blur-on","rm-enroll-on",
+                                "rm-syl-on","rm-fall");
+  // The parked copy of the readable stack has done its job: without this the
+  // landing comes back with two of them stacked on top of each other.
+  rmDropParkedHeroUI();
   closeEnrollModal();
   rmPlateScale(1.06);
 }
