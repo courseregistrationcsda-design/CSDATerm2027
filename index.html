@@ -960,11 +960,6 @@ window.addEventListener("appinstalled",function(){
   .wf-mod.active{border-color:var(--brand);background:var(--accent-bg)}
   .wm-name{font-size:13.5px;font-weight:700}
   .wm-meta{font-size:11px;color:var(--ink5);margin-top:2px}
-  .mod-rates{display:grid;gap:var(--sp-2);margin:var(--sp-3) 0}
-  .mod-rate{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
-  .mod-rate .mr-label{font-size:12.5px;font-weight:600}
-  .mod-rate .mr-val{font-size:14px;font-weight:800}
-  .mod-rate.on{border-color:var(--brand);background:var(--accent-bg)}
   .btn-wf{width:100%;margin-top:12px;border:2px solid var(--brand);color:var(--brand);font-weight:800;border-radius:12px;padding:13px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,color .15s,transform .08s}
   .btn-wf:hover{background:var(--brand);color:#fff}
   .btn-wf:active{transform:scale(.97)}
@@ -972,18 +967,11 @@ window.addEventListener("appinstalled",function(){
   .pill .u b{background:#fff;color:var(--cord-midnight)}
   .btn{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:12px 22px;font-size:14px;font-weight:700;transition:transform .08s ease,background .15s}
   .btn:active{transform:scale(.97)}
-  .btn-light{background:#fff;color:var(--cord-midnight);box-shadow:0 2px 8px rgba(0,0,0,.15)}
-  .btn-xl{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:16px 34px;font-size:17px;font-weight:800;transition:transform .08s ease,background .15s;letter-spacing:.01em}
-  .btn-xl:active{transform:scale(.97)}
-  .btn-xl-light{background:#fff;color:var(--cord-midnight);box-shadow:0 4px 16px rgba(0,0,0,.25)}
-  .btn-xl-emerald{background:var(--emerald);color:#fff;box-shadow:0 4px 16px rgba(5,150,105,.4)}
   .btn-dark{background:var(--brand);color:var(--on-brand)}
-  .btn-emerald{background:var(--emerald);color:#fff}
   .btn-block{display:flex;width:100%}
   .btn:disabled{opacity:.45;cursor:not-allowed}
 
   /* Countdown units */
-  .cd{display:flex;align-items:center;gap:6px}
   .cd .u{display:flex;flex-direction:column;align-items:center;min-width:34px}
   .cd .u b{display:inline-block;background:#fff;color:var(--cord-midnight);border-radius:8px;padding:4px 6px;font:700 14px/1.2 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;min-width:34px;text-align:center}
   .cd .u span{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#dbe4fb}
@@ -1063,7 +1051,6 @@ window.addEventListener("appinstalled",function(){
   .rm-badge{display:inline-block;border-radius:999px;padding:3px 10px;font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
   .rm-badge.open{background:var(--accent-bg);color:var(--accent-ink)}
   .rm-badge.soon{background:var(--surface);color:var(--ink6)}
-  .rm-stage-no{font-size:11px;font-weight:700;color:var(--ink5)}
   .rm-stage h3{font-size:var(--fs-sm);font-weight:800;margin:6px 0 0;line-height:1.25}
   .rm-stage .rm-dates{font-size:12px;color:var(--ink);margin:4px 0 0;font-weight:600}
   .rm-stage .rm-sessions{font-size:11px;color:var(--ink5);margin:2px 0 0}
@@ -1314,15 +1301,9 @@ window.addEventListener("appinstalled",function(){
   .rm-spotlight-image.is-entering{animation:rm-spotlight-enter .24s ease both}
   .rm-spotlight.is-dragging .rm-spotlight-image{transform:translateX(var(--drag-offset,0px));transition:none}
   @keyframes rm-spotlight-enter{from{opacity:.55;transform:translateX(10px)}to{opacity:1;transform:translateX(0)}}
-  .rm-spotlight-nav{position:absolute;top:50%;display:flex;width:36px;height:36px;align-items:center;justify-content:center;transform:translateY(-50%);border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(44,40,36,.75);color:#FAF7F2;font-size:27px;line-height:1;backdrop-filter:blur(4px);cursor:pointer;transition:background .15s,transform .15s}
-  .rm-spotlight-nav:hover{background:#2C2824}
-  .rm-spotlight-nav:active{transform:translateY(-50%) scale(.94)}
   .rm-spotlight-prev{left:10px}
   .rm-spotlight-next{right:10px}
   .rm-spotlight-caption{position:absolute;bottom:10px;left:12px;max-width:70%;overflow:hidden;border-radius:999px;padding:6px 10px;background:rgba(44,40,36,.78);color:#FAF7F2;font-size:10px;font-weight:800;letter-spacing:.03em;text-overflow:ellipsis;white-space:nowrap;backdrop-filter:blur(4px)}
-  .rm-spotlight-dots{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:6px}
-  .rm-spotlight-dot{width:8px;height:8px;padding:0;border:1px solid rgba(44,40,36,.6);border-radius:50%;background:rgba(250,247,242,.72);cursor:pointer;transition:transform .15s,background .15s}
-  .rm-spotlight-dot.active{transform:scale(1.25);background:#2C2824}
   .rm-spotlight-browse{position:absolute;top:10px;left:50%;transform:translateX(-50%);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:9px 13px;background:rgba(44,40,36,.82);color:#FAF7F2;font-size:11px;font-weight:800;white-space:nowrap;backdrop-filter:blur(4px);cursor:pointer}
   .rm-spotlight-browse:hover{background:#2C2824}
   @media(prefers-reduced-motion:reduce){.rm-spotlight-image.is-entering{animation:none}}
@@ -1384,7 +1365,6 @@ window.addEventListener("appinstalled",function(){
   .rm-cta:hover{background:var(--accent-ink)}
   .rm-cta:active{transform:scale(.97)}
   .rm-cta:disabled{opacity:.45;cursor:not-allowed}
-  .rm-pool-form{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 
   /* ============================================================================
      ROUND 5 — LIGHT EDITORIAL MODE: MASTERCLASS ROADMAP & TUITION SUMMARY.
@@ -2437,7 +2417,6 @@ window.addEventListener("appinstalled",function(){
     box-shadow:var(--ed-card-shadow);
   }
   .rm-stage:focus-visible{outline:2px solid var(--ed-accent);outline-offset:2px}
-  .rm-stage-no{display:none}
   .rm-badge{
     display:inline-block;border:1px solid transparent;border-radius:999px;
     padding:4px 10px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
@@ -2545,7 +2524,6 @@ window.addEventListener("appinstalled",function(){
     transition:transform .18s ease,opacity .18s ease;pointer-events:none;
   }
   .rm-spotlight.is-dragging .rm-spotlight-image{transform:translateX(var(--drag-offset,0px));transition:none}
-  .rm-spotlight-nav,.rm-spotlight-dots{display:none}
   .rm-spotlight-caption{
     position:absolute;bottom:12px;left:12px;max-width:66%;overflow:hidden;
     border-radius:999px;padding:5px 11px;
@@ -2688,7 +2666,6 @@ window.addEventListener("appinstalled",function(){
   .rm-cta:active{transform:scale(.975)}
   .rm-cta:focus-visible{outline:2px solid var(--ed-accent);outline-offset:3px}
   .rm-cta:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
-  .rm-pool-form{margin-top:16px;padding-top:16px;border-top:1px solid var(--ed-hair)}
 
   /* ============================================================================
      ROUND 5 — LIGHT EDITORIAL MODE: MODALS, SHEETS, DRAWERS, LIGHTBOX.
@@ -3227,11 +3204,6 @@ window.addEventListener("appinstalled",function(){
   }
   .pvm-title{margin:12px 0 0;color:#0F1C26;font-size:19px;font-weight:700;line-height:1.28}
   .pvm-body{padding:12px 0 0}
-  .pvm-pill{
-    display:inline-block;background:#F7FAFC;color:#E01A59;border:1px solid #E01A59;
-    font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
-    padding:3px 10px;border-radius:9999px;
-  }
   .pvm-steps{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
   .pvm-steps li{display:flex;gap:10px;align-items:flex-start}
   .pvm-num{
@@ -3446,7 +3418,6 @@ window.addEventListener("appinstalled",function(){
   .gallery-filter-btn:hover{background:var(--paper);border-color:var(--line2)}
   .gallery-filter-btn-active{background:var(--accent);color:#fff;border-color:var(--accent)}
     /* Syllabus gallery — masonry grid with drift animation */
-  .home-gallery-header { margin-bottom: 20px; }
   .home-gallery-kicker { font: 700 11px ui-monospace, monospace; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink5); margin: 0 0 8px; }
   .home-gallery-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
   .home-gallery-filter-btn { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 8px 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink6); cursor: pointer; transition: all 0.2s; }
@@ -3473,13 +3444,30 @@ window.addEventListener("appinstalled",function(){
   .artwork-browser-head p{margin:2px 0 0;font-size:12px;color:var(--ink5)}
   .artwork-browser-close{flex:0 0 auto;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font-size:20px;cursor:pointer}
   .artwork-browser-gallery{padding:18px}
-  .artwork-browser-gallery .home-gallery-header{margin-bottom:14px}
 
   /* Lightbox title */
   .gallery-lb-title{font-size:15px;font-weight:700;color:var(--ink-strong);margin:6px 0 0;line-height:1.3}
 </style>
 </head>
 <body>
+<!-- No-JS fallback for the hero artwork only.
+     The hero is built by script (buildHero reads HERO_PLATES, then the
+     atmosphere canvas and the plates are layered). With scripting disabled the
+     page would otherwise show no artwork at all, so the two decorative plates
+     are restated here. They live strictly inside <noscript>, which the parser
+     never instantiates when scripting is on — so in a normal browser these
+     nodes do not exist and cannot duplicate the generated ones. width/height
+     are explicit to reserve the box and keep CLS at zero either way. -->
+<noscript>
+  <div style="position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none" aria-hidden="true">
+    <img src="/art/hero-forest.webp" alt="" width="2000" height="1125"
+         fetchpriority="high" decoding="sync"
+         style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%" />
+    <img src="/art/hero-creature.webp" alt="" width="2000" height="1125"
+         decoding="sync"
+         style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 24%" />
+  </div>
+</noscript>
 <main class="wrap" id="app"></main>
 <div class="footer">
   <p>Cordillera School of Digital Arts, Inc. 2027 All rights reserved.</p>
@@ -3814,7 +3802,6 @@ function buildQuote({plan,mode="f2f",termId,schedule,moduleIds=[],legacyScope="t
 function parseDate(iso){ const [y,m,d]=iso.split("-").map(Number); return new Date(y,m-1,d,0,0,0,0); }
 function toIso(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 function addDays(iso,n){ const d=parseDate(iso); d.setDate(d.getDate()+n); return toIso(d); }
-function todayIso(){ const d=new Date(); return toIso(d); }
 /* "Today" in Asia/Manila (UTC+8). Enrollment windows, promo cutoffs and term
    phases are all published in Philippine time, so a visitor in another
    timezone must still see the same phase a Baguio parent sees. */
@@ -3910,18 +3897,6 @@ function termSessionIso(term){ return sessionDates(term.startDate, term.sessions
     installment plan bills against. */
 function weekDate(term,week){ return term&&term.startDate ? addDays(term.startDate,(week-1)*7) : null; }
 /** Build per-module schedules: { name, sessions, finalIso, firstIso, days }. */
-function moduleSchedule(term){
-  const sd=termSessionIso(term);
-  const days=["Mon","Wed","Fri"];
-  const out=[]; let i=0;
-  for(const m of term.modules){
-    const firstIso=sd[i];
-    const finalIso=sd[i+m.sessions-1];
-    out.push({ name:m.name, sessions:m.sessions, mode:m.mode, slot:m.slot, firstIso, finalIso, days });
-    i+=m.sessions;
-  }
-  return out;
-}
 function effectivePublishedOn(term){
   if(term.publishedOn) return term.publishedOn;
   const idx=TERMS.findIndex(t=>t.id===term.id);
@@ -3980,7 +3955,6 @@ function countdownTerm(now){
   // page never loses its countdown slot.
   return TERMS[TERMS.length-1];
 }
-function nextTermStart(now){ return countdownTerm(now); }
 function isEarlyBirdActive(term,now){
   const t=(now instanceof Date?now:new Date(now)).getTime();
   const cutoff=earlyBirdCutoffMs(term);
@@ -3999,12 +3973,6 @@ function nextEarlyBirdWindow(now){
     .filter(w=>w.cutoff&&w.cutoff>t)
     .sort((a,b)=>a.cutoff-b.cutoff)[0]||null;
 }
-function phaseLabel(term,now){
-  const p=phaseForTerm(term,now);
-  return {upcoming:{l:"Enrollment opens soon",c:""},earlyBird:{l:"Early bird — live",c:"emerald"},
-    open:{l:"Open for enrollment",c:"sky"},active:{l:"Term in progress",c:"amber"},
-    closed:{l:"Enrollment closed",c:""}}[p.phase]||{l:"",c:""};
-}
 
 /* ============================================================
    STATE
@@ -4018,16 +3986,6 @@ let enroll={step:0,termId:TERMS[0].id,plan:"single",mode:"f2f",schedule:"full",m
 const $=id=>document.getElementById(id);
 const el=tag=>document.createElement(tag);
 
-function cdUnits(parts){
-  const div=el("div"); div.className="cd";
-  [["d",parts.days,true],["h",parts.hours],["m",parts.minutes],["s",parts.seconds]].forEach(([l,v,big])=>{
-    const u=el("div"); u.className="u";
-    const b=el("b"); b.textContent=String(v).padStart(2,"0");
-    const s=el("span"); s.textContent=l;
-    u.appendChild(b); u.appendChild(s); div.appendChild(u);
-  });
-  return div;
-}
 function cdUnitsBig(parts){
   const div=el("div"); div.className="cd-units";
   [["d",parts.days],["h",parts.hours],["m",parts.minutes],["s",parts.seconds]].forEach(([l,v])=>{
@@ -4178,21 +4136,9 @@ function render(){
   tickCountdowns();
 }
 
-function cdSpan(targetIso, label){
-  const wrap=el("div"); wrap.className="pill";
-  if(label){ const s=el("span"); s.textContent=label; s.style.color="#a1a1aa"; wrap.appendChild(s); }
-  wrap.appendChild(cdUnits(countdownParts(targetIso,new Date())));
-  wrap.dataset.cd=targetIso;
-  return wrap;
-}
 
 // Best promotional plan available on the program — the highest-discount promo
 // a general enrollee can pick (legacy is excluded; it needs alumni status).
-function bestPromoPlan(){
-  const promos=PLANS.filter(p=>p.discount>0 && p.id!=="legacy");
-  const best=promos.reduce((a,b)=>b.discount>a.discount?b:a, promos[0]);
-  return best?best.id:"single";
-}
 function renderHome(app){
   const now=new Date();
   const activeEbTerm=activeEarlyBirdTerm(now);
@@ -4456,13 +4402,6 @@ function openStagePreview(term,stageIndex,expandedCode,triggerEl){
 }
 
 /* Open the modal on the Stage that owns a given module code (legacy entry). */
-function openModulePreview(term,stageId,code,triggerEl){
-  const stages=curriculumFor(term);
-  let index=stages.findIndex(st=>st.id===Number(stageId));
-  if(index<0) index=stages.findIndex(st=>st.modules.some(m=>m.code===code));
-  if(index<0) index=0;
-  openStagePreview(term,index,code||undefined,triggerEl);
-}
 
 /* ---- Enrollment form modal -----------------------------------------------
    The form lives in the 80%-viewport mirror-frosted shell over the Studio
@@ -4614,7 +4553,6 @@ function rmPlanDetail(p){ return p.detail==="ROLLING_EARLY_BIRD"?rmEarlyBirdDeta
 function curriculumModule(code,title,sessionStart,sessionEnd,overview,software,output){
   return {code,title,sessionStart,sessionEnd,overview,software,output};
 }
-function sessionSpan(m){ return `(Sessions ${m.sessionStart}–${m.sessionEnd})`; }
 function sessionSpanBare(m){ return m.sessionStart===m.sessionEnd?`Session ${m.sessionStart}`:`Sessions ${m.sessionStart}–${m.sessionEnd}`; }
 
 const TERM_CURRICULUM={
@@ -4795,11 +4733,6 @@ const TERM_CURRICULUM={
 };
 function curriculumFor(term){ return TERM_CURRICULUM[term&&term.index?term.index:1]||TERM_CURRICULUM[1]; }
 /* Flat walk used by the modal's Previous/Next stepper. */
-function curriculumFlat(term){
-  const out=[];
-  curriculumFor(term).forEach(stage=>stage.modules.forEach(m=>out.push({stage,module:m})));
-  return out;
-}
 let expandedStageId=1;         // Stage 1 open by default
 let activeModalModule=null;    // {stageId, code} while the Preview modal is open
 // Set by the roadmap renderer so the modal can keep the accordion + artwork
@@ -5214,7 +5147,7 @@ function renderRoadmap(app){
       <div class="rm-spotlight" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Artwork preview — ${esc(spotlightSlide.alt)}. Opens the full student gallery.">
         <div class="rm-spot-stage" data-spot-stage>
           ${spotlightSlides.map((slide,i)=>`<div class="rm-spot-slide" data-spot-slide="${i}"${i===spotlightIndex?' aria-current="true"':''}>
-            <img class="rm-spotlight-image${i===spotlightIndex?" is-entering":""}" src="${slide.src}" alt="${esc(slide.alt)}" draggable="false"${i===spotlightIndex?"":` loading="lazy"`}>
+            <img class="rm-spotlight-image${i===spotlightIndex?" is-entering":""}" ${i===spotlightIndex?`src="${slide.src}"`:`data-src="${slide.src}"`} alt="${esc(slide.alt)}" draggable="false"${i===spotlightIndex?"":` loading="lazy"`}>
           </div>`).join("")}
         </div>
         <button type="button" class="rm-spotlight-browse" aria-haspopup="dialog" aria-label="View all student artworks">View all artworks</button>
@@ -5275,10 +5208,39 @@ function renderRoadmap(app){
   /* One crossfade, driven by CSS: the outgoing slide fades over 400ms while the
      incoming one fades up underneath it. No track, no translateX — the slides
      are a stack, so nothing can drag a neighbouring piece into frame. */
+  /* Deferred artwork loading.
+     The pool is ~40 pieces and every slide is stacked inside this one box, so
+     `loading="lazy"` never actually deferred anything: each <img> was in view
+     and the browser fetched the entire gallery on first paint of the Term view.
+     Slides now carry their address in data-src and are only asked for when they
+     are about to be shown — the current piece plus exactly one ahead. Nothing
+     about the markup order, the crossfade, or the caption changes; the slide
+     that matters always has a real src before it becomes visible. */
+  const realise=(i)=>{
+    const slide=spotSlides[i]; if(!slide) return;
+    const img=slide.querySelector(".rm-spotlight-image"); if(!img) return;
+    const want=img.getAttribute("data-src");
+    if(want){
+      img.src=want;
+      img.removeAttribute("data-src");
+      img.removeAttribute("loading");
+    }
+  };
+  const prefetch=(i)=>{
+    const slide=spotSlides[i]; if(!slide) return;
+    const img=slide.querySelector(".rm-spotlight-image"); if(!img) return;
+    const want=img.getAttribute("data-src");
+    if(want&&!slide.__pre){                       // one lookahead, once per slide
+      slide.__pre=1;
+      new Image().src=want;                       // warm the cache, do not swap in yet
+    }
+  };
   const updateSpotlight=(index)=>{
     const total=spotCount();
     const next=((index%total)+total)%total;        // seamless wrap both ways
     activeArtworkIndex=next;
+    realise(next);                                 // current piece, before it shows
+    prefetch((next+1)%total);                      // exactly one ahead
     spotSlides.forEach((slide,i)=>{
       const img=slide.querySelector(".rm-spotlight-image");
       const on=i===next;
@@ -5287,7 +5249,7 @@ function renderRoadmap(app){
       else slide.removeAttribute("aria-current");
       if(!img) return;
       img.classList.toggle("is-entering",on);
-      if(on) img.removeAttribute("loading");
+      if(on){ img.removeAttribute("loading"); img.removeAttribute("data-src"); }
     });
     spotAnnounce(next);
     spotCaption(next);
@@ -5949,15 +5911,33 @@ function initHeroCtas(scope){
   buttons.forEach(function(btn){
     if(HERO_REDUCED_MOTION || btn.dataset.heroCta) return;
     btn.dataset.heroCta="1";
-    // Magnetic pull toward the cursor.
+    /* Magnetic pull toward the cursor.
+       Measured once on entry rather than on every mousemove: the button does
+       not move while the pointer is over it (it only shifts a few px inside its
+       own padding), so re-reading the box per event was a synchronous layout
+       flush for a value that cannot have changed. Writes are coalesced to one
+       per frame, since mousemove fires far faster than the compositor paints. */
+    let pullRect=null, pullRaf=0, pullX=0, pullY=0, pullRaw=null;
+    btn.addEventListener("mouseenter", function(){ pullRect=null; }, {passive:true});
     btn.addEventListener("mousemove", function(e){
-      const r=btn.getBoundingClientRect();
-      const relX=(e.clientX-r.left)/r.width-0.5;
-      const relY=(e.clientY-r.top)/r.height-0.5;
-      const pullX=relX*8, pullY=relY*5-2;
-      btn.style.transform="translate3d("+pullX.toFixed(1)+"px,"+pullY.toFixed(1)+"px,0) scale(1.02)";
-    });
+      if(!pullRect){
+        pullRect=btn.getBoundingClientRect();
+        if(!pullRect.width||!pullRect.height){ pullRect=null; return; }
+      }
+      const relX=(e.clientX-pullRect.left)/pullRect.width-0.5;
+      const relY=(e.clientY-pullRect.top)/pullRect.height-0.5;
+      pullX=relX*8; pullY=relY*5-2;
+      if(!pullRaf){
+        pullRaf=requestAnimationFrame(function(){
+          pullRaf=0;
+          if(!btn.isConnected) return;
+          btn.style.transform="translate3d("+pullX.toFixed(1)+"px,"+pullY.toFixed(1)+"px,0) scale(1.02)";
+        });
+      }
+    }, {passive:true});
     btn.addEventListener("mouseleave", function(){
+      pullRect=null;
+      if(pullRaf){ cancelAnimationFrame(pullRaf); pullRaf=0; }
       btn.style.transform="";
       btn.classList.remove("is-pressed");
     });
@@ -6323,7 +6303,6 @@ function rmReclaimHeroUI(){
 }
 
 let rmWipeTimer=0, rmWipeEndTimer=0;
-function rmClearWipeTimers(){ if(rmWipeTimer) clearTimeout(rmWipeTimer); if(rmWipeEndTimer) clearTimeout(rmWipeEndTimer); rmWipeTimer=0; rmWipeEndTimer=0; }
 /* One lock for both directions: a second click while a wipe is in flight is
    ignored, which is what stops rapid double-clicks from stacking timers. */
 function rmWipeBusy(){ return rmTransitioning; }
@@ -6821,19 +6800,45 @@ function termCardHoverBind(){
   const reset=(card)=>{
     const box=card&&card.querySelector(".rm-tilt");
     if(!box) return;
+    rectCache.delete(card);
     box.style.setProperty("--tc-rx","0");
     box.style.setProperty("--tc-ry","0");
     box.style.setProperty("--tc-z","0px");
   };
-  track.addEventListener("pointermove",(e)=>{
-    if(!rmIsWide()||HERO_REDUCED_MOTION) return;
-    const card=e.target.closest?e.target.closest(".rm-stage"):null;
-    if(!card||!track.contains(card)) return;
-    if(rmTransitioning) return;
-    const box=card.querySelector(".rm-tilt");
-    if(!box) return;
-    const r=card.getBoundingClientRect();
-    if(!r.width||!r.height) return;
+  /* Cached card bounds.
+     getBoundingClientRect() forces the browser to flush pending layout. It used
+     to run inside pointermove — once per event, dozens of times a second — so
+     every pointer sample paid for a synchronous reflow on top of the style
+     writes. The boxes only move on layout (open, resize, scroll, wipe), never
+     because of a pointer, so the rects are measured once and reused; a
+     scroll/resize/transition event invalidates the cache instead. */
+  const rectCache=new Map();
+  const invalidateRects=()=>rectCache.clear();
+  const rectFor=(card)=>{
+    let r=rectCache.get(card);
+    if(!r){
+      r=card.getBoundingClientRect();
+      if(r.width&&r.height) rectCache.set(card,r);
+    }
+    return r;
+  };
+  window.addEventListener("resize",invalidateRects,{passive:true});
+  window.addEventListener("scroll",invalidateRects,{passive:true});
+  window.addEventListener("orientationchange",invalidateRects,{passive:true});
+  document.fonts&&document.fonts.ready&&document.fonts.ready.then(invalidateRects);
+
+  /* One write per animation frame, at most. Pointer events fire far faster than
+     the compositor can show, so coalescing to rAF drops the redundant ones
+     instead of queueing a style write per sample. */
+  let hovRaf=0, hovEvent=null, hovBox=null;
+  const hovPaint=()=>{
+    hovRaf=0;
+    const e=hovEvent, box=hovBox;
+    if(!e||!box||!box.isConnected) return;
+    const card=box.closest(".rm-stage");
+    if(!card) return;
+    const r=rectFor(card);
+    if(!r||!r.width||!r.height) return;
     // Normalised local cursor in [-1,1] from the card's own centre.
     const lx=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width)*2-1));
     const ly=Math.max(-1,Math.min(1,((e.clientY-r.top)/r.height)*2-1));
@@ -6842,6 +6847,16 @@ function termCardHoverBind(){
     box.style.setProperty("--tc-z","12px");
     // A 6px lift rides the same variables via the CSS rule's translate3d Y.
     box.style.setProperty("--tc-lift","-6px");
+  };
+  track.addEventListener("pointermove",(e)=>{
+    if(!rmIsWide()||HERO_REDUCED_MOTION) return;
+    const card=e.target.closest?e.target.closest(".rm-stage"):null;
+    if(!card||!track.contains(card)) return;
+    if(rmTransitioning) return;
+    const box=card.querySelector(".rm-tilt");
+    if(!box) return;
+    hovEvent=e; hovBox=box;
+    if(!hovRaf) hovRaf=requestAnimationFrame(hovPaint);
   },{passive:true});
   track.addEventListener("pointerout",(e)=>{
     const card=e.target.closest?e.target.closest(".rm-stage"):null;
@@ -7378,19 +7393,6 @@ function startHeroAtmosphere(){
    ============================================================ */
 const POOL_KEY="csda.pools.v1";
 function getPools(){ try{ return JSON.parse(localStorage.getItem(POOL_KEY))||[]; }catch(e){ return []; } }
-function poolCard(termLabel, prefix){
-  const c=el("div"); c.className="card";
-  c.style.cssText="margin-top:14px;background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1px solid #bfdbfe";
-  c.innerHTML=`<p style="font-weight:800;font-size:15px;color:#1e3a8a;margin:0">Join the pool - automatic updates</p>
-    <p class="muted" style="font-size:13px;margin:6px 0 0">Drop your email and we'll notify you the moment ${termLabel} enrollment opens, plus any new term, class, or promo.</p>
-    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-      <input type="email" id="${prefix}-email" placeholder="your email" style="flex:1;min-width:200px;padding:11px 12px;border:1px solid #bfdbfe;border-radius:12px;background:var(--paper);color:var(--ink)" />
-      <button class="btn btn-dark" id="${prefix}-btn">Join pool</button>
-    </div>
-    <div id="${prefix}-msg"></div>`;
-  c.querySelector("#"+prefix+"-btn").onclick=()=>joinPool(c, termLabel, prefix, "pool");
-  return c;
-}
 /* Two-option pool card: Join the pool OR Reserve seat. Both send automatic
    email updates (including 1 month before classes start) via /api/pool. */
 function poolCardTwo(termLabel, prefix){
@@ -7635,18 +7637,6 @@ function closeGalleryLightbox(){ if(galleryLB){ galleryLB.remove(); galleryLB=nu
 
 
 
-function tierRows(){
-  const t1=FEES.tiers.single, tb=FEES.tiers.barkada, tc=FEES.tiers.combo, te=FEES.tiers.earlyBird,
-        tf=FEES.tiers.fullYear, tl=FEES.tiers.legacy;
-  return [
-    [t1, "—", FEES.bundles.single.f2f, FEES.bundles.single.online, "Standard rate for Term 1, 2, or 3 (42 sessions)"],
-    [tb, "10% OFF", FEES.bundles.barkada.f2f, FEES.bundles.barkada.online, `Per head — save ${php(FEES.bundles.barkada.save.f2f)} F2F / ${php(FEES.bundles.barkada.save.online)} Online`],
-    [tc, "12.5% OFF", FEES.bundles.combo.f2f, FEES.bundles.combo.online, `Reg ${php(FEES.bundles.combo.reg.f2f)} — save ${php(FEES.bundles.combo.save.f2f)} F2F · Reg ${php(FEES.bundles.combo.reg.online)} — save ${php(FEES.bundles.combo.save.online)} Online`],
-    [te, "15% OFF", FEES.bundles.earlyBird.f2f, FEES.bundles.earlyBird.online, `Save ${php(FEES.bundles.earlyBird.save.f2f)} F2F / ${php(FEES.bundles.earlyBird.save.online)} Online · ends ${fmtDate(earlyBirdUntilOf(TERMS[0]))}`],
-    [tf, "18% OFF", FEES.bundles.fullYear.f2f, FEES.bundles.fullYear.online, `Reg ${php(FEES.bundles.fullYear.reg.f2f)} — save ${php(FEES.bundles.fullYear.save.f2f)} F2F · Reg ${php(FEES.bundles.fullYear.reg.online)} — save ${php(FEES.bundles.fullYear.save.online)} Online`],
-    [tl, "20% OFF", FEES.bundles.legacyTerm.f2f, FEES.bundles.legacyTerm.online, `1 Term — save ${php(FEES.bundles.legacyTerm.save.f2f)} F2F / ${php(FEES.bundles.legacyTerm.save.online)} Online · Full Year ${php(FEES.bundles.legacyFullYear.f2f)} F2F / ${php(FEES.bundles.legacyFullYear.online)} Online`]
-  ];
-}
 
 /* Right sticky sidebar: Tuition Summary (plan + delivery pills, price, enroll). */
 const LEGAL_DOCS=[  {"title": "Terms of Service", "html": "<p># Terms of Service — CSDA 2027 Term Class</p>\n<p><b>Cordillera School of Digital Arts (CSDA)</b></p>\n<p>3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper,</p>\n<p>Baguio 2600, Philippines</p>\n<p><b>Effective date:</b> 2026-12-07</p>\n<p><b>Last updated:</b> 2026-12-07</p>\n<p>These Terms of Service (also referred to as the \"User Agreement\") govern your</p>\n<p>use of the CSDA 2027 Term Class website and enrollment service (the</p>\n<p>\"Service\") offered by Cordillera School of Digital Arts (\"CSDA\", \"we\",</p>\n<p>\"us\", or \"our\"). By using the Service — including browsing terms, joining a</p>\n<p>pool, reserving a seat, or submitting an enrollment — you agree to these</p>\n<p>Terms in full.</p>\n<hr>\n<h2>1. The Service</h2>\n<p>The Service presents CSDA's 2027 term calendar, program details, tuition</p>\n<p>quotes, and an enrollment workflow. It allows visitors to:</p>\n<ul>\n<li>Browse the three 14-week terms and their modules, schedules, and plans.</li>\n<li>Receive a tuition quote based on their chosen plan, delivery mode, and</li>\n</ul>\n<p>  payment schedule.</p>\n<ul>\n<li>Join a term's pool or reserve a seat for a term that has not yet opened,</li>\n</ul>\n<p>  and receive email notifications when enrollment opens or a promo launches.</p>\n<ul>\n<li>Submit an enrollment request, which triggers confirmation emails to the</li>\n</ul>\n<p>  registrar and the enrollee.</p>\n<p>The Service does <b>not</b> process payments. Payment is arranged separately</p>\n<p>with a registrar, as described in §6.</p>\n<h2>2. Eligibility</h2>\n<ul>\n<li>You must be at least <b>13 years old</b> to use the Service. If you are</li>\n</ul>\n<p>  under 18, you represent that a parent or legal guardian has read and</p>\n<p>  agrees to these Terms on your behalf, and that parent/guardian is the</p>\n<p>  \"enrollee\" for purposes of enrollment and payment.</p>\n<ul>\n<li>Enrollment in a term may carry additional age or prerequisite requirements</li>\n</ul>\n<p>  set out in the program details; those are confirmed by the registrar.</p>\n<h2>3. Accounts & accuracy of information</h2>\n<ul>\n<li>When you join a pool, reserve a seat, or enroll, you provide your name,</li>\n</ul>\n<p>  contact number, and email address. You agree to provide **true, accurate,</p>\n<p>  and current** information and to update it if it changes.</p>\n<ul>\n<li>A false or misleading submission may result in your reservation or</li>\n</ul>\n<p>  enrollment being cancelled without refund.</p>\n<ul>\n<li>You are responsible for safeguarding any device on which you access the</li>\n</ul>\n<p>  Service and for all activity under your submissions.</p>\n<h2>4. Quotes, pricing & changes</h2>\n<ul>\n<li>All prices, savings, and payment schedules shown are generated by CSDA's</li>\n</ul>\n<p>  quote engine from the current program data. Quotes are indicative and</p>\n<p>  <b>subject to confirmation by the registrar</b> at the time of enrollment.</p>\n<ul>\n<li>CSDA may update prices, terms, modules, schedules, or promotions at any</li>\n</ul>\n<p>  time. Changes apply to new enrollments from the date posted. If you have</p>\n<p>  already submitted an enrollment, the terms confirmed by the registrar at</p>\n<p>  that time govern your enrollment, except where a change is required by</p>\n<p>  law.</p>\n<ul>\n<li>Promotional discounts are <b>non-stackable</b>: only one promotional tier</li>\n</ul>\n<p>  applies per enrollee.</p>\n<h2>5. Enrollment & seat reservation</h2>\n<ul>\n<li><b>Reserving a seat / joining the pool</b> does <b>not</b> constitute a</li>\n</ul>\n<p>  confirmed enrollment or a payment obligation. It places you on a</p>\n<p>  notification list and creates an interest record that the registrar uses</p>\n<p>  to contact you when enrollment opens.</p>\n<ul>\n<li><b>A seat is not verified</b> until a registrar has confirmed it with you,</li>\n</ul>\n<p>  as described in §6. CSDA will never ask you to deposit to a personal</p>\n<p>  account.</p>\n<ul>\n<li>Enrollment is confirmed only when the registrar has verified your seat</li>\n</ul>\n<p>  and you have completed the payment arrangement in §6.</p>\n<h2>6. Payment</h2>\n<ul>\n<li>CSDA does <b>not</b> collect payment through the Service. No money is</li>\n</ul>\n<p>  charged on the reservation or enrollment form.</p>\n<ul>\n<li>The <b>payment order is fixed</b> and must not be shortened:</li>\n</ul>\n<p>  1. Call the registrar first.</p>\n<p>  2. Confirm the amount.</p>\n<p>  3. Only then pay.</p>\n<p>  4. Screenshot the slip.</p>\n<p>  5. Reply to the confirmation email with it.</p>\n<ul>\n<li>Bank details are provided by the registrar in a <b>confirmation email</b></li>\n</ul>\n<p>  (sent from the CSDA enrollment inbox), never displayed in the app. Do not</p>\n<p>  send money before you have spoken to a registrar.</p>\n<h2>7. Refunds & withdrawal</h2>\n<p>CSDA's refund and withdrawal policy, as published in the program details</p>\n<p>and reflected here, is:</p>\n<ul>\n<li><b>Withdrawal before the 3rd session:</b> a <b>50% refund</b> of term fees is</li>\n</ul>\n<p>  available. Promotional discounts are forfeited and attended sessions are</p>\n<p>  recomputed at the standard per-session base rate.</p>\n<ul>\n<li><b>After the 3rd session:</b> <b>no refund.</b></li>\n<li><b>Test Drive (Week 1):</b> the same rule applies, less a **₱350 admin</li>\n</ul>\n<p>  fee** (₱1,150 covers the 3 attended sessions). If you enroll in a full</p>\n<p>  term afterward, the full ₱1,500 Test Drive fee is credited against your</p>\n<p>  balance.</p>\n<p>Refunds are processed to the original payer in accordance with the</p>\n<p>Consumer Act of the Philippines (RA 7394) and CSDA's published policy.</p>\n<h2>8. Notifications & communications</h2>\n<ul>\n<li>By providing your email when you join the pool or reserve a seat, you</li>\n</ul>\n<p>  consent to receive: (a) a confirmation email; and (b) **automatic</p>\n<p>  notifications** when a new update or promo is activated, when an Early</p>\n<p>  Bird offer opens, and the moment the next term opens for enrollments.</p>\n<ul>\n<li>You can opt out of future notifications by replying to any email or by</li>\n</ul>\n<p>  contacting the enrollment inbox. Transactional confirmations (seat</p>\n<p>  reservations, enrollment confirmations) are not opt-outable.</p>\n<h2>9. Intellectual property</h2>\n<ul>\n<li>The Service, including its design, content, program curriculum descriptions,</li>\n</ul>\n<p>  quote engine, and FAQs, is owned by CSDA and its licensors. It is</p>\n<p>  provided for your personal, non-commercial use in evaluating and</p>\n<p>  enrolling in CSDA programs.</p>\n<ul>\n<li>You may not copy, redistribute, scrape, or reverse-engineer the Service or</li>\n</ul>\n<p>  use it to build a competing product.</p>\n<h2>10. Acceptable use</h2>\n<p>You agree not to:</p>\n<ul>\n<li>Use the Service for any unlawful purpose or in violation of any law.</li>\n<li>Provide false, fraudulent, or misleading information.</li>\n<li>Attempt to disrupt, overload, or gain unauthorized access to the Service</li>\n</ul>\n<p>  or its backend.</p>\n<ul>\n<li>Interfere with other users' use of the Service.</li>\n</ul>\n<p>See also the <b>Acceptable Use Policy</b> (ACCEPTABLE-USE-POLICY.md).</p>\n<h2>11. Disclaimers</h2>\n<p>The Service is provided <b>\"as is\" and \"as available\"</b>, without warranties</p>\n<p>of any kind, to the maximum extent permitted by law. See the</p>\n<p><b>Disclaimer</b> (DISCLAIMER.md) for the full scope.</p>\n<h2>12. Limitation of liability</h2>\n<p>To the maximum extent permitted by law, CSDA and its licensors shall not be</p>\n<p>liable for any indirect, incidental, special, or consequential damages, or</p>\n<p>for any loss of profits, data, or goodwill, arising out of your use of, or</p>\n<p>inability to use, the Service, even if advised of the possibility of such</p>\n<p>damages. CSDA's total aggregate liability arising from the Service shall not</p>\n<p>exceed the amount you have paid to CSDA in the twelve (12) months preceding</p>\n<p>the event giving rise to the claim (or, if you have not paid, a nominal</p>\n<p>sum). Nothing in these Terms excludes liability that cannot be excluded</p>\n<p>under applicable law, including under the Consumer Act.</p>\n<h2>13. Changes to these Terms</h2>\n<p>CSDA may update these Terms at any time. Material changes will be reflected</p>\n<p>by updating the \"Last updated\" date. Continued use of the Service after a</p>\n<p>change constitutes acceptance of the updated Terms. If you do not agree,</p>\n<p>stop using the Service and contact the enrollment inbox.</p>\n<h2>14. Governing law & disputes</h2>\n<p>These Terms are governed by the laws of the **Republic of the</p>\n<p>Philippines**. Disputes shall first be brought to the attention of CSDA's</p>\n<p>registrar via the enrollment inbox for good-faith resolution. If unresolved,</p>\n<p>disputes shall be subject to the exclusive jurisdiction of the courts of</p>\n<p>Baguio City, Philippines, or as otherwise required by Philippine law.</p>\n<h2>15. Contact</h2>\n<ul>\n<li><b>Enrollment inbox:</b> horizonenrollments.csda@gmail.com</li>\n<li><b>Registrars:</b> Noelle Quitos (0956 5977 279) · Jofel Valencia (0925 787 4791)</li>\n<li><b>School line:</b> 0925 787 4791</li>\n<li><b>Address:</b> 3rd Level, 237 Avenue by GAV Bldg., Upper Bonifacio St., Holy Ghost Proper, Baguio 2600</li>\n</ul>"},
@@ -8651,19 +8641,35 @@ purgeEarlyBirdPromo();   // immediately on load
 function tickCountdowns(){
   purgeEarlyBirdPromo(); // and on every 1s tick
   const now=new Date();
-  document.querySelectorAll("[data-cd]").forEach(node=>{
-    const parts=countdownParts(node.dataset.cd,now);
-    if(!parts.future){ node.remove(); return; }
-    node.innerHTML="";
-    node.appendChild(cdUnits(parts));
-  });
   document.querySelectorAll("[data-cd-big]").forEach(node=>{
     const parts=countdownParts(node.dataset.cdBig,now);
     // Keep the leading label, refresh the units only.
     const lbl=node.querySelector(".lbl");
-    node.innerHTML="";
-    if(lbl) node.appendChild(lbl);
-    if(parts.future) node.appendChild(cdUnitsBig(parts));
+    let units=node.querySelector(".cd-units");
+    if(!parts.future){
+      if(units) units.remove();
+      return;
+    }
+    /* Every tick used to throw the four unit boxes away and build new ones:
+       four parent nodes, eight children, four text writes, per second, per
+       countdown. The boxes never change, only the four numbers do, so the
+       structure is built once and thereafter only `.textContent` on the four
+       <b> elements is touched — no node churn, no reflow, no layout thrash. */
+    if(!units){
+      node.innerHTML="";
+      if(lbl) node.appendChild(lbl);
+      units=cdUnitsBig(parts);
+      node.appendChild(units);
+      return;                      // first paint already carries the values
+    }
+    const bs=units.children;
+    const v=[parts.days,parts.hours,parts.minutes,parts.seconds];
+    for(let i=0;i<bs.length&&i<4;i++){
+      const b=bs[i].firstElementChild;
+      if(!b) continue;
+      const next=String(v[i]).padStart(2,"0");
+      if(b.textContent!==next) b.textContent=next;   // write only on change
+    }
   });
   document.querySelectorAll("[data-cd-inline]").forEach(node=>{
     const parts=countdownParts(node.dataset.cdInline,now);
@@ -8944,7 +8950,30 @@ render();
 startHeroParallax();
 window.addEventListener("resize",measureSafeZone);
 measureSafeZone();
-setInterval(()=>{ tickCountdowns(); },1000);
+/* Countdown ticker.
+   ----------------------------------------------------------------
+   The interval used to run for the life of the page, rebuilding every
+   countdown node once a second even when the tab was in the background.
+   A hidden tab now stops the clock entirely, and on return a single tick
+   recomputes straight from `new Date()` — the countdown is derived from
+   wall-clock time, never accumulated, so there is nothing to drift and
+   nothing to catch up. Clear the previous handle before starting a new one
+   so a rapid hide/show cannot stack two intervals. */
+let cdTickTimer=0;
+function startCountdownTicker(){
+  if(cdTickTimer) return;
+  cdTickTimer=setInterval(tickCountdowns,1000);
+}
+function stopCountdownTicker(){
+  if(!cdTickTimer) return;
+  clearInterval(cdTickTimer);
+  cdTickTimer=0;
+}
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden"){ stopCountdownTicker(); }
+  else { tickCountdowns(); startCountdownTicker(); }   // paint immediately, then resume
+});
+startCountdownTicker();
 </script>
 </body>
 </html>
