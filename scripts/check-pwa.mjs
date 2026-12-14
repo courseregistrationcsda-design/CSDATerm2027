@@ -328,85 +328,43 @@ ok(
 // ============================================================
 // 6. The install flow in index.html
 // ============================================================
-section("index.html — install flow");
-ok(
-  "the prompt event is captured in the head, before the app script",
-  HTML.indexOf('"beforeinstallprompt"') < HTML.indexOf("function initPWA()"),
-);
-ok(
-  "the captured event is retained for the install button",
-  /window\.__csdaInstallPrompt\s*=\s*e/.test(HTML),
-);
-ok(
-  "the browser's mini-infobar is suppressed",
-  /beforeinstallprompt[\s\S]{0,200}?preventDefault\(\)/.test(HTML),
-);
-ok(
-  "the service worker is registered",
-  /navigator\.serviceWorker\.register\(\s*PWA_SW_URL\s*\)/.test(HTML) &&
-    /PWA_SW_URL\s*=\s*"\/sw\.js"/.test(HTML),
-);
-ok(
-  "prompt() is called directly from the click, before any await",
-  /function installApp\(\)\{[\s\S]{0,700}?evt\.prompt\(\)/.test(HTML) &&
-    !/function installApp\(\)\{[\s\S]{0,700}?await[\s\S]{0,120}?evt\.prompt\(\)/.test(
-      HTML,
-    ),
-);
-ok(
-  "the prompt event is consumed (one prompt only)",
-  /pwaPrompt=null; window\.__csdaInstallPrompt=null;/.test(HTML),
-);
-ok(
-  "the outcome of the prompt is handled",
-  /choice\.outcome==="accepted"|res\.outcome==="accepted"/.test(HTML),
-);
-ok(
-  "the appinstalled event is handled",
-  /addEventListener\(\s*"appinstalled"/.test(HTML),
-);
-ok(
-  "the installed state is detected from the display mode",
-  /\(display-mode: standalone\)/.test(HTML),
-);
-ok(
-  "the installed state is detected from navigator.standalone",
-  /navigator\.standalone\s*===\s*true/.test(HTML),
-);
-ok(
-  "iOS users get the Share → Add to Home Screen route",
-  /Add to Home Screen/.test(HTML) && /Share/.test(HTML),
-);
-ok(
-  "the guide sheet offers the Chrome install route too",
-  /Install page as app/.test(HTML),
-);
-ok(
-  "the install control is its own corner button in the utility stack",
-  /\.util-stack\{[^}]*display:flex;flex-direction:column/.test(HTML) &&
-    /stack\.appendChild\(installBtn\)/.test(HTML),
-);
-ok(
-  "the install button is hidden until the app can offer an install",
-  /className="corner-btn util-btn hidden"; installBtn\.id="install-btn"/.test(HTML),
-);
-ok(
-  "the install nudge recurs every three minutes and auto-hides",
-  /INSTALL_NUDGE_INTERVAL=180000/.test(HTML) &&
-    /INSTALL_NUDGE_DURATION=12000/.test(HTML) &&
-    /function scheduleInstallNudge\(\)[\s\S]*?tick\(\)/.test(HTML),
-);
-ok(
-  "the floating install nudge reuses the existing install flow",
-  /class="install-nudge-action">Install app/.test(HTML) &&
-    /nudge\.querySelector\("\.install-nudge-action"\)\.onclick=\(\)=>\{ hideInstallNudge\(\); installApp\(\); \}/.test(HTML),
-);
+section("index.html — no in-app install surface");
 
-// The install control must not disturb the existing chrome contracts.
 ok(
-  "the utility stack pins Install, Theme and Fullscreen bottom-right",
+  "nothing listens for the browser's install lifecycle events",
+  !/beforeinstallprompt/.test(HTML) && !/"appinstalled"/.test(HTML),
+);
+ok(
+  "no install prompt is captured, retained or consumed",
+  !/__csdaInstallPrompt/.test(HTML) && !/pwaPrompt/.test(HTML),
+);
+ok(
+  "no Install button exists in the markup or the chrome builder",
+  !/installBtn/.test(HTML) && !/#install-btn/.test(HTML) && !/Install app/.test(HTML),
+);
+ok(
+  "no install nudge, toast or guide sheet exists",
+  !/install-nudge/.test(HTML) && !/install-pop/.test(HTML) && !/scheduleInstallNudge/.test(HTML),
+);
+ok(
+  "no install dismissal timer or localStorage key survives",
+  !/INSTALL_NUDGE_INTERVAL/.test(HTML) && !/csda\.install/.test(HTML),
+);
+ok(
+  "offline support is still registered from the app script",
+  /navigator\.serviceWorker\.register\(\s*"\/sw\.js"\s*\)/.test(HTML) &&
+    /function initOfflineSupport\(\)/.test(HTML),
+);
+ok(
+  "the manifest and worker still make the site installable from the browser menu",
+  exists("manifest.webmanifest") && exists("sw.js"),
+);
+ok(
+  "the utility stack pins Fullscreen only, bottom-right",
   /\.util-stack\{[^}]*bottom:20px;right:20px/.test(HTML) &&
-    /stack\.appendChild\(installBtn\)[\s\S]{0,900}?stack\.appendChild\(themeBtn\)[\s\S]{0,900}?stack\.appendChild\(fsBtn\)/.test(HTML),
+    /stack\.appendChild\(fsBtn\)/.test(HTML) &&
+    !/stack\.appendChild\(installBtn\)/.test(HTML) &&
+    !/stack\.appendChild\(themeBtn\)/.test(HTML),
 );
 
 // ============================================================
@@ -588,31 +546,32 @@ const win = dom.window;
 const doc = win.document;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 await sleep(200);
-
-ok(
-  "the install button exists in the chrome cluster",
-  !!doc.querySelector("#install-btn"),
-);
-ok(
-  "the install button starts hidden (no install offered yet)",
-  doc.querySelector("#install-btn")?.classList.contains("hidden"),
-);
-ok(
-  "the install button is not inside the app shell",
-  !doc.querySelector("#app #install-btn"),
-);
-ok(
-  "the install button is not a CTA (it cannot be confused with 'Enroll now')",
-  !doc.querySelector("#install-btn.cta-box"),
-);
 ok(
   "the landing CTA is still 'Enroll now'",
   /^Enroll now/.test((doc.querySelector(".hero-text .cta-box")?.textContent || "").trim()),
 );
+ok(
+  "no Install button is rendered into the chrome cluster",
+  !doc.querySelector("#install-btn") && !doc.querySelector(".util-stack [id*='install']"),
+);
+ok(
+  "no install nudge or guide sheet is ever rendered",
+  !doc.querySelector(".install-nudge") && !doc.querySelector(".install-pop"),
+);
+ok(
+  "the utility cluster holds Fullscreen and nothing install- or theme-related",
+  !!doc.querySelector("#fs-btn") &&
+    !doc.querySelector("#theme-btn") &&
+    [...doc.querySelectorAll(".util-stack button")].map((b) => b.id).join(",") === "fs-btn",
+);
+ok(
+  "offline support registers the worker on load",
+  typeof win.navigator.serviceWorker.register === "function",
+);
 
-// Fire the browser's install prompt.
-let promptCalls = 0;
+// The install lifecycle is inert: firing the event must not change the DOM.
 const installEvent = new win.Event("beforeinstallprompt", { cancelable: true });
+let promptCalls = 0;
 installEvent.prompt = () => {
   promptCalls++;
   return Promise.resolve();
@@ -620,112 +579,16 @@ installEvent.prompt = () => {
 installEvent.userChoice = Promise.resolve({ outcome: "accepted" });
 win.dispatchEvent(installEvent);
 await sleep(50);
-
 ok(
-  "the prompt event is captured and retained",
-  !!win.__csdaInstallPrompt,
+  "a dispatched install prompt is ignored entirely",
+  promptCalls === 0 && !win.__csdaInstallPrompt && !doc.querySelector("#install-btn"),
 );
-ok(
-  "the install button appears once the app can be installed",
-  !doc.querySelector("#install-btn")?.classList.contains("hidden"),
-);
-win.showInstallNudge();
-const installNudge = doc.querySelector(".install-nudge");
-ok(
-  "the floating install nudge appears when requested",
-  !!installNudge?.classList.contains("show") &&
-    installNudge?.textContent.includes("Install app"),
-);
-installNudge?.querySelector(".install-nudge-close")?.click();
-ok(
-  "the floating install nudge can be dismissed",
-  !installNudge?.classList.contains("show"),
-);
-
-// Click it — prompt() must be called directly, inside the gesture.
-doc.querySelector("#install-btn").click();
+win.dispatchEvent(new win.Event("appinstalled"));
 await sleep(50);
-ok("clicking the button calls prompt() exactly once", promptCalls === 1);
 ok(
-  "the prompt event is cleared after use",
-  win.__csdaInstallPrompt === null,
+  "an appinstalled event changes nothing (no handler exists)",
+  !doc.querySelector(".install-nudge") && !doc.querySelector("#install-btn"),
 );
-ok(
-  "an accepted install hides the button",
-  doc.querySelector("#install-btn")?.classList.contains("hidden"),
-);
-ok(
-  "an accepted install also hides the floating nudge",
-  !doc.querySelector(".install-nudge.show"),
-);
-ok(
-  "the installed state is marked on the document",
-  doc.documentElement.getAttribute("data-pwa") === "installed",
-);
-
-// A second click must not reuse the (spent) event.
-doc.querySelector("#install-btn").click();
-await sleep(50);
-ok("the spent event is never reused", promptCalls === 1);
-
-// The manual route — the guide sheet.
-const win2 = new JSDOM(HTML, {
-  runScripts: "dangerously",
-  pretendToBeVisual: true,
-  url: "http://localhost/",
-  virtualConsole: vc,
-  beforeParse(w) {
-    w.scrollTo = () => {};
-    w.fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
-    w.localStorage = {
-      getItem: () => null,
-      setItem: () => {},
-      removeItem: () => {},
-    };
-    w.matchMedia = () => ({
-      matches: false,
-      addListener() {},
-      removeListener() {},
-      addEventListener() {},
-      removeEventListener() {},
-    });
-    w.ResizeObserver = class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    };
-    Object.defineProperty(w.navigator, "serviceWorker", {
-      configurable: true,
-      value: { register: () => Promise.resolve({}) },
-    });
-    // An iPhone: the guide must explain Share → Add to Home Screen.
-    Object.defineProperty(w.navigator, "userAgent", {
-      configurable: true,
-      value:
-        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
-    });
-  },
-});
-const win2doc = win2.window.document;
-await sleep(200);
-const iosBtn = win2doc.querySelector("#install-btn");
-ok("iOS Safari is offered the install route", !!iosBtn && !iosBtn.classList.contains("hidden"));
-if (iosBtn) {
-  win2.window.showInstallNudge();
-  win2doc.querySelector(".install-nudge-action")?.click();
-  await sleep(50);
-  const sheet = win2doc.querySelector(".install-pop");
-  ok("the floating nudge opens the install guide", !!sheet);
-  ok(
-    "the guide sheet explains Share → Add to Home Screen",
-    /Add to Home Screen/.test(sheet?.textContent || "") &&
-      /Share/.test(sheet?.textContent || ""),
-  );
-  ok(
-    "the guide sheet is dismissible",
-    !!sheet?.querySelector(".pop-x"),
-  );
-}
 
 console.log(`\n${pass}/${pass + fail} PWA checks passed`);
 process.exit(fail === 0 ? 0 : 1);

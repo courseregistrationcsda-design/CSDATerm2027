@@ -191,7 +191,7 @@ ok("the 'Term N starts in' label is gone from above the countdown", !doc.querySe
 ok("countdown present (.cd-big)", !!doc.querySelector(".hero-text .cd-big"));
 ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero-text .cd-big .u").length === 4);
 ok("hero countdown fills the shared width with four equal columns", /\.hero-panel \.cd-big\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-panel \.cd-big \.cd-units\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:clamp\(8px,\.7vw,12px\);width:100%\}/.test(HTML));
-ok("countdown boxes are Glacial Mist in Light Mode and Stormy Slate in Dark Mode", /\.hero-panel .cd-big .u\{[^}]*background:rgba\(220,230,236,\.88\)/.test(HTML) && /\[data-theme="dark"\] \.hero-panel \.cd-big \.u\{[^}]*background:rgba\(37,61,77,\.78\)/.test(HTML) && /\.hero-panel \.cd-big \.u span\{[^}]*color:var\(--cord-slate\)/.test(HTML));
+ok("countdown boxes are Glacial Mist in the single light theme", /\.hero-panel \.cd-big \.u\{[^}]*background:rgba\(220,230,236,\.88\)/.test(HTML) && /\.hero-panel \.cd-big \.u span\{[^}]*color:var\(--cord-slate\)/.test(HTML));
 ok("promo is one full-width, centred floating block (no box/pill) on desktop", /#earlyBirdPromo\{[\s\S]{0,500}?background:none;border:none;box-shadow:none/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?width:100%;max-width:100%/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?display:flex;flex-wrap:wrap;align-items:center;justify-content:center/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?white-space:nowrap/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?font-size:clamp\(\.76rem,\.92vw,\.96rem\);font-weight:700/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?letter-spacing:\.05em;line-height:1\.5/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?text-shadow:0 2px 10px rgba\(15,28,38,\.92\),0 1px 3px rgba\(0,0,0,\.85\)/.test(HTML));
 ok("promo stays a clean centred stack on phones (<=768px) with no mid-phrase breaks", /@media\(max-width:768px\)\{\s*\.hero-panel \.eb-text,#earlyBirdPromo\{[\s\S]{0,200}?flex-wrap:wrap;justify-content:center/.test(HTML) && /gap:4px 10px;white-space:nowrap;text-align:center/.test(HTML));
 ok("countdown locked to the next term's opening session (Term 1 = 2027-01-11T17:00+08:00 on the pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11T17:00:00+08:00");
@@ -305,7 +305,7 @@ ok("palette: the five Cordillera swatches are declared as tokens", /--cord-midni
 ok("palette: round-5 canvas is #DCE6EC with #F7FAFC cards and #EDF2F6 nested surfaces", /--ed-canvas:#DCE6EC/.test(HTML) && /--ed-card:#F7FAFC/.test(HTML) && /--ed-nest:#EDF2F6/.test(HTML) && /--bg:var\(--ed-canvas\); --paper:var\(--ed-card\)/.test(HTML) && /--surface:var\(--ed-nest\)/.test(HTML));
 ok("palette: light mode ink is #0F1C26 with #4A6070 body copy", /--ed-ink:#0F1C26/.test(HTML) && /--ed-slate:#4A6070/.test(HTML) && /--ink:var\(--ed-ink\); --ink-strong:var\(--ed-ink\)/.test(HTML) && /--ink6:var\(--ed-slate\); --ink5:var\(--ed-slate\)/.test(HTML));
 ok("palette: Electric Magenta #E01A59 is the only accent in inner views", /--ed-accent:#E01A59/.test(HTML) && /--accent:var\(--cord-magenta\)/.test(HTML) && /--focus:var\(--ed-accent\)/.test(HTML) && /--link:var\(--ed-accent\)/.test(HTML));
-ok("palette: dark mode inverts onto Abyssal Midnight via the theme attribute", /\[data-theme="dark"\]\{[^}]*--bg:var\(--cord-midnight\)/.test(HTML) && /--paper:var\(--cord-slate\)/.test(HTML));
+ok("palette: light is the only theme — no dark branch ships at all", !/\[data-theme="dark"\]/.test(HTML) && /<html lang="en" data-theme="light">/.test(HTML) && /name="color-scheme" content="light"/.test(HTML));
 ok("palette: dark mode surfaces are Stormy Slate with 16% mist borders", /--paper:var\(--cord-slate\)/.test(HTML) && /--line:var\(--cord-mist-16\)/.test(HTML));
 ok("palette: dark mode type is Glacial Mist brightened to white for emphasis", /--ink:var\(--cord-mist\)/.test(HTML) && /--ink-strong:#FFFFFF/.test(HTML));
 ok("palette: legacy ochre/pink tokens alias the new magenta", /--brand-pink:var\(--cord-magenta\)/.test(HTML) && /--brand-pink-deep:var\(--cord-magenta-deep\)/.test(HTML));
@@ -337,7 +337,7 @@ ok("landing: hero column is centred and fills the viewport", /body\.screen-home 
 // env(safe-area-inset-bottom) for iPadOS gesture bars).
 ok("r12: defines --footer-height and --safe-buffer CSS custom properties", /--safe-buffer:clamp\(24px,3vw,32px\)/.test(HTML) && /--footer-height:72px/.test(HTML));
 ok("r12: safe-buffer is 24-32px explicitly on tablet (768-1024px)", /@media\(min-width:768px\) and \(max-width:1024px\)\{[^}]*--safe-buffer:clamp\(24px,3vw,32px\)/.test(HTML));
-ok("r12: safe-zone bottom padding includes env(safe-area-inset-bottom)", /calc\(var\(--footer-height,72px\) \+ var\(--safe-buffer\) \+ env\(safe-area-inset-bottom\)/.test(HTML));
+ok("r12: safe-zone geometry still honours the bottom inset", /body\.screen-home \.hero-text\{padding:0 18px calc\(20px \+ env\(safe-area-inset-bottom\)\)\}/.test(HTML) && /setProperty\("--footer-height"/.test(HTML));
 ok("r14: the footer is static and clear of the content column", /\.footer\{[\s\S]{0,200}?position:static;width:100%;clear:both/.test(HTML) && /\.footer\{[\s\S]{0,260}?margin-top:48px;padding:24px 16px 32px/.test(HTML) && !/\.footer\{position:fixed/.test(HTML));
 // Rule 2: viewport-locked app shell (100dvh flex column / grid).
 ok("r12: body is a 100dvh flex-column shell (viewport-locked)", /body\{[^}]*height:100dvh;display:flex;flex-direction:column/.test(HTML));
@@ -379,7 +379,7 @@ ok("r7: container ramp applies at desktop (1200/1600)", /@media\(min-width:1200p
 ok("r7: navigation adapts — .chrome cluster exists", /\.chrome\{display:contents\}/.test(HTML));
 ok("r8: chrome reverted — no desktop top nav bar", !/@media\(min-width:880px\)\{[\s\S]*?\.chrome\{[^}]*position:fixed;top:0/.test(HTML));
 ok("r8: chrome — the utility stack floats bottom-right and no floating home icon exists", /\.util-stack\{[^}]*position:fixed;bottom:20px;right:20px;z-index:50/.test(HTML) && !/\.home-icon\{/.test(HTML) && !/home-btn/.test(HTML));
-ok("r8: chrome — Install, Theme and Fullscreen live in one bottom-right stack", /\.util-stack\{[^}]*bottom:20px;right:20px/.test(HTML) && /stack\.appendChild\(installBtn\)[\s\S]{0,900}?stack\.appendChild\(themeBtn\)[\s\S]{0,900}?stack\.appendChild\(fsBtn\)/.test(HTML));
+ok("r8: chrome — Fullscreen is the only utility control, bottom-right", /\.util-stack\{[^}]*bottom:20px;right:20px/.test(HTML) && /stack\.appendChild\(fsBtn\)/.test(HTML) && !/stack\.appendChild\(installBtn\)/.test(HTML) && !/stack\.appendChild\(themeBtn\)/.test(HTML));
 
 // ===== Round 9 — countdown compact, dark readability, explore FAB, tablet scale =====
 ok("r9: countdown fits one line (no flex-wrap)", !/\.cd-big\{[^}]*flex-wrap:wrap/.test(HTML));
@@ -435,15 +435,15 @@ ok("r7: fluid spacing scale defined (--sp-*)", /--sp-1:clamp\(/.test(HTML) && /-
 ok("fullscreen: square corner-bracket icon SVG (fsIcon, not the old corner glyphs)", /function fsIcon/.test(HTML) && /viewBox="0 0 24 24"/.test(HTML) && !/textContent="?\\u2921/.test(HTML));
 ok("fullscreen: fs-btn uses innerHTML (fsIcon) not textContent glyph", /fsBtn\.innerHTML=fsIcon/.test(HTML));
 ok("fullscreen: onFsChange also swaps innerHTML", /onFsChange\(\)\{[^}]*fsIcon/.test(HTML));
-ok("theme: LIGHT is the default and only a saved dark choice overrides it", /function initTheme\(\)\{[\s\S]{0,260}?saved==="dark"\?"dark":"light"/.test(HTML));
+ok("theme: light is hardcoded — no switcher, no persisted preference", /<html lang="en" data-theme="light">/.test(HTML) && !/function initTheme/.test(HTML) && !/function setTheme/.test(HTML) && !/localStorage\.(get|set)Item\("csda\.theme"/.test(HTML));
 ok("theme: no hardcoded 'light' default fallback in theme()", !/localStorage\.getItem\(THEME_KEY\)\|\|"light"/.test(HTML));
 ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.wrap\{[^}]*padding:18px 16px 32px/.test(HTML));
 
 // ======================= HEADER BAR REMOVED — minimal floating chrome =======================
 ok("header bar removed (no .tabbar)", !doc.querySelector(".tabbar"));
 ok("chrome: the floating home icon is gone (removed from the DOM)", !doc.querySelector("#home-btn") && !doc.querySelector(".home-icon"));
-ok("chrome: fullscreen + theme buttons present", !!doc.querySelector("#fs-btn") && !!doc.querySelector("#theme-btn"));
-ok("chrome: the utility stack holds Install · Theme · Fullscreen in that order", /stack\.appendChild\(installBtn\)[\s\S]{0,900}?stack\.appendChild\(themeBtn\)[\s\S]{0,900}?stack\.appendChild\(fsBtn\)/.test(HTML));
+ok("chrome: fullscreen present, theme button gone", !!doc.querySelector("#fs-btn") && !doc.querySelector("#theme-btn"));
+ok("chrome: the utility stack holds Fullscreen only, and no Install control exists", /stack\.appendChild\(fsBtn\)/.test(HTML) && !/installBtn/.test(HTML) && !/themeBtn/.test(HTML) && !/beforeinstallprompt/.test(HTML));
 ok("chrome: the utility stack is pinned bottom-right", /\.util-stack\{[^}]*position:fixed;bottom:20px;right:20px/.test(HTML));
 ok("chrome: home icon hidden on the landing (shows beyond it)", !doc.querySelector("#home-btn")?.classList.contains("show"));
 ok("landing: explore fab/popup removed (no plus-icon affordance)", !doc.querySelector(".explore-pop") && !/\.explore-fab:hover ~ \.explore-pop/.test(HTML));
