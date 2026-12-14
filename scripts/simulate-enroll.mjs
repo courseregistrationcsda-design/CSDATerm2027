@@ -52,23 +52,41 @@ function loadPage() {
   // Stub browser APIs jsdom doesn't implement
   win.scrollTo = () => {};
   if (win.HTMLElement) win.HTMLElement.prototype.scrollIntoView = () => {};
-  // Mock the enrollment API: return the predictable contract the page expects.
-  let fetchCalls = 0;
-  let lastBody = null;
+  // Mock the APIs, routing by URL:
+  //   /api/enroll               -> the predictable enrollment contract
+  //   /api/submit-to-terminal   -> the Terminal proxy's ok acknowledgement
+  // The page now makes TWO posts per submit (enroll, then Terminal), so a
+  // blanket one-response mock would mis-answer the Terminal hop.
+  let fetchCalls = 0;        // total fetch() calls
+  let enrollCalls = 0;       // /api/enroll only (drives the predictable ref)
+  let lastBody = null;       // last /api/enroll body
+  let lastTerminalBody = null;
   win.fetch = async (url, opts) => {
     fetchCalls++;
+    const u = String(url);
+    if (u.indexOf("/api/submit-to-terminal") !== -1) {
+      if (opts && opts.body) { try { lastTerminalBody = JSON.parse(opts.body); } catch { lastTerminalBody = opts.body; } }
+      return { ok: true, status: 200, json: async () => ({ ok: true, delivered: true }) };
+    }
+    enrollCalls++;
     if (opts && opts.body) { try { lastBody = JSON.parse(opts.body); } catch { lastBody = opts.body; } }
     return {
       ok: true,
       status: 200,
       json: async () => ({
         ok: true,
-        reference: `CSDA-2027-PER${String(fetchCalls).padStart(3, "0")}XYZ`,
+        reference: `CSDA-2027-PER${String(enrollCalls).padStart(3, "0")}XYZ`,
         emails: { familySent: true, registrarSent: true },
       }),
     };
   };
-  return { win, errors, getFetchCalls: () => fetchCalls, getLastBody: () => lastBody };
+  return {
+    win, errors,
+    getFetchCalls: () => fetchCalls,
+    getEnrollCalls: () => enrollCalls,
+    getLastBody: () => lastBody,
+    getLastTerminalBody: () => lastTerminalBody,
+  };
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -95,7 +113,7 @@ function helpers(doc, win) {
 }
 
 async function runPersona(p) {
-  const { win, errors, getFetchCalls, getLastBody } = loadPage();
+  const { win, errors, getEnrollCalls, getLastBody, getLastTerminalBody } = loadPage();
   const doc = win.document;
   await sleep(300); // let init render run
   const H = helpers(doc, win);
@@ -207,11 +225,14 @@ async function runPersona(p) {
   if (!ref) return { ok: false, error: "no reference number on confirmation", trace, errors };
   trace.push(`submit -> confirmation ref=${ref}, mailSent=${mailSent}`);
 
-  // 7. Verify the predictable email payload sent to the API
-  const calls = getFetchCalls();
+  // 7. Verify the predictable email payload sent to /api/enroll AND the
+  //    structured Terminal envelope sent to /api/submit-to-terminal — the
+  //    Terminal POST must carry the SAME generated reference, before the
+  //    confirmation screen was shown.
+  const calls = getEnrollCalls();
   const body = getLastBody();
   const payloadOk =
-    calls === 1 &&
+    calls >= 1 &&
     body &&
     body.student === p.name &&
     body.parentName === p.parent &&
@@ -219,12 +240,23 @@ async function runPersona(p) {
     body.plan === p.plan &&
     body.mode === p.mode &&
     body.termId === p.term;
-  trace.push(`api fetch calls=${calls}, payloadMatch=${payloadOk}`);
+  const tb = getLastTerminalBody();
+  const terminalOk =
+    !!tb &&
+    tb.reference_id === ref &&
+    tb.app_source === "csda-term2027" &&
+    tb.submission_type === "enrollment" &&
+    tb.client_name === p.parent &&
+    tb.client_email === p.email &&
+    tb.raw_payload &&
+    tb.raw_payload.student === p.name &&
+    tb.raw_payload.learning_mode === (p.mode === "online" ? "Online" : "Baguio Onsite");
+  trace.push(`api enroll calls=${calls}, payloadMatch=${payloadOk}, terminal=${terminalOk} (ref=${tb && tb.reference_id})`);
 
   // After submit, renderConfirmation switches screen to "home" and removes the
   // wizard steps — so the success signal is the confirmation screen itself, not
   // a lingering step index. The trace already confirms step 3 was reached.
-  const ok = !!conf && !!ref && mailSent && payloadOk && errors.length === 0;
+  const ok = !!conf && !!ref && mailSent && payloadOk && terminalOk && errors.length === 0;
   return {
     ok,
     error: ok ? null : "see trace",

@@ -17,6 +17,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import enrollHandler from "../api/enroll.js";
+import terminalHandler from "../api/submit-to-terminal.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, "..");
@@ -120,10 +121,22 @@ const server = http.createServer(async (req, res) => {
     return send(res, mr.statusCode, mr.body);
   }
 
-  // --- API: pool (stub — acknowledge) ---
+  // --- API: pool (stub — acknowledge, minting a reference like the real fn) ---
   if (pathname === "/api/pool" && req.method === "POST") {
     await readBody(req);
-    return send(res, 200, { ok: true });
+    const ts = Date.now().toString(36).toUpperCase().slice(-6);
+    const rand = Math.random().toString(36).toUpperCase().slice(2, 5);
+    return send(res, 200, { ok: true, reference: `CSDA-2027-${ts}${rand}` });
+  }
+
+  // --- API: submit-to-terminal (real handler) ---
+  if (pathname === "/api/submit-to-terminal" && req.method === "POST") {
+    let raw = await readBody(req);
+    let bodyObj = {};
+    try { bodyObj = raw ? JSON.parse(raw) : {}; } catch { return send(res, 400, { ok: false, error: "Invalid JSON body." }); }
+    const mr = mockRes();
+    await terminalHandler({ method: "POST", body: bodyObj }, mr);
+    return send(res, mr.statusCode, mr.body);
   }
 
   // --- Static files ---

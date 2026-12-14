@@ -9,6 +9,7 @@ import { EnrollScreen } from "@/components/screens/enroll";
 import { QuestionsScreen } from "@/components/screens/questions";
 import { SeatReservedScreen } from "@/components/screens/seat-reserved";
 import PwaInstall from "@/components/pwa-install";
+import TerminalBanner from "@/components/terminal-banner";
 import { setEnrolled } from "@/lib/enrolled";
 
 export type Screen = "home" | "terms" | "fees" | "enroll" | "questions";
@@ -56,6 +57,7 @@ export default function AppShell() {
   if (reservation) {
     return (
       <>
+        <TerminalBanner />
         <SeatReservedScreen reservation={reservation} onDone={() => navigate("home")} />
         <PwaInstall />
       </>
@@ -72,6 +74,7 @@ export default function AppShell() {
           : "flex min-h-svh flex-col bg-[#f7f5f0]"
       }
     >
+      <TerminalBanner />
       <TabBar active={screen} onNavigate={navigate} overlay={isHome} />
       <main className={isHome ? "absolute inset-0" : "flex-1"}>
         {screen === "home" && <HomeScreen onNavigate={navigate} />}

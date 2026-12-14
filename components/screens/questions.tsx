@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import { school, faqs, faqCategories, discordUrl } from "@/data/program";
 import type { Screen } from "@/components/app-shell";
 import { getEnrolled, type EnrolledMarker } from "@/lib/enrolled";
+import {
+  TERMINAL_APP_SOURCE,
+  makeClientReference,
+  submitToTerminal,
+} from "@/lib/terminal-client";
 
 /**
  * Questions — absence slip (enrolled students only), the common
@@ -49,6 +54,30 @@ export function QuestionsScreen({
       if (!res.ok || !data.ok) {
         setSlipState("error");
         setSlipError(data.error || "Failed to send slip");
+        return;
+      }
+      // Absence slips are inquiries: forward to The Terminal BEFORE the
+      // confirmation state renders.
+      const terminal = await submitToTerminal({
+        reference_id: data.reference || makeClientReference(),
+        app_source: TERMINAL_APP_SOURCE,
+        submission_type: "inquiry",
+        client_name: absence.name || absence.student,
+        client_email: absence.email,
+        client_phone: "",
+        raw_payload: {
+          kind: "absence_slip",
+          student: absence.student,
+          date: absence.date,
+          reason: absence.reason,
+          name: absence.name,
+        },
+      });
+      if (!terminal.ok) {
+        setSlipState("error");
+        setSlipError(
+          "We couldn't save your absence slip to the registrar's system just now. Please try again.",
+        );
         return;
       }
       setSlipState("sent");
