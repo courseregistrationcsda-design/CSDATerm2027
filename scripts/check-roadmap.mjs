@@ -90,7 +90,11 @@ ok("roadmap: module meta shows sessions + mode", /7 sessions · Online/.test(tex
 ok("roadmap: the redundant off-peak chip is gone from the left card head (it lives on the term detail)", !doc.querySelector(".rm-chip"));
 ok("roadmap: end-of-term milestone is still surfaced (as the portfolio deliverable)", /Portfolio Deliverable/.test(text()) && /End-of-Term Milestone|Portfolio Deliverable/.test(HTML));
 ok("roadmap(r13/r17): footer CTA AND header 'Full syllabus' link are both gone; the drawer is the surface", !doc.querySelector("#rm-syllabus") && !doc.querySelector("#rm-syllabus-link") && !/Full syllabus/.test(doc.querySelector("#app").textContent));
-ok("roadmap(r13): the artwork frame is uncropped and clickable", /\.rm-art-footer \.rm-spotlight-image\{[\s\S]{0,160}?object-fit:contain/.test(HTML) && /\.rm-art-frame\{[\s\S]{0,120}?border-radius:16px/.test(HTML));
+// Round 21: the artwork frame left the syllabus column. What matters now is
+// that the gallery it opened is still reachable and still shows uncropped art.
+ok("roadmap(r21): the artwork gallery is reachable from the chrome and shows uncropped art",
+  /\.gallery-lb-card img\{[\s\S]{0,200}?object-fit:contain/.test(HTML) &&
+  /worksBtn\.onclick=\(\)=>openArtworkBrowser\(\)/.test(HTML));
 
 // ---- Estimator (right) ----
 ok("roadmap: estimator panel present", !!doc.querySelector(".rm-est"));
@@ -196,10 +200,27 @@ ok("roadmap(r15/r18): Term 3 Stage 4 ends on M4.3 (the capstone) with Stage-next
   if(ov) win.eval("closeModulePreview()");
   return hit;
 })());
-ok("roadmap(r15/r20): the preview is a crossfade stack with a 400ms opacity dissolve", /\.rm-spot-slide\{[\s\S]{0,320}?opacity:0;visibility:hidden[\s\S]{0,200}?transition:opacity 400ms/.test(HTML) && /\.rm-spot-slide\.is-active\{[\s\S]{0,200}?opacity:1;visibility:visible/.test(HTML));
-ok("roadmap(r15): touch handling only intercepts dominant horizontal moves", /Math\.abs\(spotDeltaX\)>Math\.abs\(spotDeltaY\)&&Math\.abs\(spotDeltaX\)>10/.test(HTML) && /\.rm-art-footer \.rm-spotlight\{[\s\S]{0,320}?touch-action:pan-y/.test(HTML));
-ok("roadmap(r15): a swipe never triggers the gallery, a tap always does", /Math\.abs\(spotDeltaX\)>=8\) return/.test(HTML) && /spotDeltaX<=-40/.test(HTML) && /spotDeltaX>=40/.test(HTML));
-ok("roadmap(r20): View all artworks is pinned bottom-left and cannot move on hover", /\.rm-art-footer \.rm-spotlight-browse\{[\s\S]{0,160}?left:14px;bottom:14px;right:auto;top:auto[\s\S]{0,600}?transform:none/.test(HTML) && /\.rm-art-footer \.rm-spotlight-browse:hover,[\s\S]{0,300}?left:14px;bottom:14px;right:auto;top:auto[\s\S]{0,200}?transform:none/.test(HTML) && !/\.rm-art-footer \.rm-spotlight-caption\{[\s\S]{0,200}?background/.test(HTML));
+// Round 21: the inline crossfade stack is gone with the artwork box.
+ok("roadmap(r21): no inline crossfade stack survives in the syllabus column",
+  !/\.rm-spot-slide/.test(HTML) && !doc.querySelector(".rm-spot-slide"));
+// Round 21: the artwork box left the syllabus column entirely. Its swipe and
+// tap-vs-swipe rules went with it, so there is nothing left to mis-handle; the
+// gallery is reached from the Student Works pill instead.
+ok("roadmap(r21): no artwork box or swipe surface is left in the syllabus column",
+  !/\.rm-art-footer/.test(HTML) && !/spotDeltaX/.test(HTML) && !/rm-spotlight/.test(HTML) &&
+  !doc.querySelector("#app .rm-spotlight") && !doc.querySelector("#app .rm-art-footer"));
+ok("roadmap(r21): the Student Works pill is the gallery's entry point in the window chrome",
+  /worksBtn\.onclick=\(\)=>openArtworkBrowser\(\)/.test(HTML) &&
+  !!doc.querySelector("#app .rm-topbar .roadmap-top-right-actions .pill-btn"));
+// Round 21 replaced the pinned "View all artworks" pill with a Student Works
+// pill sitting immediately left of Contact & FAQ.
+ok("roadmap(r21): Student Works is pinned in the top-right cluster, left of Contact & FAQ",
+  /\.roadmap-top-right-actions\{[\s\S]{0,120}?display:flex;align-items:center;gap:10px;margin-left:auto/.test(HTML) &&
+  /\.roadmap-top-right-actions \.pill-btn\{[\s\S]{0,200}?background:#F7FAFC;[\s\S]{0,120}?border-radius:9999px/.test(HTML) &&
+  (()=>{ const cl=doc.querySelector("#app .roadmap-top-right-actions"); if(!cl) return false;
+         const kids=[...cl.children];
+         return kids.length===2 && /Student Works/.test(kids[0].textContent) &&
+                /Contact & FAQ/.test(kids[1].textContent); })());
 ok("roadmap(r17/r18): each Stage card opens the stage modal with its first module expanded", (()=>{
   let allOk=true;
   for(const si of [0,1,2,3]){
@@ -214,17 +235,19 @@ ok("roadmap(r17/r18): each Stage card opens the stage modal with its first modul
 ok("roadmap(r18): nothing expands inline on the page itself",
   !doc.querySelector(".rm-left .rm-module-list") && doc.querySelectorAll(".rm-left .rm-stage-chevron").length === 4 &&
   [...doc.querySelectorAll(".rm-left .rm-stage-chevron")].every(c=>c.textContent === "▸"));
-ok("roadmap(r17/r20): the artwork box loops the FULL deduplicated gallery pool, independently of the curriculum", (()=>{
+// Round 21: the pool still drives the gallery, it is simply no longer rendered
+// as a slide strip inside the syllabus column. Assert it through the browser.
+ok("roadmap(r21): Student Works opens the FULL deduplicated gallery pool, independently of the curriculum", (()=>{
   const pool=win.eval("artworkPool().length");
   const gallery=win.eval("TERM_GALLERY.length");
-  win.eval("activeArtworkIndex=1");
-  doc.querySelector('.rm-left [data-stage-toggle="2"]')?.click();
-  const held=win.eval("activeArtworkIndex")===1;
   doc.querySelectorAll(".rm-stage")[0]?.click();
-  const slides=doc.querySelectorAll(".rm-spot-slide").length;
+  doc.querySelector("#app #rm-student-works")?.click();
+  const items=doc.querySelectorAll(".artwork-browser .home-gallery-item").length;
+  const opened=!!doc.querySelector(".artwork-browser[role='dialog']");
+  win.eval("closeArtworkBrowser()");
   // Every uploaded artwork, deduplicated, and never a hardcoded short list.
-  return held && pool>10 && pool>=gallery && slides===pool &&
-         doc.querySelectorAll(".rm-spot-slide.is-active").length===1;
+  return opened && pool>10 && pool>=gallery && items===pool &&
+         !doc.querySelector(".artwork-browser");
 })());
 // Leave Term 1 selected so the estimator assertions below keep their baseline.
 doc.querySelectorAll(".rm-stage")[0]?.click();

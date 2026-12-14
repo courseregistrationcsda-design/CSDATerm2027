@@ -406,9 +406,14 @@ ok("r11/r17/r18: roadmap Stage cards open the stage modal and carry no artwork h
   /class="rm-stage-card" data-stage-card="\$\{stage\.id\}" data-stage-open="\$\{i\}"/.test(HTML) &&
   /aria-haspopup="dialog"/.test(HTML) &&
   !/data-spotlight-stage/.test(HTML) && !/data-stage-toggle/.test(HTML) &&
-  /card\.addEventListener\("click",\(\)=>openStageForCard\(card\)\)/.test(HTML));
-ok("r11: the spotlight carousel supports swipe, keyboard, and arrow navigation", /rm-spotlight-prev[\s\S]*rm-spotlight-next/.test(HTML) && /event\.key==="ArrowRight"\?1:-1/.test(HTML) && /spotDeltaX<=-40/.test(HTML));
-ok("r11: spotlight keeps a single contained image and minimum usable height", /\.rm-spotlight\{[^}]*min-height:160px/.test(HTML) && /\.rm-spotlight-image\{[^}]*object-fit:contain/.test(HTML));
+  /openStagePreview\(activeTerm,index,null,card\)/.test(HTML));
+// Round 21 deleted the inline spotlight carousel; the gallery it fronted is now
+// reached from the Student Works pill, so these assert the replacement.
+ok("r21: the Stage column no longer hosts a spotlight carousel",
+  !/rm-spotlight-prev/.test(HTML) && !/rm-spotlight-next/.test(HTML) && !/spotDeltaX/.test(HTML));
+ok("r21: the gallery's own artwork framing is contained, not cropped",
+  /\.gallery-lb-card img\{[^}]*object-fit:contain/.test(HTML) &&
+  /\.artwork-browser-gallery\{/.test(HTML));
 // Round 13 removed the footer CTA; round 17 also removed the header link, so
 // the roadmap's own term card is the single doorway into term detail.
 ok("r13/r17: no 'Full syllabus' CTA in the footer OR the Progressive Stages header",
@@ -450,18 +455,17 @@ ok("landing: explore fab/popup removed (no plus-icon affordance)", !doc.querySel
 
 // ======================= ROADMAP HUB (terms list folded in) + syllabus window =======================
 // Round 8: "View full syllabus" must be easily seen for navigation/discovery.
-ok("r13: the artwork footer fills 100% width and the remaining card height",
-  /\.rm-mod-foot\.rm-art-footer\{[\s\S]{0,140}?width:100%;flex:1;display:flex;flex-direction:column/.test(HTML) &&
-  /\.rm-art-footer \.rm-spotlight\{[\s\S]{0,220}?min-height:240px/.test(HTML));
-ok("r13: artwork is uncropped (object-contain) on a #050507 studio canvas with concentric radii",
-  /\.rm-art-footer \.rm-spotlight-image\{[\s\S]{0,160}?object-fit:contain;object-position:center/.test(HTML) &&
-  /\.rm-art-frame\{[\s\S]{0,160}?border-radius:16px/.test(HTML) &&
-  /\.rm-art-footer \.rm-spotlight\{[\s\S]{0,240}?border-radius:12px[\s\S]{0,80}?background-color:#050507/.test(HTML) &&
-  !/\.rm-art-footer[^{]*\{[^}]*object-fit:cover/.test(HTML));
-ok("r13: the whole artwork frame is clickable and opens the artwork gallery",
-  /role="button" tabindex="0" aria-haspopup="dialog" aria-label="Artwork preview — \$\{esc\(spotlightSlide\.alt\)\}/.test(HTML) &&
-  /spotlight\.addEventListener\("click",\(event\)=>\{[\s\S]{0,300}?openArtworkBrowser\(\)/.test(HTML) &&
-  /if\(Math\.abs\(spotDeltaX\)>=8\) return;\s+\/\/ that was a swipe/.test(HTML));
+// Round 21: the artwork footer is gone from the syllabus column, so these
+// three assertions became three about its replacement — the Student Works pill
+// and the gallery it opens.
+ok("r21: the syllabus column carries no artwork footer",
+  !/\.rm-mod-foot\.rm-art-footer/.test(HTML) && !/\.rm-art-footer \.rm-spotlight/.test(HTML) &&
+  !doc.querySelector("#app .rm-art-footer"));
+ok("r21: the gallery shows uncropped art in the lightbox",
+  /\.gallery-lb-card img\{[\s\S]{0,200}?object-fit:contain/.test(HTML));
+ok("r21: the Student Works pill opens the artwork gallery",
+  /worksBtn\.onclick=\(\)=>openArtworkBrowser\(\)/.test(HTML) &&
+  /worksBtn\.setAttribute\("aria-haspopup","dialog"\)/.test(HTML));
 const navBtn = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
 navBtn?.click(); await sleep(120);   // hero Navigate button → roadmap (hub)
 ok("r13: clicking the hero 'Navigate Masterclass Roadmap' button opens the masterclass roadmap", !!doc.querySelector("#app .rm-head, #app .rm-track, #app .rm-topbar"));
@@ -531,8 +535,10 @@ ok("roadmap estimator separates selections from checkout for tablet layout", !!d
   ok("r18: Escape closes the modal and restores scrolling",
     !doc.querySelector(".mp-overlay") && win.document.body.style.overflow === "");
 
-  // the artwork box is independent of everything on the curriculum side
-  const pool = win.eval("RM_ARTWORK_POOL.length");
+  // the artwork box is independent of everything on the curriculum side.
+  // Round 21: the pool is built lazily by artworkPool() and nothing paints it
+  // at render time any more, so ask for it explicitly.
+  const pool = win.eval("artworkPool().length");
   const idx = () => win.eval("activeArtworkIndex");
   win.eval("activeArtworkIndex=2");
   doc.querySelectorAll("#app .rm-stage-card")[2]?.click();
@@ -543,19 +549,19 @@ ok("roadmap estimator separates selections from checkout for tablet layout", !!d
   ok("r17: switching Terms cannot reset the artwork index", idx() === 2);
   win.eval("rmState.termId='term-1'; render();");
   await sleep(80);
-  ok("r17: the box still holds the full uploaded pool after a term switch",
-    doc.querySelectorAll("#app .rm-spot-slide").length === pool && pool > 10);
-  ok("r17: the loop is a single 3500ms interval with the full pause conditions",
-    /rmArtworkTimer=setInterval\(/.test(HTML) && /\},3500\);/.test(HTML) &&
-    /spotTouching\|\|spotHovered\|\|activeModalModule!==null\|\|HERO_REDUCED_MOTION/.test(HTML));
-  ok("r17: the artwork caption pill is gone and View all artworks owns that corner",
+  ok("r21: no inline artwork slides remain anywhere after a term switch",
+    doc.querySelectorAll("#app .rm-spot-slide").length === 0 &&
+    doc.querySelectorAll(".rm-spot-slide").length === 0 && pool > 10);
+  ok("r21: the artwork auto-advance timer is gone with the box",
+    !/rmArtworkTimer=setInterval\(/.test(HTML) && !/spotTouching\|\|spotHovered/.test(HTML));
+  ok("r21: neither caption pill nor View all artworks button survives in the column",
     !doc.querySelector("#app .rm-spotlight-caption") &&
-    !!doc.querySelector("#app .rm-spotlight-browse"));
-  ok("r17: framing stays cropped-free (contain, 16/12 concentric radii, #050507)",
-    /object-fit:contain;object-position:center/.test(HTML) &&
-    /\.rm-art-frame\{[\s\S]{0,120}?border-radius:16px/.test(HTML) &&
-    /\.rm-art-footer \.rm-spotlight\{[\s\S]{0,240}?border-radius:12px[\s\S]{0,80}?background-color:#050507/.test(HTML) &&
-    !/\.rm-art-footer[^}]*object-fit:(cover|fill)/.test(HTML));
+    !doc.querySelector("#app .rm-spotlight-browse") &&
+    !doc.querySelector("#app .rm-spotlight"));
+  ok("r21: the gallery lightbox still frames art uncropped",
+    /object-fit:contain/.test(HTML) &&
+    /\.gallery-lb-card img\{[\s\S]{0,160}?max-height:74vh/.test(HTML) &&
+    !/\.gallery-lb-card img[^{]*\{[^}]*object-fit:cover/.test(HTML));
 }
 
 // ===== Round 15 — locked 36-module curriculum (now read through the modal) =====
@@ -604,12 +610,14 @@ const expectedPromoDetails=[
 ok("each promo has an info icon and an accessible hover tooltip with its exact terms", doc.querySelectorAll("#app .rm-pill-info").length===7 && JSON.stringify(Array.from(doc.querySelectorAll("#app .rm-pill-tooltip"),(tip)=>tip.textContent))===JSON.stringify(expectedPromoDetails));
 ok("selected promo terms remain visible below the promo grid for touch users", doc.querySelector("#app .rm-promo-detail")?.textContent===expectedPromoDetails[0]);
 ok("early-bird pricing shows the itemized base, discount, total, and savings", (()=>{const card=doc.querySelector("#app .rm-est");return card?.querySelector(".rm-save")?.textContent==="Save ₱3,790"&&card.querySelector(".base-amount")?.textContent==="₱25,270"&&card.querySelector(".base-amount")?.classList.contains("discounted")&&card.querySelector(".row.discount")?.textContent.includes("Early Bird Discount (15% OFF)")&&card.querySelector(".total")?.textContent==="₱21,480"&&card.querySelector(".rm-savings-pill")?.textContent==="You save ₱3,790";})());
-ok("roadmap artwork box loops the full uploaded pool (deduplicated, one slide each)", (()=>{
+// Round 21: the inline slide strip is gone; the pill opens the same pool.
+ok("roadmap: Student Works opens the full deduplicated pool (one item per artwork)", (()=>{
   const pool=win.eval("artworkPool().length");
   const gallery=win.eval("TERM_GALLERY.length");
-  return pool>=gallery && pool>10 &&
-    doc.querySelectorAll("#app .rm-spot-slide").length===pool &&
-    doc.querySelectorAll("#app .rm-spot-slide.is-active").length===1;
+  doc.querySelector("#app #rm-student-works")?.click();
+  const n=doc.querySelectorAll(".artwork-browser .home-gallery-item").length;
+  win.eval("closeArtworkBrowser()");
+  return pool>=gallery && pool>10 && n===pool && pool>0;
 })());
 const spotlight=doc.querySelector("#app .rm-spotlight");
 const artIndex=()=>win.eval("activeArtworkIndex");
@@ -619,37 +627,15 @@ artIndexKeep();
 doc.querySelectorAll("#app .rm-stage-card")[1]?.click();
 ok("clicking a Stage opens its modal and never moves the artwork", !!doc.querySelector(".mp-overlay") && artIndex()===idxAt);
 win.eval("closeModulePreview()");
-ok("there is no top arrow set any more — the box is a crossfade with one button",
-  !spotlight?.querySelector(".rm-spotlight-next") && !!spotlight?.querySelector(".rm-spotlight-browse"));
-ok("a horizontal flick steps the artwork box", (()=>{
-  const fire=(type,x,y)=>{const t={clientX:x,clientY:y,identifier:1,target:spotlight};
-    const ev=new win.Event(type,{bubbles:true,cancelable:true});
-    ev.touches=type==="touchend"?[]:[t]; ev.changedTouches=[t];
-    spotlight?.dispatchEvent(ev);};
-  const before=artIndex();
-  fire("touchstart",300,200); fire("touchmove",200,205); fire("touchend",200,205);
-  return artIndex()===((before+1)%poolSize);
-})());
-spotlight?.focus();
-spotlight?.dispatchEvent(new win.KeyboardEvent("keydown",{key:"ArrowLeft",bubbles:true,cancelable:true}));
-ok("keyboard arrows navigate the artwork box", artIndex()===2);
-const dispatchTouch=(type,x,y)=>{
-  const t={clientX:x,clientY:y,identifier:1,target:spotlight};
-  const ev=new win.Event(type,{bubbles:true,cancelable:true});
-  ev.touches=type==="touchend"?[]:[t];
-  ev.changedTouches=[t];
-  spotlight?.dispatchEvent(ev);
-};
-dispatchTouch("touchstart",100,300); dispatchTouch("touchmove",130,300); dispatchTouch("touchend",130,300);
-ok("roadmap ignores swipes shorter than 40px", artIndex()===2);
-dispatchTouch("touchstart",145,300); dispatchTouch("touchmove",100,300); dispatchTouch("touchend",100,300);
-ok("roadmap swipe of 40px or more advances the artwork box", artIndex()===3);
-ok("the box auto-advances on a 3500ms timer that honours the pause conditions",
-  /rmArtworkTimer=setInterval\(/.test(HTML) && /\},3500\);/.test(HTML) &&
-  /const spotPaused=\(\)=>spotTouching\|\|spotHovered\|\|activeModalModule!==null\|\|HERO_REDUCED_MOTION/.test(HTML));
-ok("the showcase caption is the artwork's own title, not a stage label",
-  !/^STAGE 0\d/.test(doc.querySelector("#app .rm-spotlight-caption")?.textContent||"") &&
-  /rmArtworkLabel\(spotlightSlides\[index\]\)/.test(HTML));
+ok("r21: the inline artwork box and its single gallery button are gone",
+  !spotlight && !doc.querySelector("#app .rm-spotlight-browse"));
+// r21: the inline artwork box this exercised no longer exists.
+// r21: the inline artwork box this exercised no longer exists.
+/* Round 21 removed the inline artwork box, so nothing in this column can be
+   swiped or auto-advanced any more. The remaining contract is absence. */
+ok("r21: the syllabus column exposes no swipe or auto-advance surface",
+  !doc.querySelector("#app .rm-spotlight") &&
+  !/spotDeltaX/.test(HTML) && !/spotPaused/.test(HTML) && !/rmArtworkTimer/.test(HTML));
 doc.querySelector('#app [data-rmp="single"]')?.click();
 ok("tuition summary updates the active promo detail and removes the zero-savings badge", doc.querySelector("#app .rm-promo-detail")?.textContent===expectedPromoDetails[1]&&!doc.querySelector("#app .rm-save"));
 doc.querySelector('#app [data-rmp="early_bird"]')?.click();
@@ -702,8 +688,9 @@ ok("legal: close button removes the modal", !doc.querySelector(".legal-pop"));
 ok("chrome: the roadmap carries one top-left back pill instead", !!doc.querySelector("#app .rm-topbar .rm-back"));
 ok("roadmap: heading present (no standalone 'The 2027 terms')", !/The 2027 terms/.test(doc.querySelector("#app").textContent));
 ok("roadmap: upcoming terms say OPENS <date> in their badge (no duplicate nudge line)", /TERM 2 · OPENS/.test(doc.querySelector("#app").textContent));
-ok("roadmap mini gallery offers an all-artworks browser", !!doc.querySelector(".rm-spotlight-browse"));
-doc.querySelector(".rm-spotlight-browse")?.click(); await sleep(80);
+ok("roadmap chrome offers the all-artworks browser (Student Works)",
+  !!doc.querySelector("#app .rm-topbar #rm-student-works"));
+doc.querySelector("#app #rm-student-works")?.click(); await sleep(80);
 ok("roadmap artwork browser opens on demand", !!doc.querySelector(".artwork-browser[role='dialog']"));
 ok("roadmap artwork browser includes all uploaded WebP artworks", (() => {
   const sources = [...doc.querySelectorAll(".artwork-browser .home-gallery-item img")]
@@ -763,9 +750,10 @@ ok("r19: term-detail milestone bar deleted with the view (no .tl-lbl rules)", !/
   ok("r19: every Stage modal still works after closing enrollment",
     (() => { doc.querySelector("#app .rm-stage-card")?.click(); return !!doc.querySelector(".mp-overlay"); })());
   win.eval("closeModulePreview()"); await sleep(60);
-  ok("r19: the looping artwork box survives (full pool + one active slide)",
-    doc.querySelectorAll("#app .rm-spot-slide").length === win.eval("artworkPool().length") &&
-    doc.querySelectorAll("#app .rm-spot-slide.is-active").length === 1);
+  ok("r21: no inline artwork slides are rebuilt when a Stage modal opens",
+    doc.querySelectorAll("#app .rm-spot-slide").length === 0 &&
+    doc.querySelectorAll(".rm-spot-slide").length === 0 &&
+    win.eval("artworkPool().length") > 10);
 }
 
 // ===== Round 19 — the schedule resolver behind "Enroll now" =====
@@ -910,9 +898,12 @@ if(!doc.querySelector(".rm-stage")){ goHome(); await sleep(120);
 }
 doc.querySelectorAll(".rm-stage")[1]?.click(); // Term 2 (not yet open for enrollment)
 await sleep(140);
-ok("term2: changing terms does not swap the artwork pool (it is decoupled)", (()=>{
-  const slides=doc.querySelectorAll("#app .rm-spot-slide .rm-spotlight-image");
-  return slides.length===win.eval("RM_ARTWORK_POOL.length") && win.eval("activeArtworkIndex")>=0;
+// Round 21: there is no inline artwork surface left to be coupled to a term,
+// so the pool is simply no longer painted into the roadmap at all.
+ok("term2: changing terms never paints the artwork pool into the roadmap", (()=>{
+  return doc.querySelectorAll("#app .rm-spot-slide").length===0 &&
+    doc.querySelectorAll("#app .rm-spotlight").length===0 &&
+    win.eval("RM_ARTWORK_POOL.length")>10;
 })());
 ok("term2: non-active term still renders the roadmap Tuition Summary", /Tuition Summary/.test(doc.querySelector("#app .rm-est")?.textContent || ""));
 ok("term2: Tuition Summary 'Reserve Seat' CTA becomes 'Join the pool'", /Join the pool/.test(doc.querySelector("#app #rm-reserve")?.textContent || ""));
