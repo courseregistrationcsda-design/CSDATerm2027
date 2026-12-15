@@ -5,7 +5,7 @@
 Baguio 2600, Philippines
 
 **Effective date:** 2026-12-07
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-07
 
 CSDA respects your privacy and is committed to protecting your personal
 data. This Privacy Policy explains what personal data the CSDA 2027 Term
@@ -113,11 +113,8 @@ email delivery provider for the purpose of sending you emails.
 ## 7. Storage, retention, and security
 
 - **Storage location:** personal data submitted through the Service is
-  stored securely in CSDA's private administrative database (The Terminal)
-  for registrar follow-up, together with the email correspondence it
-  triggers and CSDA's serverless backend (hosted by Vercel). Access to that
-  database is restricted to authorized CSDA personnel. Preference data is
-  stored locally on your device.
+  stored on CSDA's serverless backend (hosted by Vercel) and in email
+  correspondence. Preference data is stored locally on your device.
 - **Retention:** we retain personal data only as long as necessary for the
   purposes described in this policy — generally for the duration of the
   relevant term plus a reasonable period for record-keeping and legal

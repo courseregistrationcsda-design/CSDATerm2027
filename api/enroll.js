@@ -44,7 +44,13 @@ import {
 } from "../lib/email.js";
 import { school, getTermById, policies } from "../data/program.js";
 import { phaseForTerm } from "../lib/phase.js";
-import { makeReference } from "../lib/reference.js";
+
+/** Generate a predictable, human-readable reference number. */
+function makeReference() {
+  const ts = Date.now().toString(36).toUpperCase().slice(-6);
+  const rand = Math.random().toString(36).toUpperCase().slice(2, 5);
+  return `CSDA-2027-${ts}${rand}`;
+}
 
 /** Minimal email validation. */
 function isValidEmail(email) {
