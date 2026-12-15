@@ -9,9 +9,8 @@
         serve other static assets cache-first.
 
    Hard rules:
-     - Live API traffic is NEVER touched. /api/pool, /api/enroll and
-       /api/submit-to-terminal (and every other /api/* route) go straight
-       to the network so
+     - Live API traffic is NEVER touched. /api/pool and /api/enroll
+       (and every other /api/* route) go straight to the network so
        enrollment submissions and pool joins are never served from
        a stale cache.
      - Non-GET requests are never intercepted.
@@ -37,7 +36,7 @@ const SHELL_ASSETS = [
 ];
 
 /* Live routes — listed explicitly so the intent is auditable. */
-const API_ROUTES = ["/api/pool", "/api/enroll", "/api/submit-to-terminal"];
+const API_ROUTES = ["/api/pool", "/api/enroll"];
 
 const OFFLINE_FALLBACK = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">

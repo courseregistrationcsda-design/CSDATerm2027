@@ -17,7 +17,6 @@
 
 import { sendMail, SCHOOL_EMAIL } from "../lib/email.js";
 import { school } from "../data/program.js";
-import { makeReference } from "../lib/reference.js";
 
 // In-memory store of reservations. Persisted per warm instance; sufficient
 // for a pool of email sign-ups on a static deployment. For multi-instance
@@ -164,8 +163,7 @@ export default async function handler(req, res) {
       }
     }
 
-    const reference = makeReference();
-    const entry = { name, contact, email, term, reserve, reference, at: new Date().toISOString() };
+    const entry = { name, contact, email, term, reserve, at: new Date().toISOString() };
     POOL.push(entry);
 
     const poolEmail = buildPoolEmail({ name, contact, email, term, reserve });
@@ -190,7 +188,6 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       ok: true,
-      reference,
       message: reserve
         ? "Seat reserved — automatic updates are on."
         : "On the list — automatic updates are on.",

@@ -85,20 +85,14 @@ Set in Vercel → Settings → Environment Variables (apply to new deploys).
 | `EMAIL_DRY_RUN` | local | `true` prints mail instead of sending |
 | `MAIL_FROM_NAME` | optional | Defaults to `Cordillera School of Digital Arts` |
 | `CLASS_URL` | optional | Enables `/go/class` (404 until set) |
-| `TERMINAL_CATCH_URL` | optional | "The Terminal" ingest URL (server-only) |
-| `TERMINAL_INGEST_KEY` | optional | Terminal ingest secret, sent as `x-terminal-key` — **never** a `NEXT_PUBLIC_` var |
-| `NEXT_PUBLIC_SUPABASE_URL` | optional | Supabase project URL for the promo banner (public) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | optional | Supabase anon key for `public.banners` (public, RLS-protected) |
 
 With `EMAIL_DRY_RUN=true` (the default), submitting prints both emails to
 the terminal instead of sending — the safe first run.
 
 ## Notes
 
-- **Client-facing only** — no admin panel, no login.
-  Enrollments arrive as emails and are also forwarded through
-  `/api/submit-to-terminal` into "The Terminal", CSDA's private
-  administrative database, for registrar follow-up (see the Privacy Policy).
+- **Client-facing only** — no admin panel, no login, no database.
+  Enrollments arrive as emails; nothing is stored server-side.
 - Values marked **TBC** (Term 2–4 session dates, session topics, FAQ
   answers) are genuinely unknown in the handover and must be confirmed
   with the school before filling them in.
