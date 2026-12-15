@@ -4,6 +4,18 @@
   "outputDirectory": ".",
   "rewrites": [
     {
+      "source": "/api/submit-to-terminal",
+      "destination": "/api/submit-to-terminal"
+    },
+    {
+      "source": "/api/enroll",
+      "destination": "/api/enroll"
+    },
+    {
+      "source": "/api/pool",
+      "destination": "/api/pool"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/api/$1"
     },

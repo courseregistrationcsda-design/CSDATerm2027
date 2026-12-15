@@ -52,34 +52,52 @@ function loadPage() {
   // Stub browser APIs jsdom doesn't implement
   win.scrollTo = () => {};
   if (win.HTMLElement) win.HTMLElement.prototype.scrollIntoView = () => {};
-  // Mock the enrollment API: return the predictable contract the page expects.
-  let fetchCalls = 0;
-  let lastBody = null;
+  // Mock the APIs, routing by URL:
+  //   /api/enroll               -> the predictable enrollment contract
+  //   /api/submit-to-terminal   -> the Terminal proxy's ok acknowledgement
+  // The page now makes TWO posts per submit (enroll, then Terminal), so a
+  // blanket one-response mock would mis-answer the Terminal hop.
+  let fetchCalls = 0;        // total fetch() calls
+  let enrollCalls = 0;       // /api/enroll only (drives the predictable ref)
+  let lastBody = null;       // last /api/enroll body
+  let lastTerminalBody = null;
   win.fetch = async (url, opts) => {
     fetchCalls++;
+    const u = String(url);
+    if (u.indexOf("/api/submit-to-terminal") !== -1) {
+      if (opts && opts.body) { try { lastTerminalBody = JSON.parse(opts.body); } catch { lastTerminalBody = opts.body; } }
+      return { ok: true, status: 200, json: async () => ({ ok: true, delivered: true }) };
+    }
+    enrollCalls++;
     if (opts && opts.body) { try { lastBody = JSON.parse(opts.body); } catch { lastBody = opts.body; } }
     return {
       ok: true,
       status: 200,
       json: async () => ({
         ok: true,
-        reference: `CSDA-2027-PER${String(fetchCalls).padStart(3, "0")}XYZ`,
+        reference: `CSDA-2027-PER${String(enrollCalls).padStart(3, "0")}XYZ`,
         emails: { familySent: true, registrarSent: true },
       }),
     };
   };
-  return { win, errors, getFetchCalls: () => fetchCalls, getLastBody: () => lastBody };
+  return {
+    win, errors,
+    getFetchCalls: () => fetchCalls,
+    getEnrollCalls: () => enrollCalls,
+    getLastBody: () => lastBody,
+    getLastTerminalBody: () => lastTerminalBody,
+  };
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function helpers(doc, win) {
   const footBtns = () => {
-    const foot = doc.querySelector("#app .foot");
+    const foot = doc.querySelector(".ep-foot");
     return foot ? Array.from(foot.querySelectorAll("button")) : [];
   };
   const curStep = () => {
-    const steps = doc.querySelectorAll("#app .steps .step");
+    const steps = doc.querySelectorAll(".ep-overlay .steps .step");
     return Array.from(steps).findIndex((s) => s.className.includes("cur"));
   };
   const findBtn = (text) => footBtns().find((b) => b.textContent === text);
@@ -95,23 +113,21 @@ function helpers(doc, win) {
 }
 
 async function runPersona(p) {
-  const { win, errors, getFetchCalls, getLastBody } = loadPage();
+  const { win, errors, getEnrollCalls, getLastBody, getLastTerminalBody } = loadPage();
   const doc = win.document;
   await sleep(300); // let init render run
   const H = helpers(doc, win);
   const trace = [];
   const step = () => H.curStep();
 
-  // 1. Landing "Enroll now" opens the active term's full syllabus page, then
-  //    the syllabus "Enroll now" CTA starts the enroll flow (Enroll tab removed).
-  const heroCta = doc.querySelector(".hero-text .cta-box");
+  // 1. Landing "Enroll now" resolves the active term, lands on the Studio
+  //    Pipeline and opens that term's enrollment form in one press (r19).
+  const heroCta = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Enroll now/.test(b.textContent || ""));
   if (!heroCta) return { ok: false, error: "hero Enroll-now CTA not found", trace, errors };
   heroCta.click();
-  trace.push(`hero Enroll CTA -> syllabus page`);
-  const sylCta = doc.querySelector(".term-layout .cta-box");
-  if (!sylCta) return { ok: false, error: "syllabus Enroll-now CTA not found after hero click", trace, errors };
-  sylCta.click();
-  trace.push(`syllabus Enroll CTA -> step ${step()}`);
+  await sleep(150);
+  if (!doc.querySelector(".ep-overlay")) return { ok: false, error: "enrollment modal not opened by the hero CTA", trace, errors };
+  trace.push(`hero Enroll CTA -> enroll modal, step ${step()}`);
   if (step() !== 0) return { ok: false, error: `expected step 0, got ${step()}`, trace, errors };
 
   // 2. Step 0 — Student + parent info
@@ -192,7 +208,7 @@ async function runPersona(p) {
   }
 
   // 5. Step 3 — Review: capture total from the realtime tuition summary column, then submit
-  const totEl = doc.querySelector("#app .enroll-summary .es-total b");
+  const totEl = doc.querySelector(".ep-overlay .enroll-summary .es-total b");
   const total = totEl ? totEl.textContent.trim() : "—";
   const sub = H.submitBtn();
   if (!sub || sub.disabled) return { ok: false, error: "Submit disabled at step 3", trace, errors };
@@ -201,7 +217,7 @@ async function runPersona(p) {
   await sleep(60); // let async submitEnroll resolve
 
   // 6. Confirmation screen
-  const conf = doc.querySelector("#app .conf");
+  const conf = doc.querySelector(".ep-overlay .conf");
   const refEl = conf ? conf.querySelector(".ref") : null;
   const ref = refEl ? refEl.textContent.trim() : null;
   const mailSent = conf ? /Confirmation emails have been sent/.test(conf.textContent) : false;
@@ -209,11 +225,14 @@ async function runPersona(p) {
   if (!ref) return { ok: false, error: "no reference number on confirmation", trace, errors };
   trace.push(`submit -> confirmation ref=${ref}, mailSent=${mailSent}`);
 
-  // 7. Verify the predictable email payload sent to the API
-  const calls = getFetchCalls();
+  // 7. Verify the predictable email payload sent to /api/enroll AND the
+  //    structured Terminal envelope sent to /api/submit-to-terminal — the
+  //    Terminal POST must carry the SAME generated reference, before the
+  //    confirmation screen was shown.
+  const calls = getEnrollCalls();
   const body = getLastBody();
   const payloadOk =
-    calls === 1 &&
+    calls >= 1 &&
     body &&
     body.student === p.name &&
     body.parentName === p.parent &&
@@ -221,12 +240,23 @@ async function runPersona(p) {
     body.plan === p.plan &&
     body.mode === p.mode &&
     body.termId === p.term;
-  trace.push(`api fetch calls=${calls}, payloadMatch=${payloadOk}`);
+  const tb = getLastTerminalBody();
+  const terminalOk =
+    !!tb &&
+    tb.reference_id === ref &&
+    tb.app_source === "csda-term2027" &&
+    tb.submission_type === "enrollment" &&
+    tb.client_name === p.parent &&
+    tb.client_email === p.email &&
+    tb.raw_payload &&
+    tb.raw_payload.student === p.name &&
+    tb.raw_payload.learning_mode === (p.mode === "online" ? "Online" : "Baguio Onsite");
+  trace.push(`api enroll calls=${calls}, payloadMatch=${payloadOk}, terminal=${terminalOk} (ref=${tb && tb.reference_id})`);
 
   // After submit, renderConfirmation switches screen to "home" and removes the
   // wizard steps — so the success signal is the confirmation screen itself, not
   // a lingering step index. The trace already confirms step 3 was reached.
-  const ok = !!conf && !!ref && mailSent && payloadOk && errors.length === 0;
+  const ok = !!conf && !!ref && mailSent && payloadOk && terminalOk && errors.length === 0;
   return {
     ok,
     error: ok ? null : "see trace",
@@ -269,9 +299,10 @@ async function runStuckServerTest() {
   const doc = win.document;
   await sleep(300);
   const H = helpers(doc, win);
-  doc.querySelector(".hero-text .cta-box")?.click(); // hero CTA -> syllabus page (tab removed)
-  doc.querySelector(".term-layout .cta-box")?.click(); // syllabus Enroll CTA -> enroll flow
+  Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Enroll now/.test(b.textContent || ""))?.click(); // hero CTA -> enroll modal
+  await sleep(150);
   H.setInput("e-student", "Stuck Tester");
+  H.setInput("e-phone", "0917 123 4567");   // Contact number is required on Step 1.
   H.setInput("e-parent", "Parent of Stuck");
   H.setInput("e-email", "stuck@example.com");
   H.continueBtn().click();        // step 0 -> 1
@@ -288,7 +319,7 @@ async function runStuckServerTest() {
   await sleep(16500);
   const subAfter = H.submitBtn();
   const btnText = subAfter ? subAfter.textContent : "(no button)";
-  const errEl = doc.querySelector("#app .err");
+  const errEl = doc.querySelector(".ep-overlay .err, #app .err");
   const errText = errEl ? errEl.textContent : "";
   const notStuck = subAfter && !subAfter.disabled && /Submit/.test(btnText);
   const hasTimeoutMsg = /didn't respond in time/.test(errText);
@@ -324,8 +355,8 @@ for (const r of rows) {
   );
   if (!r.ok) {
     console.log("    ↳ error: " + r.error);
-    for (const t of r.trace) console.log("      · " + t);
-    if (r.errors.length) console.log("      · page errors: " + r.errors.join("; "));
+    for (const t of (r.trace || [])) console.log("      · " + t);
+    if ((r.errors || []).length) console.log("      · page errors: " + r.errors.join("; "));
   }
 }
 console.log("-".repeat(100));

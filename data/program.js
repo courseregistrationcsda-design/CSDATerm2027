@@ -111,14 +111,17 @@ export const terms = [
     name: "Character Concept Design to 3D",
     color: "#c2410c",
     startDate: "2027-01-11",
-    endDate: "2027-04-17",
+    endDate: "2027-04-21",
     weeks: 14,
     sessions: 42,
-    // Term 1's early-bird offer closes on December 27, 2026.
+    // Holiday-adjusted: skips Mar 26 (Good Friday) and Apr 9 (Araw ng Kagitingan).
+    holidays: ["2027-03-26", "2027-04-09"],
+    // Term 1's early-bird offer closes on December 27, 2026 (auto-cutoff 07:00
+    // Asia/Manila the next morning).
     publishedOn: "2026-12-01",
     earlyBirdUntil: "2026-12-27",
     enrollmentFrom: "2026-12-01",
-    enrollmentTo: "2027-04-17",
+    enrollmentTo: "2027-04-21",
     modules: [
       { name: "Character Design Fundamentals", sessions: 7, mode: "Online", slot: "5:00 – 7:00 PM" },
       { name: "Concept Art for Character Design", sessions: 10, mode: "F2F", slot: "9:00 AM – 12:00 NN" },
@@ -131,16 +134,17 @@ export const terms = [
     index: 2,
     name: "Original Content Production and Worldbuilding",
     color: "#0e7490",
-    startDate: "2027-05-03",
-    endDate: "2027-08-06",
+    startDate: "2027-05-10",
+    endDate: "2027-08-13",
     weeks: 14,
     sessions: 42,
-    // Enrollment activates 1 week after launch (May 10); early bird runs
-    // for the next 10 days. Enrollment stays open through the term.
+    // No MWF holiday inside this window (May 1 and June 12 both fall on
+    // Saturdays). Enrollment opens Jan 12, 2027; early bird runs until Apr 25.
+    holidays: [],
     publishedOn: null,
-    earlyBirdUntil: null,
-    enrollmentFrom: "2027-05-10",
-    enrollmentTo: "2027-08-06",
+    earlyBirdUntil: "2027-04-25",
+    enrollmentFrom: "2027-01-12",
+    enrollmentTo: "2027-08-13",
     modules: [
       { name: "Prop and Environment Design Fundamentals", sessions: 7, mode: "Online", slot: "5:00 – 7:00 PM" },
       { name: "Visual Development (incl. Storytelling & Creative Writing)", sessions: 10, mode: "F2F", slot: "9:00 AM – 12:00 NN" },
@@ -153,16 +157,18 @@ export const terms = [
     index: 3,
     name: "Animation Production: 2D to 3D",
     color: "#7c3aed",
-    startDate: "2027-08-23",
-    endDate: "2027-11-27",
+    startDate: "2027-09-03",
+    endDate: "2027-12-17",
     weeks: 14,
     sessions: 42,
-    // Enrollment activates 1 week after launch (Aug 30); early bird runs
-    // for the next 10 days. Enrollment stays open through the term.
+    // Holiday-adjusted: the Aug 30 opening and Sep 1 Baguio Charter Day are
+    // both skipped, so the first class meets Fri Sep 3; Nov 1 and Dec 8 are
+    // skipped too. Enrollment opens May 11, 2027; early bird ends Aug 15.
+    holidays: ["2027-08-30", "2027-09-01", "2027-11-01", "2027-12-08"],
     publishedOn: null,
-    earlyBirdUntil: null,
-    enrollmentFrom: "2027-08-30",
-    enrollmentTo: "2027-11-27",
+    earlyBirdUntil: "2027-08-15",
+    enrollmentFrom: "2027-05-11",
+    enrollmentTo: "2027-12-17",
     culminatingOutput: "Final Capstone — Original Animated Short",
     modules: [
       { name: "Animation Fundamentals", sessions: 7, mode: "Online", slot: "5:00 – 7:00 PM" },

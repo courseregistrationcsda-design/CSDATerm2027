@@ -6,6 +6,7 @@ import { useNow } from "@/components/use-now";
 import { buildQuote, PLANS, MODES, SCHEDULES, php } from "@/lib/quote";
 import { phaseForTerm, formatDateLong } from "@/lib/phase";
 import { terms, school, fees } from "@/data/program";
+import { TERMINAL_APP_SOURCE, submitToTerminal } from "@/lib/terminal-client";
 
 const STEPS = ["Student", "Plan", "Payment", "Parent & review"] as const;
 
@@ -117,6 +118,46 @@ export function EnrollScreen({
       if (!res.ok || !data.ok) {
         setError(data.error || "Something went wrong");
         setSubmitting(false);
+        return;
+      }
+      // Forward to The Terminal BEFORE the confirmation screen shows.
+      const term = terms.find((t) => t.id === form.termId) ?? terms[0];
+      const modeRaw = form.mode === "online" ? "online" : "f2f";
+      let poolRequest = false;
+      try {
+        poolRequest = Boolean(phaseForTerm(term, new Date()).poolOpen);
+      } catch {
+        poolRequest = false;
+      }
+      const terminal = await submitToTerminal({
+        reference_id: data.reference,
+        app_source: TERMINAL_APP_SOURCE,
+        submission_type: "enrollment",
+        client_name: form.parentName.trim(),
+        client_email: form.parentEmail.trim(),
+        client_phone: form.parentPhone.trim(),
+        raw_payload: {
+          kind: poolRequest ? "pool_signup" : "enrollment",
+          student: form.student.trim(),
+          parent_name: form.parentName.trim(),
+          parent_email: form.parentEmail.trim(),
+          parent_phone: form.parentPhone.trim(),
+          plan: form.plan,
+          learning_mode: modeRaw === "online" ? "Online" : "Baguio Onsite",
+          mode: modeRaw,
+          schedule: form.schedule,
+          term: term ? term.name : form.termId,
+          term_id: form.termId,
+          modules: form.moduleIds,
+          legacy_scope: form.legacyScope,
+          pool_request: poolRequest,
+        },
+      });
+      if (!terminal.ok) {
+        setSubmitting(false);
+        setError(
+          "We couldn't save your enrollment to the registrar's system just now. Your details are still on this screen — tap Submit again to retry.",
+        );
         return;
       }
       onEnrolled({

@@ -15,13 +15,14 @@ import {
   sendEnrollmentEmails,
   SCHOOL_EMAIL,
   mailIdentity,
-  enrollmentSubject as mailSubject,
 } from "@/lib/email";
 import {
   registrarEmail,
   familyEmail,
   enrollmentSubject,
+  familySubject,
   familyEmailTitle,
+  verificationMode,
 } from "@/lib/templates";
 import { getTermById, school, policies } from "@/data/program";
 
@@ -121,11 +122,17 @@ export async function POST(request: Request) {
     emails = await sendEnrollmentEmails({
       parentEmail,
       registrarEmail: SCHOOL_EMAIL,
-      subject: enrollmentSubject({ student, planLabel: quote.planLabel, pool }),
-      registrarText: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference, pool }).text,
-      registrarHtml: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference, pool }).html,
+      subject: enrollmentSubject({ student, planLabel: quote.planLabel, pool, mode: verificationMode(quote, quote.planLabel) }),
+      registrarText: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference, pool, perks: policies.perks }).text,
+      registrarHtml: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference, pool, perks: policies.perks }).html,
       familyText: familyEmail({ quote, student, parentName, reference, pool, perks: policies.perks }).text,
       familyHtml: familyEmail({ quote, student, parentName, reference, pool, perks: policies.perks }).html,
+      // The registrar copy keeps the bracketed tag; the family copy gets the
+      // personal, untagged subject so it lands in Primary.
+      familySubject: familySubject({ student, reference }),
+
+      reference,
+      student,
     });
   } catch (err) {
     return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
@@ -145,7 +152,8 @@ export async function POST(request: Request) {
       dryRun: emails[0].dryRun,
     },
     email: {
-      subject: mailSubject(enrollmentSubject({ student, planLabel: quote.planLabel, pool })),
+      subject: familySubject({ student, reference }),
+      mode: verificationMode(quote, quote.planLabel),
       fromName: identity.fromName,
       fromAddress: identity.fromAddress,
       replyTo: identity.replyTo,

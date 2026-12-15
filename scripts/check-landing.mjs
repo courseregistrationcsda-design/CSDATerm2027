@@ -40,6 +40,15 @@ const doc = win.document;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let pass = 0, fail = 0;
+// Round 5: there is no floating home icon any more — each inner view carries
+// its own top-left back pill. The harness returns to the landing by pressing it.
+function goHome(){
+  const back=doc.querySelector("#app .rm-back");
+  if(back){ back.click(); return; }
+  const heroCta=Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b)=>/Navigate Masterclass Roadmap/.test(b.textContent||""));
+  if(!heroCta){ win.screen="home"; win.render(); }
+}
+
 const ok = (name, cond) => { if (cond) { pass++; console.log("✓ " + name); } else { fail++; console.log("✗ " + name); } };
 
 await sleep(200);
@@ -93,7 +102,7 @@ ok("hero artboard supplies the two decorative plates; the wordmark is in the flo
   doc.querySelector(".hero .hero-stage .layer-bg")?.getAttribute("src") === "/art/hero-forest.webp" &&
   doc.querySelector(".hero .hero-stage .layer-front")?.getAttribute("src") === "/art/hero-creature.webp" &&
   !doc.querySelector(".hero .hero-stage .layer-logo") &&
-  doc.querySelector(".hero-text .hero-logo")?.getAttribute("src") === "/art/hero-wordmark.webp");
+  doc.querySelector(".hero-text .hero-logo")?.getAttribute("src") === "/art/logowhite.webp");
 ok("hero stage keeps exact 16:9 registration while covering the viewport",
   /\.hero-stage\{[^}]*width:max\(100vw,177\.78dvh\);height:max\(100dvh,56\.25vw\)/.test(HTML));
 ok("hero wordmark carries the accessible school name",
@@ -109,20 +118,83 @@ ok("hero artboard plates are decorative; the in-flow wordmark is not hidden",
   !doc.querySelector(".hero-text .hero-logo")?.hasAttribute("aria-hidden"));
 ok("hero overlay sits above the artboard and is viewport-bleed",
   /body\.screen-home #app\{[^}]*position:fixed;inset:0;z-index:3/.test(HTML));
+// ===== Round 16 — hero 2.5D depth engine: boost table, clamps, gyro unlock =====
+ok("r16: depth table boosts background 1.10 / keeps logo 1.00 / boosts foreground 1.20",
+  /bg:\s*\{ boost:1\.10, refX:16, refY:10, maxX:14, maxY:10, overscan:1\.06 \}/.test(HTML) &&
+  /logo:\s*\{ boost:1\.00 \}/.test(HTML) &&
+  /front: \{ boost:1\.20, refX:20, refY:12, maxX:24, maxY:18, tiltMax:4\.5 \}/.test(HTML));
+ok("r16: the layers are displace via translate3d inside their hard clamps",
+  /bg\.style\.transform="scale\("\+L\.bg\.overscan\+"\) translate3d\("/.test(HTML) &&
+  /heroClamp\(-p\.cx\*L\.bg\.refX\*L\.bg\.boost, -L\.bg\.maxX, L\.bg\.maxX\)/.test(HTML) &&
+  /heroClamp\(p\.cx\*L\.front\.refX\*L\.front\.boost, 0, L\.front\.maxX\)/.test(HTML) &&
+  /heroClamp\(p\.cy\*L\.front\.refY\*L\.front\.boost, -L\.front\.maxY, L\.front\.maxY\)/.test(HTML));
+ok("r16: the logo keeps its original 7/5px focal amplitude (0% change)",
+  /logo\.style\.translate=\(p\.cx\*7\)\.toFixed\(2\)\+"px "\+\(p\.cy\*5\)\.toFixed\(2\)\+"px"/.test(HTML));
+// ===== Round 20 — the Hero UI stack rides the wordmark's focal plane =====
+// The description card, dual CTAs, D/H/M/S countdown and the Early Bird strip
+// all live in .hero-panel, which receives the logo's EXACT translate3d output
+// in the same rAF tick — one rigid body, no independent UI amplitude.
+ok("r20: the foreground UI stack is bound to the wordmark's exact transform",
+  /const ui=document\.querySelector\("\.hero-text \.hero-panel"\)/.test(HTML) &&
+  /logo\.style\.translate=\(p\.cx\*7\)\.toFixed\(2\)\+"px "\+\(p\.cy\*5\)\.toFixed\(2\)\+"px"/.test(HTML) &&
+  /if\(ui\) ui\.style\.transform="translate3d\("\+\(p\.cx\*7\)\.toFixed\(2\)\+"px,"\+\(p\.cy\*5\)\.toFixed\(2\)\+"px,0\)"/.test(HTML));
+ok("r20: the old shallower UI amplitude (-3.5/-2.5) is gone, so nothing drifts out of lockstep",
+  !/-3\.5/.test(HTML) && !/ui\.style\.translate=\(/.test(HTML) &&
+  /if\(ui\)\{ ui\.style\.transform="translate3d\(0,0,0\)"; ui\.style\.translate=""; \}/.test(HTML));
+ok("r20: the UI plane is its own GPU layer and drops the hint under reduced motion",
+  /\.hero-panel\{[\s\S]{0,600}?will-change:transform/.test(HTML) &&
+  /\.hero-panel\{will-change:auto;transform:none\}/.test(HTML));
+ok("r20: the logo itself is still a sibling, never a child, of the moved stack",
+  /\.hero-logo\{[\s\S]{0,200}?z-index:2/.test(HTML) &&
+  !/\.hero-panel[^{]*\{[^}]*\.hero-logo/.test(HTML));
+ok("r20: no hover/tap pause is wired onto either CTA",
+  !/cta\.onclick=[\s\S]{0,80}?pauseHero/i.test(HTML) && !/heroParallax\.[a-z]*hovered/i.test(HTML) &&
+  !/addEventListener\("mouseenter",[^)]*hero/i.test(HTML));
+
+ok("r16: interpolation is 5% snappier (0.126 active / 0.06825 idle)",
+  /easeActive:0\.126/.test(HTML) && /easeIdle:0\.06825/.test(HTML) &&
+  /const ease=p\.touching\?L\.easeActive:L\.easeIdle;/.test(HTML));
+ok("r16: background and foreground PNGs carry will-change:transform",
+  /\.hero-plate\{[\s\S]{0,220}?will-change:transform/.test(HTML) &&
+  /\.hero\.hero-parallax-live \.layer-bg,\n\s*\.hero\.hero-parallax-live \.layer-front\{animation:none\}/.test(HTML));
+ok("r16: the hero clips its foreground (overflow:clip with an overflow-x fallback)",
+  /\.hero\{\n\s*position:fixed;inset:0;z-index:0;color:#FAF7F2;[\s\S]{0,400}?overflow:hidden;\n\s*overflow-x:hidden;\n\s*overflow:clip;/.test(HTML) &&
+  !/\.hero\{[^}]*overflow-y:auto/.test(HTML));
+ok("r16: the gyro is normalised to ±30deg around a 45deg handheld hold",
+  /heroClamp\(beta - HERO_HOLD_BETA, -HERO_TILT_DEG, HERO_TILT_DEG\)/.test(HTML) &&
+  /heroClamp\(g, -HERO_TILT_DEG, HERO_TILT_DEG\)/.test(HTML) &&
+  /HERO_TILT_DEG = 30, HERO_HOLD_BETA = 45/.test(HTML));
+ok("r16: iOS unlocks silently on the first tap with a single shared latch",
+  /window\.addEventListener\("touchstart", silentUnlock, \{once:true, passive:true\}\)/.test(HTML) &&
+  /window\.addEventListener\("click", silentUnlock, \{once:true, passive:true\}\)/.test(HTML) &&
+  /if\(unlockAsked\) return;/.test(HTML) &&
+  /requestPermission\(\)/.test(HTML) && /\.catch\(function\(\)\{\}\)/.test(HTML));
+ok("r16: no Enable-Gyroscope modal, toast, pill or floating button is rendered",
+  !/motion-pill/.test(HTML) && !/Enable motion/i.test(HTML) && !/Enable Gyroscope/i.test(HTML));
+ok("r16: the rAF loop parks itself while the document is hidden",
+  /document\.addEventListener\("visibilitychange"/.test(HTML) &&
+  /document\.visibilityState==="hidden"/.test(HTML) &&
+  /cancelAnimationFrame\(p\.raf\)/.test(HTML));
+ok("r16: reduced motion pins the plates flat instead of animating them",
+  /@media\(prefers-reduced-motion:reduce\)\{\n\s*\.hero-plate\{will-change:auto\}/.test(HTML) &&
+  /if\(HERO_REDUCED_MOTION\)\{[\s\S]{0,600}?bgPlate\.style\.transform="scale\("\+HERO_PARALLAX\.bg\.overscan\+"\) translate3d\(0,0,0\)"/.test(HTML));
 ok("hero dark artboard keeps a screen-reader heading for the landing",
   doc.querySelector(".hero-text .sr-only")?.tagName === "H1");
 ok("hero description retained (Three 14-week terms)", /Three 14-week terms/.test(text()));
 ok("CTA is 'Enroll now'", /^Enroll now/.test((doc.querySelector(".hero-text .cta-box")?.textContent || "").trim()) && !!doc.querySelector(".hero-text .cta-box .btn-label"));
-ok("CTA pair sits side-by-side, both adapting Electric Magenta, no mid-word break", /\.hero-panel \.cta-row\{[\s\S]{0,200}?display:grid;grid-template-columns:1fr 1fr/.test(HTML) && /\.hero-panel \.cta-box--primary\{[^}]*background:var\(--cord-magenta\)/.test(HTML) && /\.hero-panel \.cta-box--secondary\{[^}]*background:rgba\(224,26,89,\.13\)/.test(HTML) && /\.hero-panel .cta-row \.cta-box\{[^}]*white-space:nowrap;word-break:keep-all/.test(HTML) && /\.hero-panel \.cta-box:hover \.btn-arrow/.test(HTML));
+ok("CTA pair is an equal 2-col grid (1fr 1fr / 14px gap), both solid #E01A59 with white bold copy, no border", /\.hero-panel \.cta-row\{[\s\S]{0,200}?display:grid;grid-template-columns:1fr 1fr;gap:14px/.test(HTML) && /\.hero-panel \.cta-box--primary,\s*\n?\s*\.hero-panel \.cta-box--secondary\{[^}]*background-color:#E01A59!important;color:#FFFFFF;font-weight:700;border:none/.test(HTML) && /\.hero-panel .cta-row \.cta-box\{[^}]*white-space:nowrap;word-break:keep-all/.test(HTML) && /\.hero-panel \.cta-box:hover \.btn-arrow/.test(HTML));
+ok("CTA hover is #C8144E with the soft magenta glow, active press is #B01044", /:hover,/.test(HTML) && /background-color:#C8144E!important/.test(HTML) && /box-shadow:0 12px 28px rgba\(224,26,89,\.38\)/.test(HTML) && /background-color:#B01044!important/.test(HTML));
+ok("CTA sheen sweep, magnetic pull and ripple are all still wired", /\.hero-panel \.cta-box::before\{[\s\S]{0,200}?linear-gradient\(105deg/.test(HTML) && /\.hero-panel \.cta-box:hover::before\{left:145%\}/.test(HTML) && /function initHeroCtas/.test(HTML) && /btn-ripple/.test(HTML));
 
 // Ordered block under the CTA: label -> countdown -> early bird
 ok("the 'Term N starts in' label is gone from above the countdown", !doc.querySelector(".hero-text .cd-label"));
 ok("countdown present (.cd-big)", !!doc.querySelector(".hero-text .cd-big"));
 ok("countdown is d/h/m/s (4 units)", doc.querySelectorAll(".hero-text .cd-big .u").length === 4);
 ok("hero countdown fills the shared width with four equal columns", /\.hero-panel \.cd-big\{[^}]*width:100%;max-width:100%/.test(HTML) && /\.hero-panel \.cd-big \.cd-units\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\);gap:clamp\(8px,\.7vw,12px\);width:100%\}/.test(HTML));
-ok("countdown boxes are Glacial Mist in Light Mode and Stormy Slate in Dark Mode", /\.hero-panel .cd-big .u\{[^}]*background:rgba\(220,230,236,\.88\)/.test(HTML) && /\[data-theme="dark"\] \.hero-panel \.cd-big \.u\{[^}]*background:rgba\(37,61,77,\.78\)/.test(HTML) && /\.hero-panel \.cd-big \.u span\{[^}]*color:var\(--cord-slate\)/.test(HTML));
-ok("promo line spans the column width, left-aligned above the CTA measure", /.hero-panel .eb-text{[^}]*width:100%[^}]*text-align:left/.test(HTML));
-ok("countdown locked to next upcoming term start (Term 1 = 2027-01-11 on pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11");
+ok("countdown boxes are Glacial Mist in the single light theme", /\.hero-panel \.cd-big \.u\{[^}]*background:rgba\(220,230,236,\.88\)/.test(HTML) && /\.hero-panel \.cd-big \.u span\{[^}]*color:var\(--cord-slate\)/.test(HTML));
+ok("promo is one full-width, centred floating block (no box/pill) on desktop", /#earlyBirdPromo\{[\s\S]{0,500}?background:none;border:none;box-shadow:none/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?width:100%;max-width:100%/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?display:flex;flex-wrap:wrap;align-items:center;justify-content:center/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?white-space:nowrap/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?font-size:clamp\(\.76rem,\.92vw,\.96rem\);font-weight:700/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?letter-spacing:\.05em;line-height:1\.5/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?text-shadow:0 2px 10px rgba\(15,28,38,\.92\),0 1px 3px rgba\(0,0,0,\.85\)/.test(HTML));
+ok("promo stays a clean centred stack on phones (<=768px) with no mid-phrase breaks", /@media\(max-width:768px\)\{\s*\.hero-panel \.eb-text,#earlyBirdPromo\{[\s\S]{0,200}?flex-wrap:wrap;justify-content:center/.test(HTML) && /gap:4px 10px;white-space:nowrap;text-align:center/.test(HTML));
+ok("countdown locked to the next term's opening session (Term 1 = 2027-01-11T17:00+08:00 on the pinned date)", doc.querySelector(".hero-text .cd-big")?.dataset.cdBig === "2027-01-11T17:00:00+08:00");
 ok("countdown sits directly below the CTA pair (no label between)", (() => {
   const cta = doc.querySelector(".hero-text .cta-box");
   const cd = doc.querySelector(".hero-text .cd-big");
@@ -136,7 +208,16 @@ ok("early-bird note follows the countdown", (() => {
 })());
 
 // Plain-text early-bird line (NOT in a box), below the countdown
-ok("early-bird plain text present", /EARLY BIRD . 15%OFF. LIVE NOW/.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
+ok("early-bird promo renders the five segments in order, separated by bullets", (() => {
+  const segs = [...doc.querySelectorAll(".hero-text .eb-text .eb-seg")].map((n) => n.textContent.trim());
+  return JSON.stringify(segs) === JSON.stringify(["EARLY BIRD","15% OFF","LIVE NOW","SAVE ₱3,790","ENDS DECEMBER 27, 2026"])
+    && doc.querySelectorAll(".hero-text .eb-text .eb-sep").length === 4;
+})());
+ok("early-bird promo carries the #earlyBirdPromo id and lives right below the countdown", (() => {
+  const promo = doc.getElementById("earlyBirdPromo");
+  const cd = doc.querySelector(".hero-text .cd-big");
+  return !!promo && !!cd && promo.previousElementSibling === cd;
+})());
 ok("landing announces the December 27 early-bird deadline", /ENDS DECEMBER 27, 2026/i.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
 ok("early-bird is plain text (no .tag box element)", !doc.querySelector(".hero-text .tag"));
 ok("early-bird text is below the countdown", (() => {
@@ -152,7 +233,7 @@ ok("landing: explore FAB icon removed (no .explore-fab)", !doc.querySelector(".e
 ok("landing: explore info popup removed (no .explore-pop)", !doc.querySelector(".explore-pop"));
 
 // The foreground stack, CTA row, and countdown share a centered axis.
-ok("landing: description, CTA row, countdown, promo, and footer fill the shared measure", /.hero-panel .hero-description{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cta-row{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .eb-text{[^}]*width:100%/.test(HTML) && /.hero-panel .hero-footer{[^}]*width:100%/.test(HTML));
+ok("landing: description, CTA row, countdown, promo, and footer fill the shared measure", /.hero-panel .hero-description{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cta-row{[^}]*width:100%;max-width:100%/.test(HTML) && /.hero-panel .cd-big{[^}]*width:100%;max-width:100%/.test(HTML) && /#earlyBirdPromo{[\s\S]{0,300}?width:100%;max-width:100%/.test(HTML) && /.hero-panel .hero-footer{[^}]*width:100%/.test(HTML));
 // Phones (≤768px): the artboard reframes so the creature stays readable and
 // the overlay keeps a safe bottom gutter.
 ok("mobile: ≤768px reframes the artboard and pads the overlay", (() => {
@@ -166,11 +247,12 @@ ok("mobile: ≤768px reframes the artboard and pads the overlay", (() => {
   if (end < 0) return false;
   const block = HTML.slice(i, end + 1);
   return /\.layer-logo\{[^}]*transform:scale\(1\.55\)/.test(block)
-    && /\.layer-front\{[^}]*object-position:68% 65%/.test(block)
+    && /\.layer-front\{[^}]*transform:scale\(\.82\)/.test(block)
+    && /\.util-stack,\.utility-controls\{display:none!important\}/.test(block)
     && /\.cta-box/.test(HTML) && /\.cd-big/.test(HTML);
 })());
 // Recommendation #6 — absolute saving surfaced on the hero
-ok("landing: early-bird absolute saving surfaced on hero", /EARLY BIRD . 15%OFF. LIVE NOW . SAVE/.test(doc.querySelector(".hero-text .eb-text")?.textContent || ""));
+ok("landing: early-bird absolute saving surfaced on hero", /SAVE ₱3,790/.test(doc.querySelector(".hero-text .eb-text")?.textContent || "") && /color:#E01A59/.test(HTML));
 
 // Footer pinned to bottom on every screen (viewport-locked flex column)
 ok("flex layout pins footer to bottom on every screen", /body\{[^}]*height:100dvh;display:flex;flex-direction:column/.test(HTML));
@@ -188,14 +270,14 @@ ok("landing: hero has no Try Week 1 text", !/Try Week 1/.test(doc.querySelector(
 ok("hero scrim combines subtle linear and center radial gradients", /\.hero::before\{[^}]*pointer-events:none;background:radial-gradient\(ellipse at center,rgba\(20,18,16,\.30\) 0%,rgba\(20,18,16,\.12\) 65%,transparent 100%\),linear-gradient\(180deg,rgba\(0,0,0,\.28\) 0%,rgba\(0,0,0,\.22\) 50%,rgba\(0,0,0,\.40\) 100%\)/.test(HTML));
 ok("r8: hero scrim flips to vertical 180deg on small/portrait screens", /@media\(max-width:720px\){[\s\S]*?\.hero::before\{[^}]*linear-gradient\(180deg/.test(HTML));
 */
-ok("hero lower-left scrim is the Abyssal Midnight 10/85/96 vertical wash", /\.hero-scrim\{[\s\S]*?linear-gradient\(180deg, rgba\(15,28,38,\.10\) 0%, rgba\(15,28,38,\.85\) 50%, rgba\(15,28,38,\.96\) 100%\)/.test(HTML) && /radial-gradient\(86% 96% at 0% 66%/.test(HTML) && /hero\.appendChild\(stage\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
+ok("hero scrim is a LOCAL bottom-anchored Midnight wash, never a light full-screen gradient", /\.hero-scrim\{[\s\S]{0,320}?radial-gradient\(72% 78% at 0% 74%/.test(HTML) && /\.hero-scrim::after\{[\s\S]{0,320}?linear-gradient\(180deg, rgba\(15,28,38,0\) 0%, rgba\(15,28,38,\.42\) 46%, rgba\(15,28,38,\.80\) 100%\)/.test(HTML) && !/\.hero-scrim\{[\s\S]{0,400}?rgba\(220,230,236,\.[0-9]+\) 0%/.test(HTML) && /hero\.appendChild\(stage\);[\s\S]*?hero\.appendChild\(scrim\)/.test(HTML));
 ok("mobile keeps one full-width overlay column (no split panel)", /\.hero-text\{width:100%;padding:18px 18px/.test(HTML) && !/hero-panel\{background:transparent/.test(HTML));
 ok("the hero column stacks the wordmark above the copy in normal flow", /\.hero-text\{[\s\S]{0,300}?display:flex;flex-direction:column;align-items:flex-start/.test(HTML) && /\.hero-panel\{[\s\S]{0,200}?display:flex;flex-direction:column;align-items:flex-start;gap:18px/.test(HTML));
 ok("r8: hero overlay copy uses the theme ink over the artboard", /\.hero-text\{[\s\S]{0,400}?color:var\(--ink\)/.test(HTML));
 ok("hero-specific title styling is removed", !/\.hero-text h1\{/.test(HTML));
 ok("r8: hero description is a glass card with a 3px cyan left rule and fluid type", /\.hero-panel .hero-description\{[\s\S]{0,500}?border-left:3px solid var\(--cord-cyan\)/.test(HTML) && /\.hero-panel .hero-description\{[\s\S]{0,500}?background:rgba\(220,230,236,\.88\)/.test(HTML) && /\.hero-panel .hero-description\{[\s\S]{0,500}?backdrop-filter:blur\(12px\)/.test(HTML) && /\.hero-panel .hero-description\{[\s\S]{0,500}?font-size:clamp\(\.9rem,1\.05vw,1\.05rem\)/.test(HTML));
 ok("r8: the countdown has no text label above it", !/hero-panel \.cd-label\{/.test(HTML));
-ok("r8: hero early-bird text fluid clamp()", /.hero-panel .eb-text{[^}]*clamp\(/.test(HTML));
+ok("r8: hero early-bird text fluid clamp()", /#earlyBirdPromo{[\s\S]{0,400}?font-size:clamp\(/.test(HTML));
 ok("r8: hero CTA fluid clamp()", /\.hero-text \.cta-box\{[^}]*clamp\(/.test(HTML));
 ok("r8: hero countdown numbers fluid clamp()", /\.cd-big \.u b\{[^}]*clamp\(/.test(HTML) && /\.cd-big \.u\{[^}]*min-width:clamp\(/.test(HTML));
 ok("r8: hero text block matches the wordmark measure in a flow column", /\.hero-text\{[\s\S]{0,400}?width:min\(92vw,var\(--hero-logo-w,38vw\)\)/.test(HTML) && /\.hero-logo\{[\s\S]{0,300}?max-width:var\(--hero-logo-w,38vw\)/.test(HTML));
@@ -205,24 +287,31 @@ ok("r8: desktop hero column is capped by the viewport, not a 900px box", /\.hero
 // Landing "Enroll now" leads to the full syllabus page of the current active
 // term (early-bird term), not straight into enroll. The syllabus page carries
 // its own "Enroll now" CTA that starts the enrollment flow for that term.
-ok("landing: Enroll now opens the active term's full syllabus page", /cta\.onclick=\(\)=>\{[^}]*openTermId=ebTerm\.id;[^}]*screen="terms"/.test(HTML));
+// Round 19: "Enroll now" resolves the ACTIVE term from the 2027 calendar and
+// opens that term's enrollment form as a modal over the Studio Pipeline.
+ok("r19 landing: Enroll now resolves the active term and opens its form",
+  /cta\.onclick=\(\)=>\{ openActiveTermEnrollment\(\); \}/.test(HTML) &&
+  /function openActiveTermEnrollment\(\)\{[\s\S]{0,900}?getActiveEnrollmentTerm\(now\)/.test(HTML) &&
+  !/cta\.onclick=[^;]*term-1/.test(HTML));
 
 // Footer always visible
-ok("landing hides the external footer on the artboard hero", /body\.screen-home \.footer\{display:none\}/.test(HTML));
+ok("landing hides the external footer on the artboard hero", /body\.screen-home \.footer,body\.screen-home \.footer\.hidden\{display:none\}/.test(HTML));
 ok("roadmap footer returns to normal flex flow", /body\.screen-roadmap \.footer\{position:static[^}]*flex:0 0 auto[^}]*text-align:center[^}]*font-size:11px/.test(HTML));
 const footerText = doc.querySelector(".footer")?.textContent || "";
 ok("footer: 'Cordillera School of Digital Arts, Inc. 2027 All rights reserved.'", /Cordillera School of Digital Arts, Inc\. 2027 All rights reserved\./.test(footerText));
 
 // Theme — Warm Clay & Ink palette
 ok("palette: the five Cordillera swatches are declared as tokens", /--cord-midnight:#0F1C26/.test(HTML) && /--cord-slate:#253D4D/.test(HTML) && /--cord-mist:#DCE6EC/.test(HTML) && /--cord-magenta:#E01A59/.test(HTML) && /--cord-cyan:#5CE1E6/.test(HTML));
-ok("palette: light editorial surface is Glacial Mist / #F4F8FA", /--cord-editorial:#F4F8FA/.test(HTML) && /--bg:var\(--cord-editorial\)/.test(HTML));
-ok("palette: light mode ink is Abyssal Midnight with Stormy Slate body copy", /--ink:var\(--cord-midnight\)/.test(HTML) && /--ink6:var\(--cord-slate\)/.test(HTML));
-ok("palette: light mode primary accent is Electric Magenta, focus is Spirit Cyan", /--accent:var\(--cord-magenta\)/.test(HTML) && /--focus:var\(--cord-cyan\)/.test(HTML));
-ok("palette: dark mode inverts onto Abyssal Midnight via the theme attribute", /\[data-theme="dark"\]\{[^}]*--bg:var\(--cord-midnight\)/.test(HTML) && /--paper:var\(--cord-slate\)/.test(HTML));
+ok("palette: round-5 canvas is #DCE6EC with #F7FAFC cards and #EDF2F6 nested surfaces", /--ed-canvas:#DCE6EC/.test(HTML) && /--ed-card:#F7FAFC/.test(HTML) && /--ed-nest:#EDF2F6/.test(HTML) && /--bg:var\(--ed-canvas\); --paper:var\(--ed-card\)/.test(HTML) && /--surface:var\(--ed-nest\)/.test(HTML));
+ok("palette: light mode ink is #0F1C26 with #4A6070 body copy", /--ed-ink:#0F1C26/.test(HTML) && /--ed-slate:#4A6070/.test(HTML) && /--ink:var\(--ed-ink\); --ink-strong:var\(--ed-ink\)/.test(HTML) && /--ink6:var\(--ed-slate\); --ink5:var\(--ed-slate\)/.test(HTML));
+ok("palette: Electric Magenta #E01A59 is the only accent in inner views", /--ed-accent:#E01A59/.test(HTML) && /--accent:var\(--cord-magenta\)/.test(HTML) && /--focus:var\(--ed-accent\)/.test(HTML) && /--link:var\(--ed-accent\)/.test(HTML));
+ok("palette: light is the only theme — no dark branch ships at all", !/\[data-theme="dark"\]/.test(HTML) && /<html lang="en" data-theme="light">/.test(HTML) && /name="color-scheme" content="light"/.test(HTML));
 ok("palette: dark mode surfaces are Stormy Slate with 16% mist borders", /--paper:var\(--cord-slate\)/.test(HTML) && /--line:var\(--cord-mist-16\)/.test(HTML));
 ok("palette: dark mode type is Glacial Mist brightened to white for emphasis", /--ink:var\(--cord-mist\)/.test(HTML) && /--ink-strong:#FFFFFF/.test(HTML));
 ok("palette: legacy ochre/pink tokens alias the new magenta", /--brand-pink:var\(--cord-magenta\)/.test(HTML) && /--brand-pink-deep:var\(--cord-magenta-deep\)/.test(HTML));
 ok("palette: hero overlay copy follows the theme ink token", /\.hero-text\{[\s\S]{0,400}?color:var\(--ink\)/.test(HTML));
+ok("round 5: early-bird copy is crisp white with a dark drop-shadow (no light wash to lean on)", /#earlyBirdPromo\{[\s\S]{0,600}?text-align:center;color:#FFFFFF/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,600}?text-shadow:0 2px 10px rgba\(15,28,38,\.92\)/.test(HTML));
+ok("round 5: no legacy top-left install button is appended to .chrome", !/document\.querySelector\("\.chrome"\)[\s\S]{0,120}?appendChild\(btn\)/.test(HTML) && !/btn\.className="corner-btn hidden"/.test(HTML));
 
 // ======================= CORE FEATURES — live countdown, readable dates, fullscreen, responsive =======================
 ok("countdown: counts against REAL current time (live d/h/m/s ticking)", /target\.getTime\(\)-now\.getTime\(\)/.test(HTML));
@@ -235,7 +324,7 @@ ok("responsive: body fills viewport with viewport-locked flex column", /body\{[^
 ok("responsive: footer pinned to bottom on every screen", /^\s*\.footer\{border-top:1px solid var\(--line\);background:var\(--footer-bg\);margin-top:0/.test(HTML) || /\.footer\{margin-top:0;flex:0 0 auto\}/.test(HTML));
 ok("scrollbars are hidden without disabling scrolling", /html,body,\*\{scrollbar-width:none;-ms-overflow-style:none\}/.test(HTML) && /::-webkit-scrollbar\{display:none;width:0;height:0\}/.test(HTML));
 ok("roadmap wrapper is fluid and capped at 1440px", /body\.screen-roadmap \.wrap\{width:100%;max-width:1440px/.test(HTML));
-ok("desktop roadmap uses a viewport-locked three-zone grid", /@media\(min-width:1024px\)\{[\s\S]*?body\.screen-roadmap #app\{display:grid;height:100%;min-height:0;grid-template-rows:auto auto minmax\(0,1fr\)/.test(HTML));
+ok("roadmap views are editorial reading surfaces on every breakpoint (never a clipped fixed-height shell)", /body\.screen-roadmap\{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto\}/.test(HTML) && !/body\.screen-roadmap #app\{display:grid;height:100%/.test(HTML));
 ok("tablet roadmap scrolls naturally and uses a 2×2 module grid", /@media\(min-width:768px\) and \(max-width:1023px\)\{[\s\S]*?body\.screen-roadmap \.rm-mods\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(HTML));
 ok("mobile roadmap restores normal document scrolling", /@media\(max-width:767px\)\{[\s\S]*?body\.screen-roadmap\{height:auto;min-height:100dvh;overflow-x:hidden;overflow-y:auto\}/.test(HTML));
 ok("responsive: hero is fixed full-bleed background", /\.hero\{[^}]*position:fixed;inset:0/.test(HTML));
@@ -248,14 +337,14 @@ ok("landing: hero column is centred and fills the viewport", /body\.screen-home 
 // env(safe-area-inset-bottom) for iPadOS gesture bars).
 ok("r12: defines --footer-height and --safe-buffer CSS custom properties", /--safe-buffer:clamp\(24px,3vw,32px\)/.test(HTML) && /--footer-height:72px/.test(HTML));
 ok("r12: safe-buffer is 24-32px explicitly on tablet (768-1024px)", /@media\(min-width:768px\) and \(max-width:1024px\)\{[^}]*--safe-buffer:clamp\(24px,3vw,32px\)/.test(HTML));
-ok("r12: safe-zone bottom padding includes env(safe-area-inset-bottom)", /calc\(var\(--footer-height,72px\) \+ var\(--safe-buffer\) \+ env\(safe-area-inset-bottom\)/.test(HTML));
-ok("r12: .wrap bottom clearance uses footer-height + safe-buffer + safe-area", /\.wrap\{[^}]*padding:18px 16px calc\(var\(--footer-height,72px\) \+ var\(--safe-buffer\) \+ env\(safe-area-inset-bottom\)\)/.test(HTML));
+ok("r12: safe-zone geometry still honours the bottom inset", /body\.screen-home \.hero-text\{padding:0 18px calc\(20px \+ env\(safe-area-inset-bottom\)\)\}/.test(HTML) && /setProperty\("--footer-height"/.test(HTML));
+ok("r14: the footer is static and clear of the content column", /\.footer\{[\s\S]{0,200}?position:static;width:100%;clear:both/.test(HTML) && /\.footer\{[\s\S]{0,260}?margin-top:48px;padding:24px 16px 32px/.test(HTML) && !/\.footer\{position:fixed/.test(HTML));
 // Rule 2: viewport-locked app shell (100dvh flex column / grid).
 ok("r12: body is a 100dvh flex-column shell (viewport-locked)", /body\{[^}]*height:100dvh;display:flex;flex-direction:column/.test(HTML));
-ok("r12: .wrap is the flex:1 scroll region (min-height:0, overflow-y:auto)", /\.wrap\{[^}]*flex:1 1 auto;min-height:0;overflow-y:auto/.test(HTML));
+ok("r12/r14: .wrap is the scroll region and keeps 32px clearance above the in-flow footer", /\.wrap\{[^}]*flex:1 0 auto;min-height:0;overflow-y:auto/.test(HTML) && /\.wrap\{[^}]*padding:18px 16px 32px/.test(HTML));
 ok("r12: home content uses a full-bleed fixed layer", /body\.screen-home #app\{[^}]*position:fixed;inset:0[^}]*height:100dvh/.test(HTML));
 // Rule 3: proportional logo scaling on tablet.
-ok("r12: phone framing scales the wordmark and repositions the creature", /@media\(max-width:768px\)\{[^}]*\.layer-logo\{[^}]*transform:scale\(1\.55\)/.test(HTML) && /\.layer-front\{[^}]*object-position:68% 65%/.test(HTML));
+ok("r12: phone framing scales the wordmark and scales the creature down", /@media\(max-width:768px\)\{[^}]*\.layer-logo\{[^}]*transform:scale\(1\.55\)/.test(HTML) && /\.layer-front\{[^}]*transform:scale\(\.82\)/.test(HTML));
 // Rule 4: global box-sizing + contained scroll.
 ok("r12: box-sizing border-box applied globally", /\*\{box-sizing:border-box\}/.test(HTML));
 ok("r12: measureSafeZone publishes --footer-height from bottom chrome", /function measureSafeZone\(\)\{[^}]*setProperty\("--footer-height"/.test(HTML));
@@ -271,7 +360,7 @@ ok("r13: hero has a 'Navigate Masterclass Roadmap' button beside 'Enroll now'", 
 ok("r13: 'Navigate Masterclass Roadmap' button is styled identically to 'Enroll now' (both .cta-box)", /cta\.className="cta-box[^"]*"/.test(HTML) && /navCta\.className="cta-box[^"]*"/.test(HTML) && !/cta-nav/.test(HTML));
 ok("r13: 'Navigate Masterclass Roadmap' button routes to the roadmap", /navCta\.onclick=\(\)=>\{[^}]*screen="roadmap"/.test(HTML));
 ok("r13: no duplicate school-name eyebrow in the overlay", !doc.querySelector(".hero-text .kicker"));
-ok("r13: early-bird announcement (.eb-text) wraps + no ellipsis cut-off + hyphens prevented", /.hero-panel .eb-text{[^}]*white-space:normal/.test(HTML) && !/.hero-panel .eb-text{[^}]*text-overflow:ellipsis/.test(HTML) && /.hero-panel .eb-text{[^}]*hyphens:none/.test(HTML));
+ok("r13/r21: early-bird announcement is a centred no-wrap strip that stacks to two rows", /#earlyBirdPromo\{[\s\S]{0,500}?hyphens:none/.test(HTML) && /#earlyBirdPromo\{[\s\S]{0,500}?white-space:nowrap/.test(HTML) && /flex-wrap:wrap;justify-content:center/.test(HTML) && /\.eb-line-ends\{flex:0 0 100%;margin-top:4px\}/.test(HTML));
 ok("r13: tablet hero uses the shared fluid column", /width:min\(92vw,var\(--hero-logo-w,38vw\)\)/.test(HTML));
 ok("r13: content-gap defined 16-24px (mobile/tablet clamp)", /--content-gap:clamp\(18px,1rem \+ 1vw,24px\)/.test(HTML));
 ok("r13: desktop content-gap 24-40px", /@media\(min-width:1024px\)\{[^}]*--content-gap:clamp\(28px,1\.4rem \+ 1\.4vw,40px\)/.test(HTML));
@@ -289,8 +378,8 @@ ok("r7: fluid container max-width ramp (.wrap)", /--container:min\(560px,100% - 
 ok("r7: container ramp applies at desktop (1200/1600)", /@media\(min-width:1200px\)\{ \.wrap\{max-width:var\(--container-lg\)/.test(HTML) && /@media\(min-width:1600px\)\{ \.wrap\{max-width:var\(--container-xl\)/.test(HTML));
 ok("r7: navigation adapts — .chrome cluster exists", /\.chrome\{display:contents\}/.test(HTML));
 ok("r8: chrome reverted — no desktop top nav bar", !/@media\(min-width:880px\)\{[\s\S]*?\.chrome\{[^}]*position:fixed;top:0/.test(HTML));
-ok("r8: chrome — the utility stack floats bottom-right", /\.util-stack\{[^}]*position:fixed;bottom:20px;right:20px;z-index:50/.test(HTML) && /\.home-icon\{[^}]*position:fixed/.test(HTML));
-ok("r8: chrome — Install, Theme and Fullscreen live in one bottom-right stack", /\.util-stack\{[^}]*bottom:20px;right:20px/.test(HTML) && /stack\.appendChild\(installBtn\)[\s\S]{0,900}?stack\.appendChild\(themeBtn\)[\s\S]{0,900}?stack\.appendChild\(fsBtn\)/.test(HTML));
+ok("r8: chrome — the utility stack floats bottom-right and no floating home icon exists", /\.util-stack\{[^}]*position:fixed;bottom:20px;right:20px;z-index:50/.test(HTML) && !/\.home-icon\{/.test(HTML) && !/home-btn/.test(HTML));
+ok("r8: chrome — Fullscreen is the only utility control, bottom-right", /\.util-stack\{[^}]*bottom:20px;right:20px/.test(HTML) && /stack\.appendChild\(fsBtn\)/.test(HTML) && !/stack\.appendChild\(installBtn\)/.test(HTML) && !/stack\.appendChild\(themeBtn\)/.test(HTML));
 
 // ===== Round 9 — countdown compact, dark readability, explore FAB, tablet scale =====
 ok("r9: countdown fits one line (no flex-wrap)", !/\.cd-big\{[^}]*flex-wrap:wrap/.test(HTML));
@@ -303,21 +392,45 @@ ok("r9: dark theme secondary text brightened (ink6 #B4C6D2)", /--ink6:#B4C6D2/.t
 ok("r9: explore FAB icon removed (no .explore-fab CSS)", !/\.explore-fab\{/.test(HTML));
 ok("r9: explore popup CSS removed (no .explore-pop)", !/\.explore-pop\{/.test(HTML));
 ok("r9: tablet (880–1199) text scaled down ~20%", /@media\(min-width:880px\) and \(max-width:1199px\)\{ html\{font-size:80%\}/.test(HTML));
-ok("r9: enrollment step-0 back button jumps to masterclass roadmap", /else back\.onclick=\(\)=>\{ screen="roadmap"; render\(\); scrollTop\(\)/.test(HTML));
-ok("r12: 'View full syllabus' shows an Enroll-now / Join-the-pool CTA below the syllabus list", /renderTermTimeline\(app,t\);/.test(HTML) && /const ph=phaseForTerm\(t,new Date\(\)\)/.test(HTML) && /cta\.className="cta-box"/.test(HTML) && /cta\.textContent="Enroll now"/.test(HTML) && /cta\.textContent="Join the pool"/.test(HTML));
+ok("r19: enrollment step-0 back button closes the modal onto the pipeline", /else back\.onclick=\(\)=>\{ closeEnrollModal\(\); \}/.test(HTML));
+ok("r19: the legacy Term Class Detail window is gone (no renderer, CSS, or route)", (() => {
+  const dead = ["renderTermDetail","renderTermLeft","renderTermCurriculum","renderTermTimeline","renderTermFilmstrip","renderTermSidebar","currThumb","TD_STRIPS","termStripFor","poolSectionTwo","rmOpenTermDetail","beforeEnterTermDetail","openTermId"];
+  return dead.every((n) => !new RegExp("\\b" + n + "\\b").test(HTML));
+})());
 
 // ===== Round 11 — CTA button styling, roadmap stage spotlight =====
 ok("r11: .cta-box has a real base CTA-button look (accent fill, white bold text)", /\.cta-box\{[^}]*cursor:pointer[^}]*background:var\(--accent\)[^}]*color:#fff[^}]*border-radius:12px[^}]*font-weight:800/.test(HTML));
-ok("r11: roadmap stage rows are buttons linked to the active spotlight stage", /class="rm-mod\$\{i===spotlightIndex\?" active":""\}" data-spotlight-stage="\$\{i\}"/.test(HTML) && /button\.addEventListener\("click",\(\)=>updateSpotlight\(Number\(button\.dataset\.spotlightStage\)\)\)/.test(HTML));
-ok("r11: the spotlight carousel supports swipe, keyboard, and arrow navigation", /rm-spotlight-prev[\s\S]*rm-spotlight-next/.test(HTML) && /event\.key==="ArrowRight"\?1:-1/.test(HTML) && /Math\.abs\(delta\)>=40/.test(HTML));
-ok("r11: spotlight keeps a single contained image and minimum usable height", /\.rm-spotlight\{[^}]*min-height:160px/.test(HTML) && /\.rm-spotlight-image\{[^}]*object-fit:contain/.test(HTML));
-ok("r11: only the explicit syllabus button opens the full syllabus", /left\.querySelector\("#rm-syllabus"\)\.onclick=/.test(HTML) && !/modsEl\.addEventListener\("click"/.test(HTML));
+// Round 17: the artwork box is decoupled from the curriculum, so a stage header
+// is now a pure accordion button — no artwork hook of any kind.
+ok("r11/r17/r18: roadmap Stage cards open the stage modal and carry no artwork hook",
+  /class="rm-stage-card" data-stage-card="\$\{stage\.id\}" data-stage-open="\$\{i\}"/.test(HTML) &&
+  /aria-haspopup="dialog"/.test(HTML) &&
+  !/data-spotlight-stage/.test(HTML) && !/data-stage-toggle/.test(HTML) &&
+  /openStagePreview\(activeTerm,index,null,card\)/.test(HTML));
+// Round 21 deleted the inline spotlight carousel; the gallery it fronted is now
+// reached from the Student Works pill, so these assert the replacement.
+ok("r21: the Stage column no longer hosts a spotlight carousel",
+  !/rm-spotlight-prev/.test(HTML) && !/rm-spotlight-next/.test(HTML) && !/spotDeltaX/.test(HTML));
+ok("r21: the gallery's own artwork framing is contained, not cropped",
+  /\.gallery-lb-card img\{[^}]*object-fit:contain/.test(HTML) &&
+  /\.artwork-browser-gallery\{/.test(HTML));
+// Round 13 removed the footer CTA; round 17 also removed the header link, so
+// the roadmap's own term card is the single doorway into term detail.
+ok("r13/r17: no 'Full syllabus' CTA in the footer OR the Progressive Stages header",
+  !/id="rm-syllabus"/.test(HTML) && !/\.rm-syllabus\{/.test(HTML) &&
+  !/rm-syllabus-link/.test(HTML) && !/<a[^>]*>\s*Full syllabus/.test(HTML) &&
+  !/data-nav="term-detail"/.test(HTML) &&
+  !/beforeEnterTermDetail/.test(HTML));
 ok("tuition summary uses compact vertical spacing without auto-pushing checkout", /\.rm-est\{[^}]*display:flex;flex-direction:column;gap:12px/.test(HTML) && !/rm-est-checkout\{margin-top:auto/.test(HTML));
 ok("promo pills expose detail strips and deep-midnight hover/focus tooltips", /\.rm-promo-detail\{[^}]*background:#EFECE6;color:#5C554C/.test(HTML) && /\.rm-pill-tooltip\{[^}]*background:var\(--cord-midnight-sink\);color:var\(--cord-mist\)/.test(HTML) && /\.rm-pill:hover \.rm-pill-tooltip,\.rm-pill:focus-visible \.rm-pill-tooltip\{opacity:1;visibility:visible\}/.test(HTML));
 ok("test drive is grouped and savings are emphasized beside the total", /\.rm-testdrive\{[^}]*justify-content:space-between[^}]*background:rgba\(239,236,230,\.7\)/.test(HTML) && /\.rm-price-total\{[^}]*justify-content:space-between/.test(HTML) && /\.rm-savings-pill\{[^}]*background:rgba\(92,225,230,\.16\);color:var\(--cord-cyan\)/.test(HTML));
-ok("r11: first back button below the enrollment form jumps to the masterclass roadmap", /if\(enroll\.step>0\) back\.onclick=.*else back\.onclick=\(\)=>\{ screen="roadmap"/s.test(HTML));
+ok("r19: first back button below the enrollment form steps back, then closes", /if\(enroll\.step>0\) back\.onclick=.*else back\.onclick=\(\)=>\{ closeEnrollModal\(\)/s.test(HTML));
 ok("r7: flexible media — images/svg scale to container", /img,svg,video,canvas\{max-width:100%;height:auto/.test(HTML));
-ok("r7: flexible media — aspect-ratio on media containers", /aspect-ratio:1\/1/.test(HTML));
+// Round 19 retired the only square-thumb container (the term-detail strip), so
+// the flexible-media guarantee is checked on the frames that remain.
+ok("r7: flexible media — uncropped images scale to their container",
+  /\.home-gallery-item img ?\{[^}]*width: 100%; height: auto/.test(HTML) &&
+  /\.gallery-lb-card img\{[^}]*object-fit:contain/.test(HTML.replace(/\s+/g," ")));
 ok("r7: orientation — landscape short-viewport adjustments", /@media\(orientation:landscape\) and \(max-height:560px\)/.test(HTML));
 ok("r7: accessibility — prefers-reduced-motion respected", /prefers-reduced-motion:reduce/.test(HTML));
 ok("r7: accessibility — focus-visible outline", /:focus-visible\{outline:2px solid var\(--focus\)/.test(HTML));
@@ -327,31 +440,166 @@ ok("r7: fluid spacing scale defined (--sp-*)", /--sp-1:clamp\(/.test(HTML) && /-
 ok("fullscreen: square corner-bracket icon SVG (fsIcon, not the old corner glyphs)", /function fsIcon/.test(HTML) && /viewBox="0 0 24 24"/.test(HTML) && !/textContent="?\\u2921/.test(HTML));
 ok("fullscreen: fs-btn uses innerHTML (fsIcon) not textContent glyph", /fsBtn\.innerHTML=fsIcon/.test(HTML));
 ok("fullscreen: onFsChange also swaps innerHTML", /onFsChange\(\)\{[^}]*fsIcon/.test(HTML));
-ok("theme: LIGHT is the default and only a saved dark choice overrides it", /function initTheme\(\)\{[\s\S]{0,260}?saved==="dark"\?"dark":"light"/.test(HTML));
+ok("theme: light is hardcoded — no switcher, no persisted preference", /<html lang="en" data-theme="light">/.test(HTML) && !/function initTheme/.test(HTML) && !/function setTheme/.test(HTML) && !/localStorage\.(get|set)Item\("csda\.theme"/.test(HTML));
 ok("theme: no hardcoded 'light' default fallback in theme()", !/localStorage\.getItem\(THEME_KEY\)\|\|"light"/.test(HTML));
-ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.wrap\{[^}]*padding:18px 16px calc\(var\(--footer-height/.test(HTML));
+ok("spacing: header→content vertical breathing room (.wrap top padding)", /\.wrap\{[^}]*padding:18px 16px 32px/.test(HTML));
 
 // ======================= HEADER BAR REMOVED — minimal floating chrome =======================
 ok("header bar removed (no .tabbar)", !doc.querySelector(".tabbar"));
-ok("chrome: home icon present", !!doc.querySelector("#home-btn"));
-ok("chrome: fullscreen + theme buttons present", !!doc.querySelector("#fs-btn") && !!doc.querySelector("#theme-btn"));
-ok("chrome: the utility stack holds Install · Theme · Fullscreen in that order", /stack\.appendChild\(installBtn\)[\s\S]{0,900}?stack\.appendChild\(themeBtn\)[\s\S]{0,900}?stack\.appendChild\(fsBtn\)/.test(HTML));
+ok("chrome: the floating home icon is gone (removed from the DOM)", !doc.querySelector("#home-btn") && !doc.querySelector(".home-icon"));
+ok("chrome: fullscreen present, theme button gone", !!doc.querySelector("#fs-btn") && !doc.querySelector("#theme-btn"));
+ok("chrome: the utility stack holds Fullscreen only, and no Install control exists", /stack\.appendChild\(fsBtn\)/.test(HTML) && !/installBtn/.test(HTML) && !/themeBtn/.test(HTML) && !/beforeinstallprompt/.test(HTML));
 ok("chrome: the utility stack is pinned bottom-right", /\.util-stack\{[^}]*position:fixed;bottom:20px;right:20px/.test(HTML));
 ok("chrome: home icon hidden on the landing (shows beyond it)", !doc.querySelector("#home-btn")?.classList.contains("show"));
 ok("landing: explore fab/popup removed (no plus-icon affordance)", !doc.querySelector(".explore-pop") && !/\.explore-fab:hover ~ \.explore-pop/.test(HTML));
 
 // ======================= ROADMAP HUB (terms list folded in) + syllabus window =======================
 // Round 8: "View full syllabus" must be easily seen for navigation/discovery.
-ok("r8: 'View full syllabus' is prominent by default and compact on desktop", /\.rm-syllabus\{[^}]*background:var\(--accent\)/.test(HTML) && /\.rm-syllabus\{[^}]*font-weight:800/.test(HTML) && /\.rm-syllabus\{[^}]*padding:clamp\(/.test(HTML) && /\.rm-syllabus\{[^}]*border-radius:11px/.test(HTML) && /body\.screen-roadmap \.rm-syllabus\{padding:10px 12px;font-size:12px\}/.test(HTML));
-ok("r8: 'View full syllabus' has hover affordance", /\.rm-syllabus:hover\{[^}]*translateY/.test(HTML));
+// Round 21: the artwork footer is gone from the syllabus column, so these
+// three assertions became three about its replacement — the Student Works pill
+// and the gallery it opens.
+ok("r21: the syllabus column carries no artwork footer",
+  !/\.rm-mod-foot\.rm-art-footer/.test(HTML) && !/\.rm-art-footer \.rm-spotlight/.test(HTML) &&
+  !doc.querySelector("#app .rm-art-footer"));
+ok("r21: the gallery shows uncropped art in the lightbox",
+  /\.gallery-lb-card img\{[\s\S]{0,200}?object-fit:contain/.test(HTML));
+ok("r21: the Student Works pill opens the artwork gallery",
+  /worksBtn\.onclick=\(\)=>openArtworkBrowser\(\)/.test(HTML) &&
+  /worksBtn\.setAttribute\("aria-haspopup","dialog"\)/.test(HTML));
 const navBtn = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
 navBtn?.click(); await sleep(120);   // hero Navigate button → roadmap (hub)
 ok("r13: clicking the hero 'Navigate Masterclass Roadmap' button opens the masterclass roadmap", !!doc.querySelector("#app .rm-head, #app .rm-track, #app .rm-topbar"));
 ok("roadmap uses a shared compact header zone", !!doc.querySelector("#app .rm-header > .rm-topbar") && !!doc.querySelector("#app .rm-header > .rm-head") && doc.body.classList.contains("screen-roadmap"));
 ok("roadmap estimator separates selections from checkout for tablet layout", !!doc.querySelector("#app .rm-est-options .rm-pills") && !!doc.querySelector("#app .rm-est-checkout #rm-reserve"));
-ok("tuition summary helper explains how to customize pricing", doc.querySelector("#app .rm-est-helper")?.textContent==="Select any promo, delivery track, or test drive option below to customize your tuition.");
+// ===== Round 17 — Stage accordion bug fix + decoupled looping artwork box =====
+{
+  // Round 18: the four Stages are compact, click-through cards. No drawer on
+  // the page — the whole module list lives in the 80% preview modal.
+  const stageCards = () => [...doc.querySelectorAll("#app .rm-stage-card")];
+  ok("r18: four compact Stage cards, all plain buttons",
+    stageCards().length === 4 && stageCards().every(c => c.tagName === "BUTTON"));
+  ok("r18: nothing expands inline on the Progressive Stages panel",
+    !doc.querySelector("#app .rm-module-list") && !doc.querySelector("#app .rm-module-row") &&
+    stageCards().every(c => c.querySelector(".rm-stage-chevron").textContent === "▸"));
+  ok("r18: the cards carry the pinned hover/focus transition and accent state",
+    /\.rm-stage-card\{[\s\S]{0,260}?transition:border-color 180ms ease,background-color 180ms ease/.test(HTML) &&
+    /\.rm-stage-card:hover,\.rm-stage-card:focus-visible\{[\s\S]{0,90}?border-color:#E01A59;background-color:#F7FAFC/.test(HTML) &&
+    /\.rm-stage-card:hover \.rm-stage-chevron[^{]*\{[\s\S]{0,70}?color:#E01A59;transform:translateX\(2px\)/.test(HTML));
+  ok("r18: 'Full syllabus →' is gone from the Progressive Stages header",
+    !doc.querySelector("#rm-syllabus-link") && !/<a[^>]*>\s*Full syllabus/.test(HTML));
+
+  // Stage 1 opens the modal with its first module already expanded.
+  stageCards()[0].click(); await sleep(60);
+  let ov = doc.querySelector(".mp-overlay");
+  ok("r18: clicking Stage 1 opens the mirror-frosted modal", !!ov);
+  ok("r18: the modal is the exact 80%-viewport shell",
+    /\.mp-card\{[\s\S]{0,120}?width:min\(82vw,1040px\);height:80vh/.test(HTML) &&
+    /\.mp-overlay\{[\s\S]{0,220}?background:rgba\(15,28,38,\.28\)/.test(HTML) &&
+    /\.mp-overlay\{[\s\S]{0,320}?backdrop-filter:blur\(18px\) saturate\(140%\)/.test(HTML));
+  ok("r18: the kicker is TERM • STAGE • sessions • modality in accent",
+    /^TERM 1 • STAGE 01 • 7 SESSIONS • ONLINE 5:00 – 7:00 PM$/.test(doc.querySelector(".mp-kicker").textContent) &&
+    /\.mp-kicker\{[^}]*color:#E01A59[^}]*font-weight:700[^}]*font-size:12px/.test(HTML));
+  ok("r18: every module of the Stage is listed with its code and session span",
+    doc.querySelectorAll(".mp-mod").length === 3 &&
+    /M1\.1/.test(ov.textContent) && /Sessions 1–2/.test(ov.textContent) && /M1\.3/.test(ov.textContent));
+  ok("r18: M1.1 is expanded on open with OVERVIEW / TOOLS / OUTPUT visible",
+    !!doc.querySelector('.mp-mod.is-open[data-mp-module="M1.1"]') &&
+    !doc.querySelector('[data-mp-module="M1.1"] .mp-mod-panel').hidden &&
+    /OVERVIEW/.test(ov.textContent) && /SOFTWARE & TOOLS/.test(ov.textContent) && /MODULE OUTPUT/.test(ov.textContent));
+  ok("r18: the expanded code pill is accent-filled, collapsed ones are neutral",
+    /\.mp-mod\.is-open \.mp-mod-code\{background-color:#E01A59;border-color:#E01A59;color:#FFFFFF\}/.test(HTML) &&
+    /\.mp-mod-code\{[\s\S]{0,180}?background-color:#F7FAFC;border:1px solid #DCE6EC;color:#0F1C26/.test(HTML));
+  ok("r18: background scrolling is locked while the modal is open", win.document.body.style.overflow === "hidden");
+
+  // module accordion toggling inside the modal
+  doc.querySelector('[data-mp-toggle="M1.2"]').click(); await sleep(20);
+  ok("r18: clicking another module drops its panel down and closes the first",
+    !!doc.querySelector('.mp-mod.is-open[data-mp-module="M1.2"]') &&
+    doc.querySelector('[data-mp-module="M1.1"] .mp-mod-panel').hidden);
+  doc.querySelector('[data-mp-toggle="M1.2"]').click(); await sleep(20);
+  ok("r18: clicking the open module collapses it", doc.querySelectorAll(".mp-mod.is-open").length === 0);
+
+  // linear Stage stepping
+  ok("r18: the footer steps linearly across the four Stages",
+    doc.querySelector(".mp-prev").disabled === true && doc.querySelector(".mp-next").textContent === "Stage 2 →");
+  doc.querySelector(".mp-next").click(); await sleep(60);
+  ok("r18: Stage 2 → advances and auto-expands M2.1",
+    doc.querySelector(".mp-title").textContent === "Concept Art for Character Design" &&
+    !!doc.querySelector('.mp-mod.is-open[data-mp-module="M2.1"]'));
+  doc.querySelector(".mp-prev").click(); await sleep(60);
+  ok("r18: ← Stage 1 steps back", doc.querySelector(".mp-title").textContent === "Character Design Fundamentals");
+  ok("r18: the CTA is the accent Enroll pill",
+    doc.querySelector(".mp-cta").textContent === "Enroll in Term 1 →" &&
+    /\.mp-cta\{[\s\S]{0,120}?background-color:#E01A59;color:#FFFFFF;font-weight:600/.test(HTML));
+  doc.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await sleep(40);
+  ok("r18: Escape closes the modal and restores scrolling",
+    !doc.querySelector(".mp-overlay") && win.document.body.style.overflow === "");
+
+  // the artwork box is independent of everything on the curriculum side.
+  // Round 21: the pool is built lazily by artworkPool() and nothing paints it
+  // at render time any more, so ask for it explicitly.
+  const pool = win.eval("artworkPool().length");
+  const idx = () => win.eval("activeArtworkIndex");
+  win.eval("activeArtworkIndex=2");
+  doc.querySelectorAll("#app .rm-stage-card")[2]?.click();
+  ok("r17: clicking Stages cannot move the artwork index", idx() === 2);
+  win.eval("closeModulePreview()");
+  win.eval("rmState.termId='term-2'; render();");
+  await sleep(80);
+  ok("r17: switching Terms cannot reset the artwork index", idx() === 2);
+  win.eval("rmState.termId='term-1'; render();");
+  await sleep(80);
+  ok("r21: no inline artwork slides remain anywhere after a term switch",
+    doc.querySelectorAll("#app .rm-spot-slide").length === 0 &&
+    doc.querySelectorAll(".rm-spot-slide").length === 0 && pool > 10);
+  ok("r21: the artwork auto-advance timer is gone with the box",
+    !/rmArtworkTimer=setInterval\(/.test(HTML) && !/spotTouching\|\|spotHovered/.test(HTML));
+  ok("r21: neither caption pill nor View all artworks button survives in the column",
+    !doc.querySelector("#app .rm-spotlight-caption") &&
+    !doc.querySelector("#app .rm-spotlight-browse") &&
+    !doc.querySelector("#app .rm-spotlight"));
+  ok("r21: the gallery lightbox still frames art uncropped",
+    /object-fit:contain/.test(HTML) &&
+    /\.gallery-lb-card img\{[\s\S]{0,160}?max-height:74vh/.test(HTML) &&
+    !/\.gallery-lb-card img[^{]*\{[^}]*object-fit:cover/.test(HTML));
+}
+
+// ===== Round 15 — locked 36-module curriculum (now read through the modal) =====
+{
+  const docMod = doc.querySelector("#app");
+  ok("r15(T1): 4 compact Stage cards hold 13 real modules (3+3+3+4)", (()=>{
+    const cards = docMod.querySelectorAll(".rm-stage-card");
+    let total = 0;
+    for (const card of cards) {
+      card.click();
+      total += doc.querySelectorAll(".mp-overlay .mp-mod").length;
+      if (doc.querySelector(".mp-overlay")) win.eval("closeModulePreview()");
+    }
+    return cards.length === 4 && total === 13;
+  })());
+  ok("r15(T1): zero placeholder modules across the Stage modals", (()=>{
+    docMod.querySelectorAll(".rm-stage-card")[0].click();
+    const html = doc.querySelector(".mp-overlay").innerHTML;
+    win.eval("closeModulePreview()");
+    return !/Placeholder|Coming soon|dummy/i.test(html);
+  })());
+  docMod.querySelectorAll(".rm-stage-card")[0].click(); await sleep(60);
+  const mp = doc.querySelector(".mp-overlay");
+  ok("r15(T1): module rows carry a code, title and a session span",
+    /M1\.1/.test(mp.textContent) && /Shape Language & Silhouette Exploration/.test(mp.textContent) && /Sessions 1–2/.test(mp.textContent));
+  ok("r15: module preview shows OVERVIEW / SOFTWARE & TOOLS / MODULE OUTPUT",
+    /OVERVIEW/.test(mp.textContent) && /SOFTWARE & TOOLS/.test(mp.textContent) && /MODULE OUTPUT/.test(mp.textContent));
+  ok("r15: 2D concept modules keep Krita + MediBang Paint in the tool pills",
+    Array.from(mp.querySelectorAll(".mp-tool")).some(t => t.textContent === "Krita") &&
+    Array.from(mp.querySelectorAll(".mp-tool")).some(t => t.textContent === "MediBang Paint"));
+  ok("r15: the Stage stepper starts on Stage 1 with previous disabled",
+    mp.querySelector(".mp-prev").disabled === true && mp.querySelector(".mp-next").disabled === false);
+  win.eval("closeModulePreview()");
+}
+
+ok("tuition summary helper is one quiet line (round-5 declutter)", doc.querySelector("#app .rm-est-helper")?.textContent==="Pick a bundle and a delivery track. The total updates as you go.");
 const expectedPromoDetails=[
-  "Valid until Dec 15, 2026 • Save 15% on Term 1 tuition when reserving early.",
+  "Valid until Dec 27, 2026 • Save 15% on Term 1 tuition when reserving early.",
   "Standard base rate for a single 14-week term (42 sessions).",
   "10% OFF per student when enrolling with a friend or family member.",
   "12.5% OFF when bundling two terms together (84 sessions).",
@@ -362,22 +610,32 @@ const expectedPromoDetails=[
 ok("each promo has an info icon and an accessible hover tooltip with its exact terms", doc.querySelectorAll("#app .rm-pill-info").length===7 && JSON.stringify(Array.from(doc.querySelectorAll("#app .rm-pill-tooltip"),(tip)=>tip.textContent))===JSON.stringify(expectedPromoDetails));
 ok("selected promo terms remain visible below the promo grid for touch users", doc.querySelector("#app .rm-promo-detail")?.textContent===expectedPromoDetails[0]);
 ok("early-bird pricing shows the itemized base, discount, total, and savings", (()=>{const card=doc.querySelector("#app .rm-est");return card?.querySelector(".rm-save")?.textContent==="Save ₱3,790"&&card.querySelector(".base-amount")?.textContent==="₱25,270"&&card.querySelector(".base-amount")?.classList.contains("discounted")&&card.querySelector(".row.discount")?.textContent.includes("Early Bird Discount (15% OFF)")&&card.querySelector(".total")?.textContent==="₱21,480"&&card.querySelector(".rm-savings-pill")?.textContent==="You save ₱3,790";})());
-ok("roadmap spotlight starts with one artwork and one dot per stage", doc.querySelectorAll("#app .rm-spotlight-image").length===1 && doc.querySelectorAll("#app .rm-spotlight-dot").length===4);
+// Round 21: the inline slide strip is gone; the pill opens the same pool.
+ok("roadmap: Student Works opens the full deduplicated pool (one item per artwork)", (()=>{
+  const pool=win.eval("artworkPool().length");
+  const gallery=win.eval("TERM_GALLERY.length");
+  doc.querySelector("#app #rm-student-works")?.click();
+  const n=doc.querySelectorAll(".artwork-browser .home-gallery-item").length;
+  win.eval("closeArtworkBrowser()");
+  return pool>=gallery && pool>10 && n===pool && pool>0;
+})());
 const spotlight=doc.querySelector("#app .rm-spotlight");
-doc.querySelectorAll("#app .rm-mod")[1]?.click();
-ok("roadmap stage-row click selects its matching artwork", spotlight?.querySelector(".rm-spotlight-image")?.getAttribute("src")==="/art/pinnading-character-process-csda-png.webp" && doc.querySelectorAll("#app .rm-mod")[1]?.getAttribute("aria-pressed")==="true");
-spotlight?.querySelector(".rm-spotlight-next")?.click();
-ok("roadmap next arrow advances the selected stage", spotlight?.querySelector(".rm-spotlight-image")?.getAttribute("src")==="/art/sea-slugs-character-sheet-csda-png.webp");
-spotlight?.querySelector('.rm-spotlight-dots [data-spotlight-stage="3"]')?.click();
-ok("roadmap pagination dots select their stage", doc.querySelectorAll("#app .rm-mod")[3]?.getAttribute("aria-pressed")==="true");
-spotlight?.focus();
-spotlight?.dispatchEvent(new win.KeyboardEvent("keydown",{key:"ArrowLeft",bubbles:true,cancelable:true}));
-ok("roadmap keyboard arrows navigate the spotlight", doc.querySelectorAll("#app .rm-mod")[2]?.getAttribute("aria-pressed")==="true");
-const dispatchPointer=(type,x)=>spotlight?.dispatchEvent(new win.MouseEvent(type,{clientX:x,button:0,bubbles:true,cancelable:true}));
-dispatchPointer("pointerdown",100); dispatchPointer("pointermove",130); dispatchPointer("pointerup",130);
-ok("roadmap ignores swipes shorter than 40px", doc.querySelectorAll("#app .rm-mod")[2]?.getAttribute("aria-pressed")==="true");
-dispatchPointer("pointerdown",145); dispatchPointer("pointermove",100); dispatchPointer("pointerup",100);
-ok("roadmap swipe of 40px or more advances the spotlight", doc.querySelectorAll("#app .rm-mod")[3]?.getAttribute("aria-pressed")==="true");
+const artIndex=()=>win.eval("activeArtworkIndex");
+const poolSize=win.eval("RM_ARTWORK_POOL.length");
+const idxAt=artIndex(); const artIndexKeep=()=>artIndex();
+artIndexKeep();
+doc.querySelectorAll("#app .rm-stage-card")[1]?.click();
+ok("clicking a Stage opens its modal and never moves the artwork", !!doc.querySelector(".mp-overlay") && artIndex()===idxAt);
+win.eval("closeModulePreview()");
+ok("r21: the inline artwork box and its single gallery button are gone",
+  !spotlight && !doc.querySelector("#app .rm-spotlight-browse"));
+// r21: the inline artwork box this exercised no longer exists.
+// r21: the inline artwork box this exercised no longer exists.
+/* Round 21 removed the inline artwork box, so nothing in this column can be
+   swiped or auto-advanced any more. The remaining contract is absence. */
+ok("r21: the syllabus column exposes no swipe or auto-advance surface",
+  !doc.querySelector("#app .rm-spotlight") &&
+  !/spotDeltaX/.test(HTML) && !/spotPaused/.test(HTML) && !/rmArtworkTimer/.test(HTML));
 doc.querySelector('#app [data-rmp="single"]')?.click();
 ok("tuition summary updates the active promo detail and removes the zero-savings badge", doc.querySelector("#app .rm-promo-detail")?.textContent===expectedPromoDetails[1]&&!doc.querySelector("#app .rm-save"));
 doc.querySelector('#app [data-rmp="early_bird"]')?.click();
@@ -427,11 +685,12 @@ ok("legal: Privacy tab shows Privacy Policy content", /Privacy Policy/.test(doc.
 doc.querySelectorAll(".legal-pop").forEach(p => p.querySelector(".pop-x")?.click());
 await sleep(80);
 ok("legal: close button removes the modal", !doc.querySelector(".legal-pop"));
-ok("chrome: home icon shows on a non-landing screen", doc.querySelector("#home-btn")?.classList.contains("show"));
+ok("chrome: the roadmap carries one top-left back pill instead", !!doc.querySelector("#app .rm-topbar .rm-back"));
 ok("roadmap: heading present (no standalone 'The 2027 terms')", !/The 2027 terms/.test(doc.querySelector("#app").textContent));
-ok("roadmap: enrollment-opens nudge on upcoming terms (recommendation #3)", /Enrollment opens/.test(doc.querySelector("#app").textContent));
-ok("roadmap mini gallery offers an all-artworks browser", !!doc.querySelector(".rm-spotlight-browse"));
-doc.querySelector(".rm-spotlight-browse")?.click(); await sleep(80);
+ok("roadmap: upcoming terms say OPENS <date> in their badge (no duplicate nudge line)", /TERM 2 · OPENS/.test(doc.querySelector("#app").textContent));
+ok("roadmap chrome offers the all-artworks browser (Student Works)",
+  !!doc.querySelector("#app .rm-topbar #rm-student-works"));
+doc.querySelector("#app #rm-student-works")?.click(); await sleep(80);
 ok("roadmap artwork browser opens on demand", !!doc.querySelector(".artwork-browser[role='dialog']"));
 ok("roadmap artwork browser includes all uploaded WebP artworks", (() => {
   const sources = [...doc.querySelectorAll(".artwork-browser .home-gallery-item img")]
@@ -467,68 +726,71 @@ await sleep(40);
 ok("closing an artwork lightbox keeps the all-artworks browser open", !!doc.querySelector(".artwork-browser") && !doc.querySelector(".gallery-lb"));
 doc.querySelector(".artwork-browser-close")?.click(); await sleep(40);
 ok("roadmap artwork browser closes without leaving the roadmap", !doc.querySelector(".artwork-browser") && !!doc.querySelector(".rm-track"));
-ok("mobile milestone labels wrap into separate halves", /@media\(max-width:520px\)\{[\s\S]*?\.tl-lbl\{width:50%;white-space:normal;transform:none/.test(HTML));
+ok("r19: term-detail milestone bar deleted with the view (no .tl-lbl rules)", !/\.tl-lbl/.test(HTML));
 
-doc.querySelector("#rm-syllabus")?.click(); await sleep(120);            // → term detail
-ok("term detail: single-column syllabus layout (.term-layout, no .term-side)", !!doc.querySelector("#app .term-layout") && !!doc.querySelector("#app .term-main") && !doc.querySelector("#app .term-side"));
-ok("term detail hides the artwork wall to keep syllabus pages light", !doc.querySelector("#app .term-gallery") && !doc.querySelector("#app .home-gallery-grid"));
-ok("term detail: NO Tuition Summary in this window (redundant)", !/Tuition Summary/.test(doc.querySelector("#app .term-layout")?.textContent || ""));
-ok("term detail: 'Build course workflow' button removed from syllabus", !doc.querySelector("#app .term-layout .btn-wf"));
-ok("term detail: perk pill badge in header (studio lab access)", /Free Off-Peak Studio Lab Access at Upper Bonifacio Studio/.test(doc.querySelector("#app").textContent));
-ok("term detail: curriculum flow — 4 rows + 4 thumbnails", doc.querySelectorAll("#app .curr-row").length === 4 && doc.querySelectorAll("#app .curr-thumb svg").length === 4);
-ok("term detail: curriculum module dates + days (no 'Final' word)", (() => {
-  const t = doc.querySelector("#app").textContent;
-  return !/Final:/.test(t) && /Curriculum/.test(t) && /Mon · Wed · Fri/.test(t);
-})());
-ok("term detail: timeline — 2 milestone markers", doc.querySelectorAll("#app .tl-dot").length === 2 && /Week 7 · Midterms/.test(doc.querySelector("#app").textContent) && /Week 12 · Final Projects/.test(doc.querySelector("#app").textContent));
-// The milestone markers carry the campaign anchors — the same dates the
-// payment plan bills against — written the way a parent reads them.
+// ===== Round 19 — landing "Enroll now" is the only doorway into enrollment =====
 {
-  const term = serverTerms[0];
-  const ms = serverMilestones(term);
-  const t = doc.querySelector("#app").textContent || "";
-  ok("term detail: week-7 milestone shows the campaign anchor date",
-    t.includes(serverFormatDate(ms.mid)) && t.includes("Week 7 · Midterms"));
-  ok("term detail: week-12 milestone shows the campaign anchor date",
-    t.includes(serverFormatDate(ms.final)) && t.includes("Week 12 · Final Projects"));
-  ok("term detail: term range reads in long format",
-    t.includes(`${serverFormatDate(term.startDate)} – ${serverFormatDate(term.endDate)}`));
-  ok("term detail: no raw ISO date is shown to the user",
-    !/\b20\d\d-\d\d-\d\d\b/.test(t));
+  goHome(); await sleep(120);
+  const enrollCta = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Enroll now/.test(b.textContent || ""));
+  enrollCta?.click(); await sleep(200);
+  const ov = doc.querySelector(".ep-overlay");
+  ok("r19: landing Enroll now lands on the Studio Pipeline", !!doc.querySelector(".rm-track") && doc.body.classList.contains("screen-roadmap"));
+  ok("r19: landing Enroll now opens the enrollment form as a modal", !!ov && !!doc.querySelector(".ep-card .ep-shell"));
+  ok("r19: the modal is pre-configured for the ACTIVE term (Term 1 in Dec 2026)",
+    /TERM 1 •/.test(doc.querySelector(".ep-overlay .mp-kicker")?.textContent || "") &&
+    /Character Concept Design/.test(doc.querySelector(".ep-overlay .mp-title")?.textContent || ""));
+  ok("r19: the active term is selected on the pipeline behind the modal",
+    doc.querySelector("#app .rm-stage.selected")?.textContent.includes("Character Concept Design"));
+  ok("r19: the form opens on step 1 of 4 with the live tuition summary",
+    !!doc.querySelector(".ep-overlay .steps") && !!doc.querySelector(".ep-overlay .enroll-summary"));
+  win.eval("closeEnrollModal()"); await sleep(120);
+  ok("r19: closing the form leaves the visitor on the Studio Pipeline, term still selected",
+    !doc.querySelector(".ep-overlay") && !!doc.querySelector("#app .rm-track") &&
+    !!doc.querySelector("#app .rm-stage.selected") && doc.body.classList.contains("screen-roadmap"));
+  ok("r19: every Stage modal still works after closing enrollment",
+    (() => { doc.querySelector("#app .rm-stage-card")?.click(); return !!doc.querySelector(".mp-overlay"); })());
+  win.eval("closeModulePreview()"); await sleep(60);
+  ok("r21: no inline artwork slides are rebuilt when a Stage modal opens",
+    doc.querySelectorAll("#app .rm-spot-slide").length === 0 &&
+    doc.querySelectorAll(".rm-spot-slide").length === 0 &&
+    win.eval("artworkPool().length") > 10);
 }
-ok("term detail: no separate milestones section (milestones-row removed)", !doc.querySelector(".milestones-row"));
-ok("term detail: NO 'Where to read policies' pointer", !/Where to read policies/.test(doc.querySelector("#app").textContent));
-ok("term detail: back button jumps to masterclass roadmap ('← Back to masterclass roadmap')", /← Back to masterclass roadmap/.test(doc.querySelector(".back-btn")?.textContent || ""));
-ok("term detail: back button is larger/prominent (.back-btn, 16px)", /\.back-btn\{[^}]*font-size:16px/.test(HTML));
-ok("term detail: policies & payment NOT shown here (only in enroll)", (() => {
-  const t = doc.querySelector("#app").textContent;
-  return !/Withdrawal|Payment order|Do not send money|Security Bank|0000007820893/.test(t);
-})());
-ok("term detail: clock status badge present (countdown or in-progress)", !!doc.querySelector(".tld-pill-clock"));
-ok("term detail: clock badge reads 'Starts in' (countdown) or 'Term in progress'", /Starts in|Term in progress/.test(doc.querySelector(".tld-pill-clock")?.textContent || ""));
-ok("term detail: readable start–end dates (no raw ISO)", (() => {
-  const t = doc.querySelector("#app").textContent;
-  return /January|February|March|April|May|June|July|August|September|October|November|December/.test(t) && !/\d{4}-\d{2}-\d{2}/.test(t);
-})());
-ok("term detail: no bank name shown in app", !/Security Bank/.test(doc.querySelector("#app").textContent));
-ok("term detail: no account number shown in app", !/0000007820893/.test(doc.querySelector("#app").textContent));
+
+// ===== Round 19 — the schedule resolver behind "Enroll now" =====
+{
+  const resolver = (iso) => win.eval(`getActiveEnrollmentTerm(new Date("${iso}"))`);
+  const t1 = resolver("2026-12-07T00:00:00+08:00");
+  const t2 = resolver("2027-05-10T00:00:00+08:00");
+  const t2End = resolver("2027-08-29T23:59:59+08:00");
+  const t3 = resolver("2027-08-30T00:00:00+08:00");
+  ok("r19 resolver: Term 1 is active before 2027-05-10", t1.termNumber === 1 && t1.term.index === 1 && /Character Concept Design/.test(t1.term.name));
+  ok("r19 resolver: Term 2 opens 2027-05-10 in Manila time", t2.termNumber === 2 && /Original Content Production/.test(t2.term.name));
+  ok("r19 resolver: Term 2 is still active up to 2027-08-29 23:59:59", t2End.termNumber === 2);
+  ok("r19 resolver: Term 3 opens 2027-08-30 in Manila time", t3.termNumber === 3 && /Animation Production/.test(t3.term.name));
+  ok("r19 resolver: the term window table is declared once, newest first",
+    /ACTIVE_TERM_WINDOWS=\[\s*\{termNumber:3, from:"2027-08-30T00:00:00\+08:00"\},\s*\{termNumber:2, from:"2027-05-10T00:00:00\+08:00"\}/.test(HTML));
+  ok("r19 resolver: ?previewTerm=1|2|3 overrides the clock for QA",
+    /function previewTermOverride\(\)\{[\s\S]{0,220}?previewTerm=\(1\|2\|3\)/.test(HTML) &&
+    /if\(preview\)\{ termNumber=preview; \}/.test(HTML));
+}
 
 // ======================= ENROLL — reached via roadmap "Reserve Seat" CTA (no bank) =======================
 // Back to the roadmap hub, then Reserve Seat on the active term → enroll wizard.
-doc.querySelector(".back-btn")?.click(); await sleep(100);
-Array.from(doc.querySelectorAll("#app button")).find((b) => /Reserve Seat with/.test(b.textContent))?.click(); // "Reserve Seat with ..." CTA
-await sleep(100);
+doc.querySelector("#app #rm-reserve")?.click(); await sleep(200);   // Tuition Summary → enroll modal
+ok("r19: Reserve Seat on the pipeline opens the enrollment modal", !!doc.querySelector(".ep-overlay .enroll-summary"));
+await sleep(60);
 const setVal = (id, v) => { const n = doc.getElementById(id); if (!n) return; n.value = v; n.dispatchEvent(new win.Event("input", { bubbles: true })); };
 setVal("e-student", "Test Student");
+setVal("e-phone", "0917 123 4567");
 setVal("e-parent", "Ana Dela Cruz");
 setVal("e-email", "ana@example.com");
-const conts = () => Array.from(doc.querySelectorAll(".foot button")).find((b) => b.textContent === "Continue");
+const conts = () => Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => b.textContent === "Continue");
 conts()?.click(); await sleep(80); // step 0 -> 1 (plan)
 // Task J — selecting "Individual Modules" opens a module-selection popup;
-// closing it updates the tuition breakdown realtime.
+// closing it updates the tuition breakdown realtime (then back to Early Bird).
 const _modsPlan = doc.querySelector("[data-ep='modules']");
 if (_modsPlan) {
-  _modsPlan.click(); await sleep(120);
+  _modsPlan.click(); await sleep(160);
   ok("taskJ modules: selecting Individual Modules opens a module-selection popup", !!doc.querySelector(".mod-pop"));
   const _modBtns = doc.querySelectorAll(".mod-pop .mod-list .wf-mod");
   if (_modBtns.length >= 2) {
@@ -536,35 +798,37 @@ if (_modsPlan) {
     _modBtns[1].click(); await sleep(40);
     ok("taskJ modules: popup shows a realtime running total", /\d/.test(doc.querySelector(".mod-pop .mod-foot")?.textContent || ""));
   }
-  doc.querySelector(".mod-pop .pop-x")?.click(); await sleep(120);
+  doc.querySelector(".mod-pop .pop-x")?.click(); await sleep(160);
   ok("taskJ modules: closing the popup removes it", !doc.querySelector(".mod-pop"));
+  doc.querySelector(".ep-overlay [data-ep='earlyBird']")?.click(); await sleep(180);
 }
-conts()?.click(); await sleep(80); // step 1 -> 2 (payment)
-await sleep(80);
-ok("enroll payment step reached (payment schedule shown)", /Payment schedule|Prospective payment schedule|No payments online/.test(doc.querySelector("#app").textContent));
-ok("enroll payment: no bank name in app", !/Security Bank/.test(doc.querySelector("#app").textContent));
-ok("enroll payment: no account number in app", !/0000007820893/.test(doc.querySelector("#app").textContent));
-ok("enroll payment: value-added perk shown", /free facility use|Value-added/.test(doc.querySelector("#app").textContent));
+conts()?.click(); await sleep(160); // step 1 -> 2 (payment)
+await sleep(120);
+const panelText = () => doc.querySelector(".ep-overlay")?.textContent || "";
+ok("enroll payment step reached (payment schedule shown)", /Payment schedule|Prospective payment schedule|No payments online/.test(panelText()));
+ok("enroll payment: no bank name in app", !/Security Bank/.test(panelText()));
+ok("enroll payment: no account number in app", !/0000007820893/.test(panelText()));
+ok("enroll payment: value-added perk shown", /free facility use|Value-added/.test(panelText()));
 // Due dates are shown the way a parent reads them, never as raw ISO.
 ok("enroll payment: due dates are in long format", (() => {
-  const rows = Array.from(doc.querySelectorAll("#app .es-pay")).map((n) => n.textContent || "");
+  const rows = Array.from(doc.querySelectorAll(".ep-overlay .es-pay")).map((n) => n.textContent || "");
   const withDates = rows.filter((r) => /due|·/.test(r));
   if (!withDates.length) return false;
   return withDates.every((r) => !/\b20\d\d-\d\d-\d\d\b/.test(r));
 })());
 
 // ---- step 2 -> 3 (review) : policies + reading emphasis before submit ----
-conts()?.click(); await sleep(90);
-ok("enroll review: reached review step (Submit enrollment button)", /Submit enrollment/.test(doc.querySelector("#app").textContent));
-ok("enroll review: policies emphasized - read before submit", /Please read before you submit/.test(doc.querySelector("#app").textContent));
+conts()?.click(); await sleep(160);
+ok("enroll review: reached review step (Submit enrollment button)", /Submit enrollment/.test(panelText()));
+ok("enroll review: policies emphasized - read before submit", /Please read before you submit/.test(panelText()));
 ok("enroll review: policies content shown (non-stackable, withdrawal, refunds, payment order)", (() => {
-  const t = doc.querySelector("#app").textContent;
+  const t = panelText();
   return /Non-stackable/.test(t) && /Withdrawal/.test(t) && /Refunds/.test(t) && /Payment/.test(t);
 })());
 ok("enroll review: acknowledgment checkbox present", !!doc.querySelector("#e-policy"));
 // parent fields were filled on step 0; submit should stay disabled until the checkbox is checked
 await sleep(40);
-const subBtn = () => Array.from(doc.querySelectorAll(".foot button")).find((b) => /Submit enrollment/.test(b.textContent));
+const subBtn = () => Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => /Submit enrollment/.test(b.textContent));
 ok("enroll review: submit disabled until policies acknowledged", subBtn()?.disabled === true);
 const cb = doc.querySelector("#e-policy");
 cb.checked = true; cb.dispatchEvent(new win.Event("input", { bubbles: true }));
@@ -578,13 +842,20 @@ ok("enroll: realtime tuition summary recomputes from enroll state", /function re
 
 // Round 8: Done returns to the landing page; Check email opens CSDA's
 // confirmation response to the recipient (the parent/guardian email).
-ok("r8: enrollment 'Done' button returns to the landing page (screen=home)", /done-btn"\)\.onclick=\(\)=>\{[^}]*screen="home"/.test(HTML) && /done-btn"\)\.onclick[\s\S]{0,120}?render\(\)/.test(HTML));
+ok("r19: enrollment 'Done' closes the modal onto the Studio Pipeline", /done-btn"\)\.onclick=\(\)=>\{ enroll=null; closeEnrollModal\(\); render\(\); scrollTop\(\); \}/.test(HTML));
 ok("r8: enrollment inbox is the registrar's gmail", /enrollmentInbox:"horizonenrollments\.csda@gmail\.com"/.test(HTML));
 
 // ===== Check email shows the confirmation the recipient received ==========
 // It opens the email CSDA sent the parent — From CSDA, To the parent's
 // address — not a mailto that asks the parent to write to themselves.
-ok("r10: 'Check email' opens the received-email preview, not a mailto", /check-email-btn"\)\.onclick=\(\)=>\{\s*openCheckEmailPop\(r\)/.test(HTML) && !/check-email-btn"\)\.onclick[\s\S]{0,200}?mailto:/.test(HTML));
+// r22: "Check email" now opens the recipient's own inbox (pre-targeted to
+// their address) AND still shows the in-app copy of the message. It is never a
+// bare mailto:, and never a generic mail.google.com URL.
+ok("r22: 'Check email' opens the recipient's own provider inbox, not a mailto",
+  /check-email-btn"\)\.onclick=\(\)=>\{\s*openRecipientEmail\(recip\);/.test(HTML) &&
+  /function openRecipientEmail\(recipientEmail\)/.test(HTML) &&
+  !/check-email-btn"\)\.onclick[\s\S]{0,200}?mailto:/.test(HTML) &&
+  !/https:\/\/mail\.google\.com\/mail\/\?authuser=/.test(HTML.replace(/mail\.google\.com\/mail\/u\/\?authuser=/g, "")));
 ok("r10: the preview is built by familyEmailHtml(r)", /function familyEmailHtml\(r\)/.test(HTML) && /openCheckEmailPop[\s\S]{0,1400}?familyEmailHtml\(r\)/.test(HTML));
 ok("r10: the preview is addressed from CSDA to the recipient", /mail-row[\s\S]{0,400}?From[\s\S]{0,200}?To/.test(HTML));
 ok("r10: the preview's sender and reply-to come from the server's email metadata",
@@ -601,7 +872,17 @@ ok("r10: 'Reply to CSDA' replies to the school inbox, not the parent",
 ok("dev: Nino Jose B. Seriosa credited as developer & concept (source + footer)", /Developer & concept: Nino Jose B\. Seriosa/.test(HTML) && /Developed & conceptualized by Nino Jose B\. Seriosa/.test(HTML));
 
 // ======================= ROADMAP WINDOW — pool/FAQ no longer below the roadmap =======================
-doc.querySelector("#home-btn")?.click(); await sleep(80);
+// Leave the enroll wizard first (Done returns to the landing), then re-enter
+// the roadmap via the hero CTA.
+{
+  // Reset through the same globals the wizard uses, then re-enter via the hero.
+  const w2 = win;
+  w2.enroll = undefined;
+  try { w2.eval('enroll=null; screen="home"; openTermId=null; render();'); } catch (e) {}
+  await sleep(160);
+}
+if(!doc.querySelector(".hero-text")){ goHome(); await sleep(160); }
+if(!doc.querySelector(".hero-text")){ win.eval('screen="home"; render();'); await sleep(160); }
 const navBtn2 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
 navBtn2?.click(); await sleep(120);   // hero Navigate button → roadmap (hub)
 ok("roadmap: pipeline removed (no pipe-graph)", !doc.querySelector(".pipe-graph"));
@@ -611,9 +892,19 @@ ok("roadmap: pool announcement NOT below the roadmap window", !doc.querySelector
 ok("roadmap: no automatic-updates pool footer text", !/automatic updates/i.test(doc.querySelector("#app").textContent));
 
 // ======================= NON-ACTIVE TERM (Term 2) — Tuition Summary CTA becomes "Join the pool" =======================
-doc.querySelectorAll(".rm-stage")[1].click(); // Term 2 (not yet open for enrollment)
+if(!doc.querySelector(".rm-stage")){ goHome(); await sleep(120);
+  const _n = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
+  _n?.click(); await sleep(140);
+}
+doc.querySelectorAll(".rm-stage")[1]?.click(); // Term 2 (not yet open for enrollment)
 await sleep(140);
-ok("term2: changing terms loads that term's spotlight artwork", doc.querySelector("#app .rm-spotlight-image")?.getAttribute("src")==="/art/axetransparent-3d-asset-csda-png.webp");
+// Round 21: there is no inline artwork surface left to be coupled to a term,
+// so the pool is simply no longer painted into the roadmap at all.
+ok("term2: changing terms never paints the artwork pool into the roadmap", (()=>{
+  return doc.querySelectorAll("#app .rm-spot-slide").length===0 &&
+    doc.querySelectorAll("#app .rm-spotlight").length===0 &&
+    win.eval("RM_ARTWORK_POOL.length")>10;
+})());
 ok("term2: non-active term still renders the roadmap Tuition Summary", /Tuition Summary/.test(doc.querySelector("#app .rm-est")?.textContent || ""));
 ok("term2: Tuition Summary 'Reserve Seat' CTA becomes 'Join the pool'", /Join the pool/.test(doc.querySelector("#app #rm-reserve")?.textContent || ""));
 ok("term2: pool form NOT inline in the Tuition Summary", !doc.querySelector("#app .rm-est input"));
@@ -635,9 +926,9 @@ await sleep(40);
 ok("term2: closing the pool popup removes it", !doc.querySelector(".legal-pop"));
 
 // ======================= HOME ICON RETURNS TO LANDING =======================
-doc.querySelector("#home-btn")?.click();
+goHome();
 await sleep(120);
-ok("home icon: returns to the landing from a term screen", !!doc.querySelector(".hero-text") && doc.querySelectorAll(".term-poster").length === 0);
+ok("back pill: returns to the landing from a term screen", !!doc.querySelector(".hero-text") && doc.querySelectorAll(".term-poster").length === 0);
 
 // ======================= SUBTLE HOVER ON EVERY INTERACTIVE ELEMENT =======================
 ok("hover: global subtle hover transition defined for interactive elements", /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn)\b[^}]*transition:transform .15s/.test(HTML) && /\.(cta-box|btn|tab|chip|mtag|opt|term-poster|back-btn):hover\{[^}]*translateY\(-2px\)/.test(HTML));
@@ -695,24 +986,21 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
 // recipient got, then press Done and make sure we are back on the landing
 // page.
 {
-  doc.querySelector("#home-btn")?.click(); await sleep(100);
-  const nav3 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
-  nav3?.click(); await sleep(140);
-  // Pick Term 1 (the term that is open for enrollment) before opening its
-  // syllabus — earlier checks left the roadmap on Term 2.
-  doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(140);
-  doc.querySelector("#rm-syllabus")?.click(); await sleep(160);
-  Array.from(doc.querySelectorAll("#app .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
-  await sleep(160);
+  // Round 19: "Enroll now" is the whole doorway — it resolves the active term,
+  // lands on the Studio Pipeline and opens that term's form in one press.
+  win.eval("closeEnrollModal(); enroll=null; screen=\"home\"; render();"); await sleep(160);
+  Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
+  await sleep(250);
 
   setVal("e-student", "Preview Student");
+  setVal("e-phone", "0917 123 4567");
   setVal("e-parent", "Preview Parent");
   setVal("e-email", "preview@example.com");
 
-  const cont = () => Array.from(doc.querySelectorAll(".foot button")).find((b) => b.textContent === "Continue");
-  cont()?.click(); await sleep(100);   // step 0 -> 1 (plan)
-  cont()?.click(); await sleep(140);   // step 1 -> 2 (payment)
-
+  const cont = () => Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => b.textContent === "Continue");
+  cont()?.click(); await sleep(300);   // step 0 -> 1 (plan)
+  cont()?.click(); await sleep(300);   // step 1 -> 2 (payment)
+  await sleep(100);
   // Pick the 3-installment plan so the preview shows the 50/30/20 split.
   const schedSel = doc.getElementById("e-sched2") || doc.getElementById("e-sched");
   ok("confirmation: the payment schedule can be set to the 3-installment plan",
@@ -720,22 +1008,22 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
   if (schedSel) {
     schedSel.value = "installments";
     schedSel.dispatchEvent(new win.Event("change", { bubbles: true }));
-    await sleep(120);
+    await sleep(200);
   }
-  const rows = Array.from(doc.querySelectorAll("#app .es-pay")).map((n) => (n.textContent || "").replace(/\s+/g, " ").trim());
+  const rows = Array.from(doc.querySelectorAll(".ep-overlay .es-pay")).map((n) => (n.textContent || "").replace(/\s+/g, " ").trim());
   ok("confirmation: the enrollment screen shows the 50/30/20 split with long dates",
     rows.some((r) => /50% down/.test(r)) &&
       rows.some((r) => /30% mid-term/.test(r) && /February 22, 2027/.test(r)) &&
       rows.some((r) => /20% final/.test(r) && /March 29, 2027/.test(r)));
 
-  cont()?.click(); await sleep(140);   // step 2 -> 3 (review)
+  cont()?.click(); await sleep(300);   // step 2 -> 3 (review)
   const ack = doc.querySelector("#e-policy");
   if (ack) { ack.checked = true; ack.dispatchEvent(new win.Event("change", { bubbles: true })); }
-  await sleep(60);
-  Array.from(doc.querySelectorAll(".foot button")).find((b) => /Submit enrollment/.test(b.textContent || ""))?.click();
-  await sleep(300);
+  await sleep(100);
+  Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => /Submit enrollment/.test(b.textContent || ""))?.click();
+  await sleep(500);
 
-  const conf = doc.querySelector("#app .conf");
+  const conf = doc.querySelector(".ep-overlay .conf, .ep-card .conf");
   ok("confirmation: the seat is confirmed with a reference number", !!conf && !!conf.querySelector(".ref"));
   ok("confirmation: 'Done' and 'Check email' are both offered",
     !!doc.getElementById("done-btn") && !!doc.getElementById("check-email-btn"));
@@ -773,37 +1061,35 @@ ok("landing: CTA row and countdown span the shared column measure", (() => {
 
   // --- Done goes back to the landing page ---
   doc.getElementById("done-btn")?.click(); await sleep(160);
-  ok("confirmation: 'Done' returns to the landing page",
-    !doc.querySelector("#app .conf") && !!doc.querySelector(".hero-text") && !doc.querySelector("#app .steps"));
+  ok("r19: 'Done' closes the modal and leaves the Studio Pipeline (active term selected)",
+    !doc.querySelector(".ep-overlay") && !!doc.querySelector("#app .rm-track") &&
+    !!doc.querySelector("#app .rm-stage.selected"));
 
   // --- When the email was never sent, it must not read as delivered ---
   {
     const realFetch = win.fetch;
     win.fetch = async () => ({ ok: true, json: async () => ({ ok: true, reference: "CSDA-2027-NOMAIL", emails: { familySent: false, registrarSent: false } }) });
-    doc.querySelector("#home-btn")?.click(); await sleep(120);
-    const nav4 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
-    nav4?.click(); await sleep(140);
-    doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(140);
-    doc.querySelector("#rm-syllabus")?.click(); await sleep(160);
-    Array.from(doc.querySelectorAll("#app .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
-    await sleep(160);
+    win.eval("closeEnrollModal(); enroll=null; screen=\"home\"; render();"); await sleep(160);
+    Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /^Enroll now/i.test((b.textContent || "").trim()))?.click();
+    await sleep(250);
     setVal("e-student", "No Mail Student");
+    setVal("e-phone", "0917 123 4567");
     setVal("e-parent", "No Mail Parent");
     setVal("e-email", "nomail@example.com");
-    const cont2 = () => Array.from(doc.querySelectorAll(".foot button")).find((b) => b.textContent === "Continue");
+    const cont2 = () => Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => b.textContent === "Continue");
     cont2()?.click(); await sleep(100);
     cont2()?.click(); await sleep(140);
     cont2()?.click(); await sleep(140);
     const ack2 = doc.querySelector("#e-policy");
     if (ack2) { ack2.checked = true; ack2.dispatchEvent(new win.Event("change", { bubbles: true })); }
     await sleep(60);
-    Array.from(doc.querySelectorAll(".foot button")).find((b) => /Submit enrollment/.test(b.textContent || ""))?.click();
+    Array.from(doc.querySelectorAll(".ep-foot button")).find((b) => /Submit enrollment/.test(b.textContent || ""))?.click();
     await sleep(300);
 
     const btn = doc.getElementById("check-email-btn");
     ok("confirmation: an unsent email is not presented as delivered",
       !!btn && btn.textContent.trim() === "Preview email" &&
-        /could not be sent/i.test(doc.querySelector("#app .conf")?.textContent || ""));
+        /could not be sent/i.test(doc.querySelector(".ep-card .conf")?.textContent || ""));
     btn?.click(); await sleep(160);
     const card2 = doc.querySelector(".mail-card");
     ok("confirmation: the preview of an unsent email says so",

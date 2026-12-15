@@ -75,20 +75,26 @@ ok("roadmap: header description mentions 14-week terms", /14-week term/.test(tex
 // ---- Pipeline track ----
 ok("roadmap: 3 stage cards rendered", doc.querySelectorAll(".rm-stage").length === 3);
 ok("roadmap: Term 1 stage is selected by default", doc.querySelectorAll(".rm-stage.selected").length === 1);
-ok("roadmap: stage shows Stage 01/02/03 labels", /Stage 01/.test(text()) && /Stage 02/.test(text()) && /Stage 03/.test(text()));
+ok("roadmap: stage selector drops the Stage 0N ornament (round-5 declutter)", !/Stage 01 →/.test(text()) && doc.querySelectorAll(".rm-stage").length === 3);
 ok("roadmap: term names rendered", /Character Concept Design to 3D/.test(text()) && /Original Content Production and Worldbuilding/.test(text()) && /Animation Production: 2D to 3D/.test(text()));
 ok("roadmap: term dates rendered", /January 11, 2027/.test(text()));
 ok("roadmap: portfolio deliverable shown per stage", doc.querySelectorAll(".rm-milestone").length === 3);
 
 // ---- Curriculum (left) ----
 ok("roadmap: curriculum breakdown panel present", !!doc.querySelector(".rm-left"));
-ok("roadmap: active term has 4 module rows", doc.querySelectorAll(".rm-left .rm-mod").length === 4);
+ok("roadmap(r18): active term has 4 compact Stage cards and zero inline module rows",
+  doc.querySelectorAll(".rm-left .rm-stage-card").length === 4 &&
+  doc.querySelectorAll(".rm-left .rm-module-row").length === 0);
 ok("roadmap: module names rendered (fundamentals + 3D)", /Character Design Fundamentals/.test(text()) && /3D Character Build and Rig/.test(text()));
 ok("roadmap: module meta shows sessions + mode", /7 sessions · Online/.test(text()));
-ok("roadmap: free off-peak lab chip shown", /Free Off-Peak Studio Lab Access/.test(text()));
-ok("roadmap: end-of-term milestone shown", /End-of-Term Milestone/.test(text()));
-ok("roadmap: 'View full syllabus' button present", !!doc.querySelector("#rm-syllabus"));
-ok("roadmap(r8): 'View full syllabus' is a prominent chip button (accent bg, bold, padded, not a 12px underline)", /\.rm-syllabus\{[^}]*background:var\(--accent\)/.test(HTML) && /\.rm-syllabus\{[^}]*font-weight:800/.test(HTML) && /\.rm-syllabus\{[^}]*padding:clamp\(/.test(HTML) && !/\.rm-syllabus\{[^}]*font-size:12px/.test(HTML));
+ok("roadmap: the redundant off-peak chip is gone from the left card head (it lives on the term detail)", !doc.querySelector(".rm-chip"));
+ok("roadmap: end-of-term milestone is still surfaced (as the portfolio deliverable)", /Portfolio Deliverable/.test(text()) && /End-of-Term Milestone|Portfolio Deliverable/.test(HTML));
+ok("roadmap(r13/r17): footer CTA AND header 'Full syllabus' link are both gone; the drawer is the surface", !doc.querySelector("#rm-syllabus") && !doc.querySelector("#rm-syllabus-link") && !/Full syllabus/.test(doc.querySelector("#app").textContent));
+// Round 21: the artwork frame left the syllabus column. What matters now is
+// that the gallery it opened is still reachable and still shows uncropped art.
+ok("roadmap(r21): the artwork gallery is reachable from the chrome and shows uncropped art",
+  /\.gallery-lb-card img\{[\s\S]{0,200}?object-fit:contain/.test(HTML) &&
+  /worksBtn\.onclick=\(\)=>openArtworkBrowser\(\)/.test(HTML));
 
 // ---- Estimator (right) ----
 ok("roadmap: estimator panel present", !!doc.querySelector(".rm-est"));
@@ -100,7 +106,7 @@ ok("roadmap: test-drive toggle rendered", !!doc.querySelector("[data-rmt]"));
 ok("roadmap: price total rendered with ₱", /₱/.test(doc.querySelector(".rm-price")?.textContent || ""));
 ok("roadmap: regular price shown for discounted plan", /Regular/.test(text()));
 ok("roadmap: save badge shown for early bird", /Save ₱/.test(text()));
-ok("roadmap: reserve CTA rendered", /Reserve Seat with/.test(doc.querySelector("#rm-reserve")?.textContent || ""));
+ok("roadmap: reserve CTA rendered", /Join the pool with/.test(doc.querySelector("#rm-reserve")?.textContent || ""));
 
 // ---- Interaction: switch delivery to online -> price updates ----
 const onlineBtn = Array.from(doc.querySelectorAll("[data-rmd]")).find(b => b.dataset.rmd === "online");
@@ -171,6 +177,81 @@ doc.querySelectorAll(".rm-stage")[2]?.click(); // Term 3
 await sleep(80);
 ok("roadmap: clicking stage 3 selects it", doc.querySelectorAll(".rm-stage")[2]?.classList.contains("selected"));
 ok("roadmap: stage 3 curriculum shows animation modules", /Animation Fundamentals/.test(text()) && /3D Animation/.test(text()));
+ok("roadmap(r15/r18): module counts per term are 13 / 12 / 11 inside the Stage modal", (()=>{
+  const counts=[];
+  for(const i of [0,1,2]){
+    doc.querySelectorAll(".rm-stage")[i]?.click();
+    let total=0;
+    for(const si of [0,1,2,3]){
+      doc.querySelectorAll(".rm-left .rm-stage-card")[si]?.click();
+      total+=doc.querySelectorAll(".mp-overlay .mp-mod").length;
+      if(doc.querySelector(".mp-overlay")) win.eval("closeModulePreview()");
+    }
+    counts.push(total);
+  }
+  return counts.join("/")==="13/12/11";
+})());
+ok("roadmap(r15/r18): Term 3 Stage 4 ends on M4.3 (the capstone) with Stage-next disabled", (()=>{
+  doc.querySelectorAll(".rm-stage")[2]?.click();
+  doc.querySelectorAll(".rm-left .rm-stage-card")[3]?.click();
+  const ov=doc.querySelector(".mp-overlay");
+  const mods=[...doc.querySelectorAll(".mp-overlay .mp-mod")].map(m=>m.dataset.mpModule);
+  const hit=mods.join(",")==="M4.1,M4.2,M4.3" && ov?.querySelector(".mp-next").disabled===true;
+  if(ov) win.eval("closeModulePreview()");
+  return hit;
+})());
+// Round 21: the inline crossfade stack is gone with the artwork box.
+ok("roadmap(r21): no inline crossfade stack survives in the syllabus column",
+  !/\.rm-spot-slide/.test(HTML) && !doc.querySelector(".rm-spot-slide"));
+// Round 21: the artwork box left the syllabus column entirely. Its swipe and
+// tap-vs-swipe rules went with it, so there is nothing left to mis-handle; the
+// gallery is reached from the Student Works pill instead.
+ok("roadmap(r21): no artwork box or swipe surface is left in the syllabus column",
+  !/\.rm-art-footer/.test(HTML) && !/spotDeltaX/.test(HTML) && !/rm-spotlight/.test(HTML) &&
+  !doc.querySelector("#app .rm-spotlight") && !doc.querySelector("#app .rm-art-footer"));
+ok("roadmap(r21): the Student Works pill is the gallery's entry point in the window chrome",
+  /worksBtn\.onclick=\(\)=>openArtworkBrowser\(\)/.test(HTML) &&
+  !!doc.querySelector("#app .rm-topbar .roadmap-top-right-actions .pill-btn"));
+// Round 21 replaced the pinned "View all artworks" pill with a Student Works
+// pill sitting immediately left of Contact & FAQ.
+ok("roadmap(r21): Student Works is pinned in the top-right cluster, left of Contact & FAQ",
+  /\.roadmap-top-right-actions\{[\s\S]{0,120}?display:flex;align-items:center;gap:10px;margin-left:auto/.test(HTML) &&
+  /\.roadmap-top-right-actions \.pill-btn\{[\s\S]{0,200}?background:#F7FAFC;[\s\S]{0,120}?border-radius:9999px/.test(HTML) &&
+  (()=>{ const cl=doc.querySelector("#app .roadmap-top-right-actions"); if(!cl) return false;
+         const kids=[...cl.children];
+         return kids.length===2 && /Student Works/.test(kids[0].textContent) &&
+                /Contact & FAQ/.test(kids[1].textContent); })());
+ok("roadmap(r17/r18): each Stage card opens the stage modal with its first module expanded", (()=>{
+  let allOk=true;
+  for(const si of [0,1,2,3]){
+    doc.querySelectorAll(".rm-left .rm-stage-card")[si]?.click();
+    const ov=doc.querySelector(".mp-overlay");
+    const first=`M${si+1}.1`;
+    if(!ov || !ov.querySelector(`.mp-mod.is-open[data-mp-module="${first}"]`)) allOk=false;
+    win.eval("closeModulePreview()");
+  }
+  return allOk;
+})());
+ok("roadmap(r18): nothing expands inline on the page itself",
+  !doc.querySelector(".rm-left .rm-module-list") && doc.querySelectorAll(".rm-left .rm-stage-chevron").length === 4 &&
+  [...doc.querySelectorAll(".rm-left .rm-stage-chevron")].every(c=>c.textContent === "▸"));
+// Round 21: the pool still drives the gallery, it is simply no longer rendered
+// as a slide strip inside the syllabus column. Assert it through the browser.
+ok("roadmap(r21): Student Works opens the FULL deduplicated gallery pool, independently of the curriculum", (()=>{
+  const pool=win.eval("artworkPool().length");
+  const gallery=win.eval("TERM_GALLERY.length");
+  doc.querySelectorAll(".rm-stage")[0]?.click();
+  doc.querySelector("#app #rm-student-works")?.click();
+  const items=doc.querySelectorAll(".artwork-browser .home-gallery-item").length;
+  const opened=!!doc.querySelector(".artwork-browser[role='dialog']");
+  win.eval("closeArtworkBrowser()");
+  // Every uploaded artwork, deduplicated, and never a hardcoded short list.
+  return opened && pool>10 && pool>=gallery && items===pool &&
+         !doc.querySelector(".artwork-browser");
+})());
+// Leave Term 1 selected so the estimator assertions below keep their baseline.
+doc.querySelectorAll(".rm-stage")[0]?.click();
+await sleep(60);
 
 // ---- Reserve Seat handoff to enroll flow (active term only) ----
 // Select the active term (stage 1 / Term 1) so the CTA is "Reserve Seat".
@@ -184,50 +265,25 @@ await sleep(120);
 ok("roadmap: Reserve Seat navigates to enroll screen", !!doc.querySelector(".steps"));
 ok("roadmap: enroll shows student step (step 0)", /Student/.test(doc.querySelector(".steps")?.textContent || ""));
 
-// ---- 'View full syllabus' opens syllabus-only term detail (no tuition summary) ----
-doc.querySelector("#home-btn")?.click(); await sleep(80);
-// back to roadmap
-const navBtn2 = Array.from(doc.querySelectorAll(".hero-text .cta-box")).find((b) => /Navigate Masterclass Roadmap/.test(b.textContent || ""));
-navBtn2?.click(); await sleep(120);
-doc.querySelector("#rm-syllabus")?.click();
-await sleep(120);
-ok("roadmap: View full syllabus opens term detail (term-main)", !!doc.querySelector(".term-main"));
-ok("roadmap: syllabus window has no Tuition Summary (redundant)", !doc.querySelector(".term-side") && !/Tuition Summary/.test(doc.querySelector(".term-layout")?.textContent || ""));
-ok("roadmap: syllabus window has NO 'Build course workflow' button", !doc.querySelector(".term-layout .btn-wf"));
-ok("roadmap(r9): 'View full syllabus' shows an Enroll now CTA below the syllabus list", (() => {
-  const btns = [...doc.querySelectorAll(".term-layout .cta-box")];
-  return btns.some(b => /Enroll now/.test(b.textContent || ""));
-})());
-ok("roadmap: back button jumps to masterclass roadmap", /← Back to masterclass roadmap/.test(doc.querySelector(".back-btn")?.textContent || ""));
-doc.querySelector(".back-btn")?.click(); await sleep(120);
-ok("roadmap: back button returns to the roadmap hub", !!doc.querySelector(".rm-track"));
+// ---- Round 19: the legacy Term Class Detail window is gone ----
+// Closing the form must land the visitor on the Studio Pipeline, never on a
+// blank or legacy route.
+win.eval("closeEnrollModal()"); await sleep(120);
+ok("roadmap(r19): closing the enrollment form leaves the Studio Pipeline", !!doc.querySelector("#app .rm-track") && doc.body.classList.contains("screen-roadmap"));
+ok("roadmap(r19): no legacy term-detail DOM can be reached", !doc.querySelector(".term-layout, .term-main, .term-rail, .td-strip, .td-tabs, .back-btn"));
 
-// Round 11: clicking anywhere on the module list opens the full syllabus.
-ok("roadmap(r11): module list area exists on the roadmap hub", !!doc.querySelector(".rm-mods"));
-doc.querySelector(".rm-mods")?.click(); await sleep(140);
-ok("roadmap(r11): clicking the module list opens the syllabus window", !!doc.querySelector(".term-main"));
-ok("roadmap(r11): syllabus Enroll now is a real CTA button", (() => {
-  const btn = doc.querySelector(".term-layout .cta-box");
-  return !!btn && /^enroll now$/i.test(btn.textContent || "");
-})());
-doc.querySelector(".back-btn")?.click(); await sleep(140);
-ok("roadmap(r11): back from syllabus returns to the roadmap hub", !!doc.querySelector(".rm-track"));
+// Round 11: the Stage cards own the curriculum now — no module list on the page.
+ok("roadmap(r11): no inline module list on the roadmap hub", !doc.querySelector("#app .rm-module-list") && !doc.querySelector("#app .rm-module-row"));
+doc.querySelectorAll("#app .rm-stage-card")[0]?.click(); await sleep(120);
+ok("roadmap(r11): clicking a Stage opens the Stage modal", !!doc.querySelector(".mp-overlay .mp-mod"));
+win.eval("closeModulePreview()"); await sleep(80);
+ok("roadmap(r19): closing the Stage modal returns to the hub", !!doc.querySelector(".rm-track") && !doc.querySelector(".mp-overlay"));
 
-// ---- Mobile: selecting a term box asks "View full syllabus?" (confirmation popup) ----
+// ---- Mobile: selecting a term box simply selects it (the popup is gone) ----
 win.matchMedia = () => ({ matches: true, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
-doc.querySelectorAll(".rm-stage")[0]?.click(); // Term 1 on a small screen
-await sleep(120);
-ok("roadmap(mobile): selecting a term box opens the 'View full syllabus?' popup", !!doc.querySelector(".legal-pop") && /View full syllabus/.test(doc.querySelector(".legal-pop")?.textContent || ""));
-ok("roadmap(mobile): popup has Yes + Cancel actions", /Yes, view syllabus/.test(doc.querySelector(".legal-pop")?.textContent || "") && /Cancel/.test(doc.querySelector(".legal-pop")?.textContent || ""));
-// Cancel keeps the user on the roadmap.
-doc.querySelector(".legal-pop #syl-no")?.click(); await sleep(80);
-ok("roadmap(mobile): Cancel closes the popup and stays on the roadmap", !doc.querySelector(".legal-pop") && !!doc.querySelector(".rm-track"));
-// Yes opens the full syllabus.
-doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(80);
-doc.querySelector(".legal-pop #syl-yes")?.click(); await sleep(120);
-ok("roadmap(mobile): Yes opens the full syllabus (term-main)", !!doc.querySelector(".term-main"));
-doc.querySelector(".back-btn")?.click(); await sleep(120);
-// restore desktop behavior for the rest of the flow
+doc.querySelectorAll(".rm-stage")[0]?.click(); await sleep(120);
+ok("roadmap(mobile): selecting a term box selects it with no popup", !doc.querySelector(".legal-pop") && !!doc.querySelector("#app .rm-stage.selected"));
+ok("roadmap(mobile): the retired syllabus popup is gone", !/openSyllabusConfirm|#syl-yes/.test(HTML));
 win.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
 
 // ---- Inactive term (Term 2): Tuition Summary CTA becomes "Join the pool" ----

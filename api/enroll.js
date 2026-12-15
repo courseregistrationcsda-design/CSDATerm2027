@@ -32,7 +32,9 @@ import {
   registrarEmail,
   familyEmail,
   enrollmentSubject,
+  familySubject,
   familyEmailTitle,
+  verificationMode,
 } from "../lib/templates.js";
 import {
   sendEnrollmentEmails,
@@ -42,13 +44,7 @@ import {
 } from "../lib/email.js";
 import { school, getTermById, policies } from "../data/program.js";
 import { phaseForTerm } from "../lib/phase.js";
-
-/** Generate a predictable, human-readable reference number. */
-function makeReference() {
-  const ts = Date.now().toString(36).toUpperCase().slice(-6);
-  const rand = Math.random().toString(36).toUpperCase().slice(2, 5);
-  return `CSDA-2027-${ts}${rand}`;
-}
+import { makeReference } from "../lib/reference.js";
 
 /** Minimal email validation. */
 function isValidEmail(email) {
@@ -119,7 +115,12 @@ export default async function handler(req, res) {
     // --- Build both email templates --------------------------------------
     // One subject builder, shared with the Next.js route and the in-app
     // preview, so all three always agree on the subject the family sees.
-    const subject = enrollmentSubject({ student, planLabel: quote.planLabel, pool });
+    // The registrar copy carries the bracketed tag (plus [VERIFY ...] for the
+    // promo plans); the family copy gets the untagged personal subject.
+    // `mode` above is the delivery mode; this is the promo-verification mode.
+    const verifyMode = verificationMode(quote, quote.planLabel);
+    const subject = enrollmentSubject({ student, planLabel: quote.planLabel, pool, mode: verifyMode });
+    const familySubjectLine = familySubject({ student, reference });
     const registrar = registrarEmail({
       quote,
       student,
@@ -148,7 +149,12 @@ export default async function handler(req, res) {
         registrarText: registrar.text,
         familyHtml: family.html,
         familyText: family.text,
+        // Registrar tag stays bracketed on the internal copy only; the family
+        // copy goes out with the personal, untagged subject.
         subject,
+        familySubject: familySubjectLine,
+        reference,
+        student,
       });
 
       // The exact email the family receives, so the in-app preview shows the
@@ -163,12 +169,15 @@ export default async function handler(req, res) {
           registrarSent: registrarResult.sent,
         },
         email: {
-          subject: mailSubject(subject),
+          // What the family actually receives — the untagged personal subject,
+          // plus the Reply-To the in-app preview must show.
+          subject: familySubjectLine,
           fromName: identity.fromName,
           fromAddress: identity.fromAddress,
           replyTo: identity.replyTo,
-          title: familyEmailTitle(pool),
+          title: familyEmailTitle(pool, verifyMode),
           pool: Boolean(pool),
+          mode: verifyMode,
         },
       });
     } catch (err) {
