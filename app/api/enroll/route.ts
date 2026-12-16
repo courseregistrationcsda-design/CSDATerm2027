@@ -143,7 +143,7 @@ export async function POST(request: Request) {
   // Forward the complete submitted form to The Terminal in background.
   // Vercel keeps this task alive without holding the confirmation response.
   try {
-    waitUntil(submitEnrollmentToTerminal(body));
+    waitUntil(submitEnrollmentToTerminal(body, reference, quote));
   } catch (err) {
     // Local/test runtimes may not provide a Vercel request context.
     console.error("[terminal:enrollment] background task unavailable", err instanceof Error ? err.message : "unknown error");
