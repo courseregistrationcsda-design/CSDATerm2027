@@ -28,6 +28,9 @@ import { getTermById, school, policies } from "@/data/program";
 import { waitUntil } from "@vercel/functions";
 import { submitEnrollmentToTerminal } from "@/lib/terminal-submit";
 
+const ENROLLMENT_FROM_EMAIL = "horizonenrollments.csda@gmail.com";
+const REGISTRAR_REPLY_EMAIL = "courseregistration.csda@gmail.com";
+
 
 /** Generate a tracking reference number (not a booking — a tracking ID). */
 function generateReference() {
@@ -127,11 +130,13 @@ export async function POST(request: Request) {
       subject: enrollmentSubject({ student, planLabel: quote.planLabel, pool, mode: verificationMode(quote, quote.planLabel) }),
       registrarText: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference, pool, perks: policies.perks }).text,
       registrarHtml: registrarEmail({ quote, student, parentName, parentEmail, parentPhone, reference, pool, perks: policies.perks }).html,
-      familyText: familyEmail({ quote, student, parentName, reference, pool, perks: policies.perks }).text,
-      familyHtml: familyEmail({ quote, student, parentName, reference, pool, perks: policies.perks }).html,
+      familyText: familyEmail({ quote, student, parentName, parentEmail, parentPhone, reference, pool, perks: policies.perks }).text,
+      familyHtml: familyEmail({ quote, student, parentName, parentEmail, parentPhone, reference, pool, perks: policies.perks }).html,
       // The registrar copy keeps the bracketed tag; the family copy gets the
       // personal, untagged subject so it lands in Primary.
       familySubject: familySubject({ student, reference }),
+      familyFromAddress: ENROLLMENT_FROM_EMAIL,
+      familyReplyTo: REGISTRAR_REPLY_EMAIL,
 
       reference,
       student,
@@ -143,7 +148,21 @@ export async function POST(request: Request) {
   // Forward the complete submitted form to The Terminal in background.
   // Vercel keeps this task alive without holding the confirmation response.
   try {
-    waitUntil(submitEnrollmentToTerminal(body, reference, quote));
+    const terminalFields = {
+      ...body,
+      ...(emails[1].sent ? {
+        initial_email: {
+          direction: "outbound",
+          from: ENROLLMENT_FROM_EMAIL,
+          reply_to: REGISTRAR_REPLY_EMAIL,
+          to: parentEmail,
+          subject: familySubject({ student, reference }),
+          message_id: emails[1].messageId || null,
+          text: familyEmail({ quote, student, parentName, parentEmail, parentPhone, reference, pool, perks: policies.perks }).text,
+        },
+      } : {}),
+    };
+    waitUntil(submitEnrollmentToTerminal(terminalFields, reference, quote));
   } catch (err) {
     // Local/test runtimes may not provide a Vercel request context.
     console.error("[terminal:enrollment] background task unavailable", err instanceof Error ? err.message : "unknown error");
@@ -166,8 +185,8 @@ export async function POST(request: Request) {
       subject: familySubject({ student, reference }),
       mode: verificationMode(quote, quote.planLabel),
       fromName: identity.fromName,
-      fromAddress: identity.fromAddress,
-      replyTo: identity.replyTo,
+      fromAddress: ENROLLMENT_FROM_EMAIL,
+      replyTo: REGISTRAR_REPLY_EMAIL,
       title: familyEmailTitle(pool),
       pool: Boolean(pool),
     },
