@@ -48,6 +48,9 @@ import { phaseForTerm } from "../lib/phase.js";
 import { waitUntil } from "@vercel/functions";
 import { submitEnrollmentToTerminal } from "../lib/terminal-submit.js";
 
+const ENROLLMENT_FROM_EMAIL = "horizonenrollments.csda@gmail.com";
+const REGISTRAR_REPLY_EMAIL = "courseregistration.csda@gmail.com";
+
 /** Generate a predictable, human-readable reference number. */
 function makeReference() {
   const ts = Date.now().toString(36).toUpperCase().slice(-6);
@@ -143,6 +146,8 @@ export default async function handler(req, res) {
       quote,
       student,
       parentName,
+      parentEmail,
+      parentPhone,
       reference,
       pool,
       perks: policies.perks,
@@ -162,6 +167,8 @@ export default async function handler(req, res) {
         // copy goes out with the personal, untagged subject.
         subject,
         familySubject: familySubjectLine,
+        familyFromAddress: ENROLLMENT_FROM_EMAIL,
+        familyReplyTo: REGISTRAR_REPLY_EMAIL,
         reference,
         student,
       });
@@ -172,7 +179,21 @@ export default async function handler(req, res) {
       // Forward the complete submitted form to The Terminal in background.
       // Vercel keeps this task alive without holding the confirmation response.
       try {
-        waitUntil(submitEnrollmentToTerminal(body));
+        const terminalFields = {
+          ...body,
+          ...(familyResult.sent ? {
+            initial_email: {
+              direction: "outbound",
+              from: ENROLLMENT_FROM_EMAIL,
+              reply_to: REGISTRAR_REPLY_EMAIL,
+              to: parentEmail,
+              subject: familySubjectLine,
+              message_id: familyResult.messageId || null,
+              text: family.text,
+            },
+          } : {}),
+        };
+        waitUntil(submitEnrollmentToTerminal(terminalFields, reference, quote));
       } catch (err) {
         // Local/test runtimes may not provide a Vercel request context.
         console.error("[terminal:enrollment] background task unavailable", err instanceof Error ? err.message : "unknown error");
@@ -191,8 +212,8 @@ export default async function handler(req, res) {
           // plus the Reply-To the in-app preview must show.
           subject: familySubjectLine,
           fromName: identity.fromName,
-          fromAddress: identity.fromAddress,
-          replyTo: identity.replyTo,
+          fromAddress: ENROLLMENT_FROM_EMAIL,
+          replyTo: REGISTRAR_REPLY_EMAIL,
           title: familyEmailTitle(pool, verifyMode),
           pool: Boolean(pool),
           mode: verifyMode,
