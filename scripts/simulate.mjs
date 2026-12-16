@@ -19,6 +19,9 @@ import { registrarEmail, familyEmail } from "../lib/templates.js";
 import { getTermById, school, fees, payment, policies } from "../data/program.js";
 import enrollHandler from "../api/enroll.js";
 
+// Simulations must never forward synthetic enrollment data to production.
+process.env.CSDA_DISABLE_TERMINAL = "true";
+
 // Pin "now" to 2026-12-07 — inside Term 1's early-bird window (enrollment
 // opened 2026-12-01), matching the live date, so the end-to-end flow is
 // deterministic and enrollable.

@@ -41,7 +41,7 @@ We collect only the personal data necessary to provide the Service:
 | **Email address** | When you join a pool, reserve a seat, or submit an enrollment | To send confirmation emails and automatic notifications |
 | **Name** | When you reserve a seat or enroll | To identify you and confirm your seat/enrollment |
 | **Contact number** | When you reserve a seat or enroll | So a registrar can confirm your seat by phone |
-| **Student / parent name** | When you submit an enrollment | To process the enrollment and send confirmations |
+| **Student / parent name** | When you submit an enrollment | To process the enrollment, send confirmations, and support registrar administration |
 | **Browser/device preference** (theme) | Stored locally on your device via `localStorage` | To remember your display preference |
 | **Pool email (local)** | Stored locally on your device via `localStorage` | To remember you have joined a pool on that device |
 
@@ -98,23 +98,28 @@ must be sent to complete the Service and cannot be opted out of.
 
 CSDA does **not** sell your personal data. We disclose personal data only:
 
+- **To The Terminal central receiver**, which processes enrollment details
+  for CSDA's registrar administration.
 - **To our email provider** (Resend or Gmail SMTP), solely to deliver the
   confirmation and notification emails to you and the CSDA inbox.
-- **To Vercel**, the hosting provider, which processes requests to deliver
-  the Service.
+- **To Vercel**, the hosting provider for the Service and The Terminal receiver,
+  which processes requests and data on CSDA's behalf.
 - **To CSDA's registrars and staff**, on a need-to-know basis, to confirm
   seats and enrollments.
 - **Where required by law** or to protect the rights, property, or safety
   of CSDA, its users, or others.
 
-We do not transfer your personal data outside the Philippines except to the
-email delivery provider for the purpose of sending you emails.
+The Service and The Terminal receiver are hosted on Vercel. Your personal
+data may be processed in the regions used by Vercel and the email delivery
+provider; contact CSDA using the details above for questions about processing
+locations.
 
 ## 7. Storage, retention, and security
 
-- **Storage location:** personal data submitted through the Service is
-  stored on CSDA's serverless backend (hosted by Vercel) and in email
-  correspondence. Preference data is stored locally on your device.
+- **Storage location:** enrollment data is sent to CSDA's email inbox and
+  forwarded to The Terminal central receiver for registrar administration.
+  The Service and receiver are hosted by Vercel. Preference data is stored
+  locally on your device.
 - **Retention:** we retain personal data only as long as necessary for the
   purposes described in this policy — generally for the duration of the
   relevant term plus a reasonable period for record-keeping and legal

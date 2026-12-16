@@ -13,7 +13,8 @@
  *   1. Parent / enrollee copy  → the parent's email (Reply-To = school inbox)
  *   2. Admin / registrar copy  → SCHOOL_EMAIL, cc ADMIN_EMAILS (Reply-To = parent)
  *
- * Neither party sees the other's address.
+ * Neither party sees the other's address. Enrollment fields are also
+ * forwarded to The Terminal central receiver for registrar administration.
  *
  * EMAIL_DRY_RUN (default true) — prints both emails to the log instead of
  * sending. Set EMAIL_DRY_RUN=false + SMTP_USER/SMTP_PASS (or RESEND_API_KEY)
@@ -44,6 +45,8 @@ import {
 } from "../lib/email.js";
 import { school, getTermById, policies } from "../data/program.js";
 import { phaseForTerm } from "../lib/phase.js";
+import { waitUntil } from "@vercel/functions";
+import { submitEnrollmentToTerminal } from "../lib/terminal-submit.js";
 
 /** Generate a predictable, human-readable reference number. */
 function makeReference() {
@@ -166,6 +169,15 @@ export default async function handler(req, res) {
       // The exact email the family receives, so the in-app preview shows the
       // same subject, sender and reply-to the mail carries — not a guess
       // rebuilt in the browser.
+      // Forward the complete submitted form to The Terminal in background.
+      // Vercel keeps this task alive without holding the confirmation response.
+      try {
+        waitUntil(submitEnrollmentToTerminal(body));
+      } catch (err) {
+        // Local/test runtimes may not provide a Vercel request context.
+        console.error("[terminal:enrollment] background task unavailable", err instanceof Error ? err.message : "unknown error");
+      }
+
       const identity = mailIdentity();
       return res.status(200).json({
         ok: true,
