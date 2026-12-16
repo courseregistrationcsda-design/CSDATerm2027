@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "check": "node scripts/check.js",
+    "test": "node --test tests/*.test.js",
     "check:pwa": "node scripts/check-pwa.mjs",
     "optimize:term-logos": "node scripts/optimize-term-logos.mjs",
     "pwa:assets": "node scripts/build-pwa-assets.mjs",
@@ -16,6 +17,7 @@
     "samples": "node samples/build.js"
   },
   "dependencies": {
+    "@vercel/functions": "^3.13.0",
     "next": "16.5.0",
     "nodemailer": "^7.0.6",
     "react": "19.3.1",

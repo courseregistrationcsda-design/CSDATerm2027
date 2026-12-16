@@ -67,8 +67,16 @@ price, a date or a paragraph here and nowhere else, then run `npm run check`.
 4. Two emails go out at the same time: registrar copy to the school inbox
    (cc admins, Reply-To parent) and family copy to the parent (Reply-To
    school). Neither sees the other's address.
-5. A registrar calls to confirm the seat. The seat is not reserved until
+5. The enrollment form is also forwarded to The Terminal central receiver
+   in a Vercel background task. This delivery is best-effort and never delays
+   the confirmation response or email flow; failures are logged server-side.
+6. A registrar calls to confirm the seat. The seat is not reserved until
    that call.
+
+Automated tests set `NODE_ENV=test` or `CSDA_DISABLE_TERMINAL=true` to prevent
+synthetic submissions from reaching the live receiver. The Terminal request
+contains the original enrollment fields plus `app_id`, `source_email`, and
+normalized `full_name`, `email`, and `phone` fields. No Terminal key is sent.
 
 ## Environment variables
 
@@ -91,8 +99,9 @@ the terminal instead of sending — the safe first run.
 
 ## Notes
 
-- **Client-facing only** — no admin panel, no login, no database.
-  Enrollments arrive as emails; nothing is stored server-side.
+- **Client-facing only** — no admin panel, no login, or local database.
+  Enrollments arrive as emails and are also forwarded to The Terminal central
+  receiver for registrar administration.
 - Values marked **TBC** (Term 2–4 session dates, session topics, FAQ
   answers) are genuinely unknown in the handover and must be confirmed
   with the school before filling them in.

@@ -5,8 +5,8 @@
  * in the email cannot be forged by editing the page), generates a
  * reference number, and sends the two enrollment emails at the same time.
  *
- * No card details. Nothing is charged. Nothing is stored — enrollments
- * arrive as emails.
+ * No card details are collected and nothing is charged. Enrollment details
+ * arrive by email and are also forwarded to The Terminal for administration.
  */
 
 import { buildQuote } from "@/lib/quote";
@@ -25,6 +25,8 @@ import {
   verificationMode,
 } from "@/lib/templates";
 import { getTermById, school, policies } from "@/data/program";
+import { waitUntil } from "@vercel/functions";
+import { submitEnrollmentToTerminal } from "@/lib/terminal-submit";
 
 
 /** Generate a tracking reference number (not a booking — a tracking ID). */
@@ -136,6 +138,15 @@ export async function POST(request: Request) {
     });
   } catch (err) {
     return Response.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
+  }
+
+  // Forward the complete submitted form to The Terminal in background.
+  // Vercel keeps this task alive without holding the confirmation response.
+  try {
+    waitUntil(submitEnrollmentToTerminal(body));
+  } catch (err) {
+    // Local/test runtimes may not provide a Vercel request context.
+    console.error("[terminal:enrollment] background task unavailable", err instanceof Error ? err.message : "unknown error");
   }
 
   // The exact email the family receives — the in-app preview renders these
