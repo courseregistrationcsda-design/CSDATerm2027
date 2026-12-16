@@ -10,6 +10,7 @@ test("Terminal envelope includes required identity and every submitted field", (
     parentPhone: "+639171234567",
     termId: "term-1",
     schedule: "full",
+    plan: "earlyBird",
     custom_answer: "Preserve this",
   };
 
@@ -18,6 +19,8 @@ test("Terminal envelope includes required identity and every submitted field", (
     full_name: "Student Name",
     email: "parent@example.com",
     phone: "+639171234567",
+    program: "CSDA 2027 Term Classes",
+    promo: "earlyBird",
     app_id: "csda-term2027",
     source_email: "horizonenrollments.csda@gmail.com",
   });
@@ -70,6 +73,7 @@ test("the request is a JSON POST with a five-second abort timer and no key heade
       parentName: "Synthetic Test Parent",
       parentEmail: "parent@example.com",
       parentPhone: "09170000000",
+      plan: "earlyBird",
       custom_field: "retained",
     });
 
@@ -83,6 +87,8 @@ test("the request is a JSON POST with a five-second abort timer and no key heade
     assert.equal(body.full_name, "Synthetic Test Student");
     assert.equal(body.email, "parent@example.com");
     assert.equal(body.phone, "09170000000");
+    assert.equal(body.program, "CSDA 2027 Term Classes");
+    assert.equal(body.promo, "earlyBird");
     assert.equal(body.student, "Synthetic Test Student");
     assert.equal(body.custom_field, "retained");
     assert.equal("x-terminal-key" in request.options.headers, false);
