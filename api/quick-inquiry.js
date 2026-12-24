@@ -151,11 +151,17 @@ export default async function handler(req, res) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), FORWARD_TIMEOUT_MS);
     inFlightReferences.add(inquiry.reference);
-    const payload = buildTerminalPayload(
-      buildInquiryFormFields(inquiry, body.channel_details),
-      inquiry.reference,
-      undefined,
-    );
+    const payload = {
+      ...buildTerminalPayload(
+        buildInquiryFormFields(inquiry, body.channel_details),
+        inquiry.reference,
+        undefined,
+      ),
+      submission_type: "Inquiry",
+      program: "Quick Inquiry",
+      plan: "",
+      promo: "",
+    };
     let upstreamStatus = null;
     let upstreamText = "";
 

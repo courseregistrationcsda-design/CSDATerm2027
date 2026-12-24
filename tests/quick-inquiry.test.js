@@ -69,7 +69,6 @@ test("inquiry payload goes through the enrollment builder with the Terminal fiel
   );
   assert.equal(payload.app_id, "csda-term2027");
   assert.equal(payload.source_email, "horizonenrollments.csda@gmail.com");
-  assert.equal(payload.submission_type, "Enrollment");
   assert.equal(payload.term, "Quick Inquiry (Website)");
   assert.equal(payload.reference_id, "CSDA-2027-ABCD2345");
   assert.equal(payload.client_name, "Agapito Cruz");
@@ -107,4 +106,56 @@ test("attribution persists across navigation and defaults to App Visitor", () =>
 
   const fresh = memoryStorage();
   assert.equal(captureSocialAttribution(fresh, {}), "App Visitor");
+});
+
+test("quick inquiry handler forwards an Inquiry payload under csda-term2027", async () => {
+  const { default: handler } = await import("../api/quick-inquiry.js");
+  const realFetch = globalThis.fetch;
+  const previousUrl = process.env.TERMINAL_CATCH_URL;
+  let sent = null;
+  process.env.TERMINAL_CATCH_URL = "https://theterminal-lake.vercel.app/api/catch";
+  globalThis.fetch = async (_url, opts) => {
+    sent = JSON.parse(opts.body);
+    return new Response("{}", { status: 201 });
+  };
+  const res = {
+    statusCode: 200,
+    body: null,
+    status(code) { this.statusCode = code; return this; },
+    json(data) { this.body = data; return this; },
+  };
+  try {
+    await handler(
+      {
+        method: "POST",
+        headers: { "x-forwarded-for": "10.42.0.1" },
+        body: {
+          name: "Ana Cruz",
+          contact: "09171234567",
+          preferred_channel: "Call / SMS",
+          question: "When does Term 2 start?",
+          source_channel: "Instagram",
+          reference: "CSDA-2027-ABCD2345",
+          program_name: "CSDA 2027 Term Classes",
+          channel_details: { best_time: "Evening 6–8" },
+        },
+      },
+      res,
+    );
+  } finally {
+    globalThis.fetch = realFetch;
+    if (previousUrl === undefined) delete process.env.TERMINAL_CATCH_URL;
+    else process.env.TERMINAL_CATCH_URL = previousUrl;
+  }
+  assert.equal(res.statusCode, 200);
+  assert.equal(sent.submission_type, "Inquiry");
+  assert.equal(sent.app_id, "csda-term2027");
+  assert.equal(sent.source_email, "horizonenrollments.csda@gmail.com");
+  assert.equal(sent.client_email, "");
+  assert.equal(sent.email, "");
+  assert.equal(sent.program, "Quick Inquiry");
+  assert.equal(sent.plan, "");
+  assert.equal(sent.promo, "");
+  assert.equal(sent.term, "Quick Inquiry (Website)");
+  assert.match(sent.notes, /^\[QUICK INQUIRY • Instagram\] • Preferred Reply: Call \/ SMS • Best time: Evening 6–8 — Question: When does Term 2 start\?$/);
 });
