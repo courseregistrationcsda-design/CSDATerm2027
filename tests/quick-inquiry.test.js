@@ -73,7 +73,7 @@ test("inquiry payload goes through the enrollment builder with the Terminal fiel
   assert.equal(payload.term, "Quick Inquiry (Website)");
   assert.equal(payload.reference_id, "CSDA-2027-ABCD2345");
   assert.equal(payload.client_name, "Agapito Cruz");
-  assert.equal(payload.client_email, "Not provided");
+  assert.equal(payload.client_email, "");
   assert.equal(payload.client_phone, "09171234567");
   assert.equal(payload.plan, "Quick Inquiry");
   assert.match(payload.notes, /^\[QUICK INQUIRY • Direct App\] • Preferred Reply: Messenger • Best time: Evening 6–8 • Messenger: ana b — Question: Is the 3D track open for Term 2\?$/);
