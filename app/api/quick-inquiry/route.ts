@@ -12,6 +12,9 @@ import {
   TERMINAL_CATCH_DEFAULT_URL,
   validateInquiry,
 } from "@/lib/quick-inquiry";
+import { school } from "@/data/program";
+
+const TERMINAL_SOURCE_EMAIL = "horizonenrollments.csda@gmail.com";
 
 const BEST_TIMES = ["Morning 9–12", "Afternoon 1–5", "Evening 6–8"];
 const WHATSAPP_TOPICS = ["2027 Schedule & Fees", "Beginner Requirements", "Installment Options"];
@@ -59,6 +62,8 @@ function buildPayload(inquiry: NonNullable<ReturnType<typeof validateInquiry>["v
     info_packs: details.info_packs,
     messenger_handle: details.messenger_handle,
     notes: `${headWithExtras} — Question: ${inquiry.question}`,
+    source_email: TERMINAL_SOURCE_EMAIL,
+    app_source: school.program,
   };
 }
 
@@ -135,16 +140,8 @@ export async function POST(request: Request) {
   }
 
   const apiKey = process.env.TERMINAL_API_KEY;
-  if (!apiKey) {
-    console.error("[quick-inquiry] TERMINAL_API_KEY is not set");
-    return Response.json(
-      {
-        ok: false,
-        error: "Quick inquiries are not connected yet. Please message the school on Facebook or call the registrar.",
-      },
-      { status: 503 },
-    );
-  }
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
   const url = process.env.TERMINAL_CATCH_URL || TERMINAL_CATCH_DEFAULT_URL;
   const controller = new AbortController();
@@ -154,10 +151,7 @@ export async function POST(request: Request) {
   try {
     const response = await fetch(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
+      headers,
       body: JSON.stringify(buildPayload(inquiry, body.channel_details)),
       signal: controller.signal,
     });
