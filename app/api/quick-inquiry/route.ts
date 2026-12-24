@@ -21,6 +21,23 @@ function sanitizeReason(text: string, secrets: string[]) {
   return out.slice(0, REASON_MAX_LENGTH);
 }
 
+/** Trim quotes and whitespace; only https URLs are used, otherwise the default Terminal endpoint. */
+function resolveCatchUrl(raw: string | undefined) {
+  const cleaned = (raw ?? "").trim().replace(/^["']+|["']+$/g, "").trim();
+  return cleaned.startsWith("https://") ? cleaned : TERMINAL_CATCH_DEFAULT_URL;
+}
+
+/** Sanitized message from a fetch exception, including its cause when present. */
+function fetchErrorReason(err: unknown, secrets: string[]) {
+  const parts: string[] = [];
+  if (err instanceof Error && err.message) parts.push(err.message);
+  const cause = (err as { cause?: unknown } | null)?.cause;
+  if (cause && typeof cause === "object" && typeof (cause as { message?: unknown }).message === "string") {
+    parts.push((cause as { message: string }).message);
+  }
+  return sanitizeReason(parts.join(" — ") || "unknown error", secrets);
+}
+
 async function upstreamReason(response: Response, secrets: string[]) {
   let raw = "";
   try {
@@ -117,7 +134,7 @@ export async function POST(request: Request) {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
-  const url = process.env.TERMINAL_CATCH_URL || TERMINAL_CATCH_DEFAULT_URL;
+  const url = resolveCatchUrl(process.env.TERMINAL_CATCH_URL);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FORWARD_TIMEOUT_MS);
   inFlightReferences.add(inquiry.reference);
@@ -148,7 +165,7 @@ export async function POST(request: Request) {
     );
     const detail =
       upstreamStatus === null
-        ? ""
+        ? ` (Fetch error: ${fetchErrorReason(err, [apiKey ?? "", url])})`
         : ` (HTTP ${upstreamStatus}${upstreamText ? `: ${upstreamText}` : ""})`;
     return Response.json(
       { ok: false, error: `We couldn't send your inquiry just now. Please try again.${detail}` },
