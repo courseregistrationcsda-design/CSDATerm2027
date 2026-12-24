@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { school, faqs, faqCategories, discordUrl } from "@/data/program";
 import type { Screen } from "@/components/app-shell";
 import { getEnrolled, type EnrolledMarker } from "@/lib/enrolled";
+import { QuickInquiry } from "@/components/quick-inquiry";
 
 /**
  * Questions — absence slip (enrolled students only), the common
@@ -225,6 +226,15 @@ export function QuestionsScreen({
       <section className="mt-8">
         <h2 className="text-lg font-bold text-zinc-900">Contact</h2>
         <div className="mt-3 space-y-3">
+          <div className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-zinc-900">Have a quick question?</p>
+              <p className="mt-1 text-sm text-zinc-600">
+                Send it here and a registrar will reply through your preferred channel.
+              </p>
+            </div>
+            <QuickInquiry />
+          </div>
           <div className="rounded-2xl border border-zinc-200 bg-white p-5">
             <p className="text-sm font-semibold text-zinc-900">
               Enrollment inbox
