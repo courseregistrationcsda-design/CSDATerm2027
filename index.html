@@ -3852,6 +3852,11 @@ function renderRoadmap(app){
   worksBtn.onclick=()=>openArtworkBrowser();
   actions.appendChild(worksBtn);
   actions.appendChild(faqLink);
+  const inquiryBtn=el("button"); inquiryBtn.className="pill-btn rm-qi-btn"; inquiryBtn.type="button";
+  inquiryBtn.innerHTML=qiIcon()+"<span>Quick Inquiry</span>";
+  inquiryBtn.setAttribute("aria-haspopup","dialog");
+  inquiryBtn.onclick=()=>openQI(inquiryBtn);
+  actions.appendChild(inquiryBtn);
   topbar.appendChild(back);
   topbar.appendChild(actions);
   /* Three-layer rule: the bar itself is the entrance layer (`rm-rise` writes
@@ -7494,6 +7499,168 @@ document.addEventListener("visibilitychange",function(){
   else { tickCountdowns(); startCountdownTicker(); }   // paint immediately, then resume
 });
 startCountdownTicker();
+
+const QI_KEY="csda_inquiry_channel";
+const QI_CHANNELS=["Facebook","Instagram","TikTok","Messenger","App Visitor"];
+const QI_REPLY=["Call / SMS","Messenger","WhatsApp / Viber","Email"];
+const QI_PARAM_RULES=[["Messenger",["messenger"]],["Facebook",["facebook","fb"]],["Instagram",["instagram","ig"]],["TikTok",["tiktok"]]];
+const QI_HOST_RULES=[["Messenger",/(^|\.)messenger\.com$/],["Facebook",/(^|\.)facebook\.com$/],["Instagram",/(^|\.)instagram\.com$/],["TikTok",/(^|\.)tiktok\.com$/]];
+let qiOv=null, qiReturn=null, qiAttempt=null, qiPref=QI_REPLY[0], qiPrevOverflow="";
+
+function qiIcon(){
+  return '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+}
+function qiFromParams(search){
+  const p=new URLSearchParams(search);
+  const tokens=["channel","channels","utm_source"].map(k=>p.get(k)).filter(Boolean).join(",").toLowerCase().split(/[\s,|;]+/);
+  for(const [label,names] of QI_PARAM_RULES){ if(tokens.some(t=>names.includes(t))) return label; }
+  return null;
+}
+function qiFromReferrer(ref){
+  if(!ref) return null;
+  let host;
+  try{ host=new URL(ref).hostname.toLowerCase(); }catch(e){ return null; }
+  for(const [label,re] of QI_HOST_RULES){ if(re.test(host)) return label; }
+  return null;
+}
+function qiCapture(){
+  try{
+    const detected=qiFromParams(location.search)||qiFromReferrer(document.referrer);
+    if(detected){ sessionStorage.setItem(QI_KEY,detected); return; }
+    if(!QI_CHANNELS.includes(sessionStorage.getItem(QI_KEY))) sessionStorage.setItem(QI_KEY,"App Visitor");
+  }catch(e){}
+}
+function qiChannel(){
+  try{ const v=sessionStorage.getItem(QI_KEY); return QI_CHANNELS.includes(v)?v:"App Visitor"; }catch(e){ return "App Visitor"; }
+}
+function qiRef(){
+  const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes=new Uint8Array(8); crypto.getRandomValues(bytes);
+  return "CSDA-2027-"+Array.from(bytes,b=>alphabet[b%alphabet.length]).join("");
+}
+function qiKey(e){ if(e.key==="Escape") qiClose(); }
+function qiClose(){
+  if(!qiOv) return;
+  qiOv.remove(); qiOv=null;
+  document.body.style.overflow=qiPrevOverflow;
+  document.removeEventListener("keydown",qiKey);
+  if(qiReturn&&qiReturn.focus) qiReturn.focus();
+}
+function qiFail(msg){
+  const err=qiOv.querySelector(".qi-err"); const send=qiOv.querySelector(".qi-send");
+  err.textContent=msg; err.hidden=false; send.disabled=false; send.textContent="Send inquiry";
+}
+async function qiSubmit(e){
+  e.preventDefault();
+  const f=e.currentTarget;
+  const field=n=>f.querySelector('[name="'+n+'"]');
+  const name=field("inq_name").value.trim(), contact=field("inq_contact").value.trim(), question=field("inq_question").value.trim();
+  if(!name||!contact||!question){ qiFail("Please fill in your name, contact, and question."); return; }
+  const reference=qiAttempt||(qiAttempt=qiRef());
+  const err=qiOv.querySelector(".qi-err"); const send=qiOv.querySelector(".qi-send");
+  err.hidden=true; send.disabled=true; send.textContent="Sending…";
+  try{
+    const r=await fetch("/api/quick-inquiry",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name,contact,preferred_channel:qiPref,question,source_channel:qiChannel(),program_name:"CSDA 2027 Term Classes",reference,website_url:field("inq_website").value})
+    });
+    const d=await r.json().catch(()=>({}));
+    if(!qiOv) return;
+    if(!r.ok||!d.ok){ qiFail(d.error||"We couldn't send your inquiry. Please try again."); return; }
+    qiAttempt=null;
+    f.hidden=true;
+    const done=qiOv.querySelector(".qi-done");
+    done.querySelector(".qi-ref").textContent=d.reference||reference;
+    done.hidden=false;
+    done.querySelector(".qi-done-close").focus();
+  }catch(_){
+    if(qiOv) qiFail("Network error. Your details are kept — please try again.");
+  }
+}
+function openQI(trigger){
+  if(qiOv) return;
+  qiReturn=trigger||document.activeElement;
+  qiAttempt=null; qiPref=QI_REPLY[0];
+  qiOv=document.createElement("div"); qiOv.className="qi-ov";
+  qiOv.innerHTML=
+    '<div class="qi-card" role="dialog" aria-modal="true" aria-labelledby="qi-title">'+
+      '<div class="qi-head"><div><h2 id="qi-title">Quick inquiry</h2><p>Ask a question and a CSDA registrar will reply shortly.</p></div>'+
+      '<button type="button" class="qi-x" aria-label="Close">&times;</button></div>'+
+      '<form class="qi-form" novalidate>'+
+        '<label>Parent / student name <span aria-hidden="true">*</span><input name="inq_name" type="text" autocomplete="name" required></label>'+
+        '<label>Mobile number or email <span aria-hidden="true">*</span><input name="inq_contact" type="text" inputmode="email" autocomplete="tel" placeholder="09XXXXXXXXX or name@email.com" required></label>'+
+        '<fieldset class="qi-fs"><legend>Reply me via</legend><div class="qi-pills" role="radiogroup">'+
+          QI_REPLY.map((o,i)=>'<button type="button" class="qi-pill" role="radio" data-v="'+o+'" aria-checked="'+(i===0)+'">'+o+'</button>').join("")+
+        '</div></fieldset>'+
+        '<label>Your question <span aria-hidden="true">*</span> <span class="qi-count">0/500</span><textarea name="inq_question" maxlength="500" rows="4" required></textarea></label>'+
+        '<div hidden><label>Website<input name="inq_website" type="text" tabindex="-1" autocomplete="off"></label></div>'+
+        '<p class="qi-err" role="alert" hidden></p>'+
+        '<button type="submit" class="qi-send">Send inquiry</button>'+
+      '</form>'+
+      '<div class="qi-done" role="status" hidden><p>Thank you — your inquiry was received. Keep this reference:</p>'+
+        '<p class="qi-ref"></p><p>A CSDA registrar will reply shortly through your preferred channel.</p>'+
+        '<button type="button" class="qi-send qi-done-close">Done</button></div>'+
+    '</div>';
+  document.body.appendChild(qiOv);
+  qiPrevOverflow=document.body.style.overflow;
+  document.body.style.overflow="hidden";
+  qiOv.addEventListener("mousedown",e=>{ if(e.target===qiOv) qiClose(); });
+  qiOv.querySelector(".qi-x").onclick=qiClose;
+  qiOv.querySelector(".qi-done-close").onclick=qiClose;
+  qiOv.querySelectorAll(".qi-pill").forEach(b=>b.onclick=()=>{
+    qiPref=b.dataset.v; qiAttempt=null;
+    qiOv.querySelectorAll(".qi-pill").forEach(x=>x.setAttribute("aria-checked",String(x===b)));
+  });
+  const f=qiOv.querySelector(".qi-form");
+  f.addEventListener("input",e=>{
+    qiAttempt=null;
+    if(e.target.getAttribute("name")==="inq_question") qiOv.querySelector(".qi-count").textContent=e.target.value.length+"/500";
+  });
+  f.addEventListener("submit",qiSubmit);
+  document.addEventListener("keydown",qiKey);
+  qiOv.querySelector('[name="inq_name"]').focus();
+}
+function qiMountGlobal(){
+  const s=document.createElement("style");
+  s.textContent=
+    ".roadmap-top-right-actions .rm-qi-btn{display:none;min-height:44px}"+
+    "@media(min-width:768px){.roadmap-top-right-actions .rm-qi-btn{display:inline-flex}}"+
+    "#qi-float{display:none;position:fixed;right:14px;bottom:calc(14px + 46px + env(safe-area-inset-bottom));z-index:49;min-height:44px;align-items:center;gap:6px;padding:0 16px;border-radius:9999px;border:none;background:#0F1C26;color:#FFFFFF;font-family:inherit;font-weight:600;font-size:13px;line-height:1.2;box-shadow:0 6px 18px rgba(15,28,38,.28);cursor:pointer}"+
+        "@media(max-width:767px){#qi-float{display:inline-flex}body:has(.foot) #qi-float{display:none}}"+
+    ".qi-ov{position:fixed;inset:0;z-index:130;background:rgba(15,12,30,.6);display:flex;align-items:flex-end;justify-content:center}"+
+    "@media(min-width:640px){.qi-ov{align-items:center;padding:16px}}"+
+    ".qi-card{width:100%;max-width:440px;max-height:90dvh;overflow-y:auto;background:#FFFFFF;color:#0F1C26;border-radius:16px 16px 0 0;padding:20px;box-sizing:border-box;box-shadow:0 20px 60px rgba(0,0,0,.35)}"+
+    "@media(min-width:640px){.qi-card{border-radius:16px}}"+
+    ".qi-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}"+
+    ".qi-head h2{font-size:18px;font-weight:800;margin:0}"+
+    ".qi-head p{font-size:14px;color:#374151;margin:4px 0 0}"+
+    ".qi-x{min-width:44px;min-height:44px;font-size:24px;line-height:1;background:none;border:none;color:#0F1C26;cursor:pointer}"+
+    ".qi-card label{display:block;font-size:14px;font-weight:600;margin-top:12px}"+
+    ".qi-card input,.qi-card textarea{display:block;width:100%;min-height:44px;margin-top:6px;padding:10px 12px;box-sizing:border-box;border:1px solid #6B7280;border-radius:8px;background:#FFFFFF;color:#0F1C26;font-family:inherit;font-size:16px;line-height:1.4}"+
+    "@media(min-width:640px){.qi-card input,.qi-card textarea{font-size:14px}}"+
+    ".qi-card textarea{min-height:104px;resize:vertical}"+
+    ".qi-card input::placeholder,.qi-card textarea::placeholder{color:#4B5563;opacity:1}"+
+    ".qi-fs{border:none;margin:12px 0 0;padding:0}"+
+    ".qi-fs legend{font-size:14px;font-weight:600;padding:0}"+
+    ".qi-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}"+
+    ".qi-pill{min-height:44px;padding:0 16px;border-radius:9999px;border:1px solid #6B7280;background:#FFFFFF;color:#0F1C26;font-size:14px;font-weight:600;cursor:pointer}"+
+    ".qi-pill[aria-checked=true]{background:#0F1C26;color:#FFFFFF;border-color:#0F1C26}"+
+    ".qi-count{font-weight:400;color:#4B5563;font-size:12px;margin-left:6px}"+
+    ".qi-err{color:#8B1E1E;font-size:14px;font-weight:600;margin:12px 0 0}"+
+    ".qi-send{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:16px;border:none;border-radius:9999px;background:#0F1C26;color:#FFFFFF;font-size:14px;font-weight:700;cursor:pointer}"+
+    ".qi-send:disabled{opacity:.6;cursor:default}"+
+    ".qi-done p{font-size:14px;margin:12px 0 0}"+
+    ".qi-ref{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px!important;font-weight:700;background:#F1F5F9;padding:12px;border-radius:8px}";
+  document.head.appendChild(s);
+  const fb=document.createElement("button");
+  fb.id="qi-float"; fb.type="button";
+  fb.innerHTML=qiIcon()+"<span>Quick Inquiry</span>";
+  fb.onclick=()=>openQI(fb);
+  document.body.appendChild(fb);
+  qiCapture();
+}
+qiMountGlobal();
 </script>
 </body>
 </html>
