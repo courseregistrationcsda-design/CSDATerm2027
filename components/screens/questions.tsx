@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { school, faqs, faqCategories, discordUrl } from "@/data/program";
 import type { Screen } from "@/components/app-shell";
 import { getEnrolled, type EnrolledMarker } from "@/lib/enrolled";
-import { QuickInquiry } from "@/components/quick-inquiry";
+import { QuickInquiryButton } from "@/components/quick-inquiry";
 
 /**
  * Questions — absence slip (enrolled students only), the common
@@ -13,8 +13,10 @@ import { QuickInquiry } from "@/components/quick-inquiry";
  */
 export function QuestionsScreen({
   onNavigate,
+  onQuickInquiry,
 }: {
   onNavigate: (screen: Screen) => void;
+  onQuickInquiry: () => void;
 }) {
   const [absence, setAbsence] = useState({
     student: "",
@@ -233,7 +235,7 @@ export function QuestionsScreen({
                 Send it here and a registrar will reply through your preferred channel.
               </p>
             </div>
-            <QuickInquiry />
+            <QuickInquiryButton variant="contact" onClick={onQuickInquiry} />
           </div>
           <div className="rounded-2xl border border-zinc-200 bg-white p-5">
             <p className="text-sm font-semibold text-zinc-900">

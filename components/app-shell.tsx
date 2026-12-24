@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { TabBar } from "@/components/tab-bar";
 import { HomeScreen } from "@/components/screens/home";
 import { TermsScreen } from "@/components/screens/terms";
@@ -11,11 +11,15 @@ import { SeatReservedScreen } from "@/components/screens/seat-reserved";
 import PwaInstall from "@/components/pwa-install";
 import { setEnrolled } from "@/lib/enrolled";
 import { captureSocialAttribution } from "@/lib/attribution";
+import { QuickInquiryButton, QuickInquiryModal } from "@/components/quick-inquiry";
 
 export type Screen = "home" | "terms" | "fees" | "enroll" | "questions";
 
 export default function AppShell() {
   const [screen, setScreen] = useState<Screen>("home");
+  const [inquiryOpen, setInquiryOpen] = useState(false);
+  const openInquiry = useCallback(() => setInquiryOpen(true), []);
+  const closeInquiry = useCallback(() => setInquiryOpen(false), []);
   // Seat-reserved confirmation replaces the whole screen (not a tab).
   const [reservation, setReservation] = useState<{
     reference: string;
@@ -84,7 +88,12 @@ export default function AppShell() {
           : "flex min-h-svh flex-col bg-[#f7f5f0]"
       }
     >
-      <TabBar active={screen} onNavigate={navigate} overlay={isHome} />
+      <TabBar
+        active={screen}
+        onNavigate={navigate}
+        onQuickInquiry={openInquiry}
+        overlay={isHome}
+      />
       <main className={isHome ? "absolute inset-0" : "flex-1"}>
         {screen === "home" && <HomeScreen onNavigate={navigate} />}
         {screen === "terms" && <TermsScreen />}
@@ -92,9 +101,18 @@ export default function AppShell() {
         {screen === "enroll" && (
           <EnrollScreen onEnrolled={handleEnrolled} onNavigate={navigate} />
         )}
-        {screen === "questions" && <QuestionsScreen onNavigate={navigate} />}
+        {screen === "questions" && (
+          <QuestionsScreen onNavigate={navigate} onQuickInquiry={openInquiry} />
+        )}
       </main>
       {!isHome && <AppFooter />}
+      <div
+        className="fixed right-4 z-40 md:hidden"
+        style={{ bottom: "calc(4.25rem + env(safe-area-inset-bottom))" }}
+      >
+        <QuickInquiryButton variant="floating" onClick={openInquiry} />
+      </div>
+      <QuickInquiryModal open={inquiryOpen} onClose={closeInquiry} />
       <PwaInstall />
     </div>
   );

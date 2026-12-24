@@ -1,6 +1,7 @@
 "use client";
 
 import type { Screen } from "@/components/app-shell";
+import { QuickInquiryButton } from "@/components/quick-inquiry";
 
 const TABS: { id: Screen; label: string }[] = [
   { id: "home", label: "Home" },
@@ -17,10 +18,12 @@ const TABS: { id: Screen; label: string }[] = [
 export function TabBar({
   active,
   onNavigate,
+  onQuickInquiry,
   overlay = false,
 }: {
   active: Screen;
   onNavigate: (screen: Screen) => void;
+  onQuickInquiry: () => void;
   overlay?: boolean;
 }) {
   return (
@@ -59,6 +62,11 @@ export function TabBar({
               {tab.label}
             </button>
           ))}
+          <QuickInquiryButton
+            variant="header"
+            onClick={onQuickInquiry}
+            className="ml-2"
+          />
         </div>
       </nav>
 
