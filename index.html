@@ -7624,7 +7624,6 @@ function qiClose(){
 }
 function qiFail(msg){
   qiFailed=true;
-  if(qiSeq!==qiSubmitSeq) qiRotate();
   const err=qiOv.querySelector(".qi-err"); const send=qiOv.querySelector("[data-role=submit]");
   err.textContent=msg; err.hidden=false; send.disabled=false; qiApply();
 }
@@ -7678,6 +7677,11 @@ async function qiSubmit(e){
     const d=await r.json().catch(()=>null);
     if(qiOv!==activeOv) return;
     if(!r.ok||!d?.ok){ qiFail(d?.error||("Request failed (HTTP "+r.status+")")); return; }
+    if(qiSeq!==qiSubmitSeq){
+      qiFail("Your inquiry was sent, but your changes were not included. Send again to include them.");
+      qiRotate();
+      return;
+    }
     f.hidden=true;
     const done=qiOv.querySelector(".qi-done");
     done.querySelector(".qi-ref").textContent=d.reference||reference;

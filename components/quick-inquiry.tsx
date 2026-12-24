@@ -194,8 +194,10 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
   }
 
   function appendPrompt(prompt: string) {
+    const next = `${question ? `${question} ` : ""}${prompt}`.slice(0, MAX_QUESTION_LENGTH);
+    if (next === question) return;
     edited();
-    setQuestion((current) => (current ? `${current} ${prompt}` : prompt));
+    setQuestion(next);
   }
 
   function channelDetails() {
@@ -246,6 +248,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
 
     setStatus("Submitting");
     setMessage(null);
+    pendingEditRef.current = false;
 
     try {
       const response = await fetch("/api/quick-inquiry", {
@@ -265,21 +268,20 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.ok) {
-        if (pendingEditRef.current) {
-          pendingEditRef.current = false;
-          setSessionReference(newReference());
-        }
         setStatus("Error");
         setMessage(data?.error || `Request failed (HTTP ${response.status})`);
+        return;
+      }
+      if (pendingEditRef.current) {
+        pendingEditRef.current = false;
+        setSessionReference(newReference());
+        setStatus("Editing");
+        setMessage("Your inquiry was sent, but your changes were not included. Send again to include them.");
         return;
       }
       setSentReference(data.reference || reference);
       setStatus("Confirmed");
     } catch (err) {
-      if (pendingEditRef.current) {
-        pendingEditRef.current = false;
-        setSessionReference(newReference());
-      }
       setStatus("Error");
       setMessage(`Network error: ${err instanceof Error ? err.message : "request failed"}`);
     }

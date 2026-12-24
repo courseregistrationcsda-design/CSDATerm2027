@@ -205,14 +205,16 @@ test("static modal ignores a quick-inquiry response that resolves after the dial
   const fetchAt = qiSubmit.indexOf('fetch("/api/quick-inquiry"');
   const responseAt = qiSubmit.indexOf("const d=await r.json()");
   const guardAt = qiSubmit.indexOf("if(qiOv!==activeOv) return;");
+  const failureAt = qiSubmit.indexOf("if(!r.ok||!d?.ok)");
   const mutationAt = qiSubmit.indexOf("f.hidden=true");
   const confirmAt = qiSubmit.indexOf(".qi-done");
   assert.ok(
-    fetchAt >= 0 && responseAt >= 0 && guardAt >= 0 && mutationAt >= 0 && confirmAt >= 0,
-    "the request, response, guard and success-path mutations are all present",
+    fetchAt >= 0 && responseAt >= 0 && guardAt >= 0 && failureAt >= 0 && mutationAt >= 0 && confirmAt >= 0,
+    "the request, response, guard, failure branch and success-path mutations are all present",
   );
   assert.ok(fetchAt < responseAt, "the request is issued before the response is read");
   assert.ok(responseAt < guardAt, "the guard runs after the awaited response, not before the fetch");
+  assert.ok(guardAt < failureAt, "the guard runs on the shared path before the failure branch, so stale successes are dropped too");
   assert.ok(guardAt < mutationAt, "the guard runs before the first success-path DOM update");
   assert.ok(guardAt < confirmAt, "the guard runs before the confirmation is read");
 });
@@ -294,6 +296,8 @@ test("every edit handler invokes the rotation helper and no-op interactions skip
   assert.match(chooseChannel, /edited\(\);/, "a real channel change invokes edited()");
   const appendPrompt = inquiryTsx.slice(inquiryTsx.indexOf("function appendPrompt"), inquiryTsx.indexOf("function channelDetails"));
   assert.match(appendPrompt, /edited\(\);/, "the prompt button invokes edited()");
+  assert.match(appendPrompt, /\.slice\(0, MAX_QUESTION_LENGTH\)/, "the appended prompt is capped to the API-effective length");
+  assert.match(appendPrompt, /next === question\) return;/, "a prompt that changes nothing skips the rotation");
   for (const setter of ["setName", "setHandle", "setEmail", "setPhone", "setQuestion", "setBestTime", "setTopics", "setPacks"]) {
     let at = inquiryTsx.indexOf(setter);
     assert.ok(at >= 0, `${setter} exists`);
@@ -335,7 +339,7 @@ test("every edit handler invokes the rotation helper and no-op interactions skip
   );
 });
 
-test("edits made while a submission is pending force a fresh reference on failure", () => {
+test("edits made while a submission is pending block the stale confirmation", () => {
   const editedFn = inquiryTsx.slice(inquiryTsx.indexOf("function edited() {"), inquiryTsx.indexOf("function chooseChannel"));
   assert.match(
     editedFn,
@@ -346,16 +350,33 @@ test("edits made while a submission is pending force a fresh reference on failur
   assert.equal(
     (submitBody.match(/pendingEditRef\.current = false;/g) || []).length,
     2,
-    "both failure paths consume the pending-edit flag",
+    "the flag resets when a payload is captured and after the pending-edit success path",
   );
+  assert.ok(
+    submitBody.indexOf("pendingEditRef.current = false;") < submitBody.indexOf("fetch("),
+    "the reset happens before the request is issued",
+  );
+  const successCheck = submitBody.indexOf("if (pendingEditRef.current)");
+  assert.ok(successCheck >= 0, "the success path checks for pending edits");
+  assert.ok(
+    successCheck > submitBody.indexOf("if (!response.ok || !data?.ok)"),
+    "the check runs only on the successful response path",
+  );
+  assert.ok(successCheck < submitBody.indexOf("setSentReference"), "the check runs before the confirmation");
   assert.equal(
     (submitBody.match(/setSessionReference\(newReference\(\)\);/g) || []).length,
-    2,
-    "both failure paths assign a fresh reference",
+    1,
+    "only the pending-edit success path reassigns the reference",
   );
   const qiSubmitBody = indexHtml.slice(indexHtml.indexOf("async function qiSubmit("), indexHtml.indexOf("function openQI("));
   assert.match(qiSubmitBody, /qiSubmitSeq=qiSeq;/, "the static modal records the edit count at submit start");
+  const seqCheckAt = qiSubmitBody.indexOf("if(qiSeq!==qiSubmitSeq)");
+  assert.ok(seqCheckAt >= 0, "the static success path checks for pending edits");
+  assert.ok(
+    seqCheckAt > qiSubmitBody.indexOf("if(!r.ok||!d?.ok)"),
+    "the check runs only on the successful response path",
+  );
+  assert.ok(seqCheckAt < qiSubmitBody.indexOf("f.hidden=true"), "the check runs before the confirmation");
   const qiFailBody = indexHtml.slice(indexHtml.indexOf("function qiFail("), indexHtml.indexOf("function qiEdited("));
-  assert.match(qiFailBody, /qiSeq!==qiSubmitSeq/, "a failure with pending edits is detected");
-  assert.match(qiFailBody, /qiRotate\(\)/, "a failure with pending edits rotates the reference");
+  assert.ok(!/qiRotate/.test(qiFailBody), "an ambiguous failure keeps the original reference for the retry");
 });
