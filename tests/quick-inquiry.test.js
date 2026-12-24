@@ -202,6 +202,12 @@ test("static modal ignores a quick-inquiry response that resolves after the dial
   assert.match(qiSubmit, /if\(qiOv===activeOv\) qiFail\(/, "stale network errors never touch a replacement dialog");
   assert.ok(!/if\(!qiOv\) return;/.test(qiSubmit), "the old non-null-only guard is gone");
   assert.ok(!/if\(qiOv\) qiFail\(/.test(qiSubmit), "the old catch-all guard is gone");
+  const guardAt = qiSubmit.indexOf("if(qiOv!==activeOv) return;");
+  const mutationAt = qiSubmit.indexOf("f.hidden=true");
+  const confirmAt = qiSubmit.indexOf(".qi-done");
+  assert.ok(guardAt >= 0 && mutationAt >= 0 && confirmAt >= 0, "the guard and the success-path mutations are present");
+  assert.ok(guardAt < mutationAt, "the guard runs before the first success-path DOM update");
+  assert.ok(guardAt < confirmAt, "the guard runs before the confirmation is read");
 });
 
 test("static modal shows the Messenger chat card on every confirmation screen", () => {
@@ -220,7 +226,7 @@ test("static modal shows the Messenger chat card on every confirmation screen", 
 test("react modal shares one reference between the Messenger link and the submission", () => {
   assert.ok(!/attemptRef/.test(inquiryTsx), "the separate submission reference is gone");
   assert.ok(!/chatReference/.test(inquiryTsx), "the separate chat reference is gone");
-  assert.match(inquiryTsx, /const \[sessionReference\] = useState\(newReference\);/, "one fresh reference per modal open");
+  assert.match(inquiryTsx, /const \[sessionReference, setSessionReference\] = useState\(newReference\);/, "one fresh reference per modal open");
   assert.match(inquiryTsx, /const reference = sessionReference;/, "the submission uses that reference");
   assert.match(
     inquiryTsx,
@@ -241,4 +247,40 @@ test("react confirmation renders the Messenger chat card for every reply channel
   assert.ok(!messengerBranch.includes("<MessengerChatCard"), "no longer nested in the Messenger-only branch");
   const cardAt = confirmed.indexOf("<MessengerChatCard reference={sentReference} />");
   assert.ok(cardAt < confirmed.indexOf("onClick={onClose}"), "renders above the Done button");
+});
+
+test("edits after a failed submit mint a fresh reference shared by the retry and the chat link", () => {
+  const editedFn = inquiryTsx.slice(inquiryTsx.indexOf("function edited() {"), inquiryTsx.indexOf("function chooseChannel"));
+  assert.match(editedFn, /if \(status === "Error"\)/, "rotation is gated on the failed state");
+  assert.match(editedFn, /setSessionReference\(newReference\(\)\);/, "the React dialog rotates on the first edit after a failure");
+  assert.equal(
+    (inquiryTsx.match(/setSessionReference\(newReference\(\)\)/g) || []).length,
+    1,
+    "rotation happens in exactly one place",
+  );
+  const qiFailBody = indexHtml.slice(indexHtml.indexOf("function qiFail("), indexHtml.indexOf("function qiEdited("));
+  assert.match(qiFailBody, /qiFailed=true;/, "the static modal records every failed attempt");
+  const qiEditedBody = indexHtml.slice(indexHtml.indexOf("function qiEdited("), indexHtml.indexOf("function qiDetails("));
+  assert.match(qiEditedBody, /qiAttempt=qiRef\(\);/, "editing after a failure mints a fresh reference");
+  assert.match(qiEditedBody, /qi-chat-body \.qi-fb/, "the in-form chat link href is rewritten");
+  assert.match(qiEditedBody, /\.qi-done \.qi-msg/, "the confirmation chat href is rewritten");
+  const openQI = indexHtml.slice(indexHtml.indexOf("function openQI("), indexHtml.indexOf("function qiMountGlobal("));
+  assert.match(openQI, /qiFailed=false;/, "each modal open starts with a clean failure flag");
+  assert.equal((openQI.match(/qiEdited\(\);/g) || []).length, 5, "every edit path checks for rotation");
+});
+
+test("inline qiMessengerUrl builds the m.me chat link from its reference argument", () => {
+  const start = indexHtml.indexOf("function qiMessengerUrl(ref){");
+  const end = indexHtml.indexOf("function qiFormatPhone(v){", start);
+  assert.ok(start >= 0 && end > start, "the inline builder is present and extractable");
+  const buildUrl = new Function(`${indexHtml.slice(start, end)}\nreturn qiMessengerUrl;`)();
+  const reference = "CSDA-2027-ABCD2345";
+  const url = new URL(buildUrl(reference));
+  assert.equal(url.origin, "https://m.me");
+  assert.equal(url.pathname, "/CordilleraSchoolofDigitalArts");
+  assert.equal(url.searchParams.get("ref"), reference);
+  assert.equal(
+    url.searchParams.get("text"),
+    "Hi CSDA, I have a question about the 2027 terms. Ref: " + reference,
+  );
 });

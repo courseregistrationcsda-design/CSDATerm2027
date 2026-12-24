@@ -7511,7 +7511,7 @@ const QI_HELPER={"Call / SMS":"A registrar will call or text your mobile number 
 const QI_PARAM_RULES=[["Messenger",["messenger"]],["Facebook",["facebook","fb"]],["Instagram",["instagram","ig"]],["TikTok",["tiktok"]]];
 const QI_HOST_RULES=[["Messenger",/(^|\.)messenger\.com$/],["Facebook",/(^|\.)facebook\.com$/],["Instagram",/(^|\.)instagram\.com$/],["TikTok",/(^|\.)tiktok\.com$/]];
 const QI_FB_URL="https://facebook.com/CordilleraSchoolofDigitalArts";
-let qiOv=null, qiReturn=null, qiAttempt=null, qiPick="Call / SMS", qiPrevOverflow="";
+let qiOv=null, qiReturn=null, qiAttempt=null, qiPick="Call / SMS", qiPrevOverflow="", qiFailed=false;
 
 function qiIcon(){
   return '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
@@ -7623,8 +7623,20 @@ function qiClose(){
   if(qiReturn&&qiReturn.focus) qiReturn.focus();
 }
 function qiFail(msg){
+  qiFailed=true;
   const err=qiOv.querySelector(".qi-err"); const send=qiOv.querySelector("[data-role=submit]");
   err.textContent=msg; err.hidden=false; send.disabled=false; qiApply();
+}
+function qiEdited(){
+  if(!qiFailed) return;
+  qiFailed=false;
+  qiAttempt=qiRef();
+  if(!qiOv) return;
+  const url=qiMessengerUrl(qiAttempt);
+  const chatLink=qiOv.querySelector(".qi-chat-body .qi-fb");
+  if(chatLink) chatLink.href=url;
+  const doneLink=qiOv.querySelector(".qi-done .qi-msg");
+  if(doneLink) doneLink.href=url;
 }
 function qiDetails(f){
   const pick=sel=>f.querySelector(sel);
@@ -7671,7 +7683,7 @@ async function qiSubmit(e){
 function openQI(trigger){
   if(qiOv) return;
   qiReturn=trigger||document.activeElement;
-  qiAttempt=qiRef(); qiPick="Call / SMS";
+  qiAttempt=qiRef(); qiFailed=false; qiPick="Call / SMS";
   qiOv=document.createElement("div"); qiOv.className="qi-ov";
   qiOv.innerHTML=qiMarkup();
   document.body.appendChild(qiOv);
@@ -7683,6 +7695,7 @@ function openQI(trigger){
   const pills=qiOv.querySelector(".qi-pills");
   pills.addEventListener("click",e=>{
     const b=e.target.closest(".qi-pill"); if(!b) return;
+    qiEdited();
     qiPick=b.dataset.v; qiApply();
     pills.querySelector("[aria-checked=true]").focus();
   });
@@ -7691,11 +7704,14 @@ function openQI(trigger){
     if(e.key==="ArrowRight"||e.key==="ArrowDown") next=order[(idx+1)%order.length];
     else if(e.key==="ArrowLeft"||e.key==="ArrowUp") next=order[(idx-1+order.length)%order.length];
     if(!next) return;
-    e.preventDefault(); qiPick=next; qiApply();
+    e.preventDefault();
+    qiEdited();
+    qiPick=next; qiApply();
     pills.querySelector("[aria-checked=true]").focus();
   });
   qiOv.querySelector(".qi-chat-body").addEventListener("click",e=>{
     const b=e.target.closest(".qi-prompt"); if(!b) return;
+    qiEdited();
     const ta=qiOv.querySelector('[name="inq_question"]');
     ta.value=(ta.value?ta.value+" ":"")+b.dataset.prompt;
     ta.value=ta.value.slice(0,500);
@@ -7703,6 +7719,7 @@ function openQI(trigger){
   });
   qiOv.querySelector(".qi-form").addEventListener("click",e=>{
     const chip=e.target.closest(".qi-chip"); if(!chip) return;
+    qiEdited();
     const on=chip.getAttribute("aria-pressed")==="true";
     if(chip.hasAttribute("data-best")){
       qiOv.querySelectorAll("[data-best]").forEach(c=>c.setAttribute("aria-pressed","false"));
@@ -7712,6 +7729,7 @@ function openQI(trigger){
     }
   });
   qiOv.querySelector(".qi-form").addEventListener("input",e=>{
+    qiEdited();
     if(e.target.getAttribute("name")==="inq_question") qiOv.querySelector(".qi-count").textContent=e.target.value.length+"/500";
   });
   qiOv.querySelector(".qi-form").addEventListener("submit",qiSubmit);

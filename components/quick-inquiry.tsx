@@ -138,9 +138,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
   const [status, setStatus] = useState<FormStatus>("Editing");
   const [message, setMessage] = useState<string | null>(null);
   const [sentReference, setSentReference] = useState<string | null>(null);
-  // One fresh reference per modal open, shared by the Messenger chat link and
-  // the /api/quick-inquiry submission so staff can correlate them.
-  const [sessionReference] = useState(newReference);
+  const [sessionReference, setSessionReference] = useState(newReference);
 
   const nameRef = useRef<HTMLInputElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -164,6 +162,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
 
   function edited() {
     if (status === "Error") {
+      setSessionReference(newReference());
       setStatus("Editing");
       setMessage(null);
     }
