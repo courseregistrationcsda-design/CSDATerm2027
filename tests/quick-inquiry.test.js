@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateInquiry, buildInquiryFormFields, normalizePhone } from "../lib/quick-inquiry.js";
+import { validateInquiry, buildInquiryFormFields, normalizePhone, messengerChatUrl } from "../lib/quick-inquiry.js";
 import { buildTerminalPayload } from "../lib/terminal-submit.js";
 import {
   captureSocialAttribution,
@@ -158,4 +158,12 @@ test("quick inquiry handler forwards an Inquiry payload under csda-term2027", as
   assert.equal(sent.promo, "");
   assert.equal(sent.term, "Quick Inquiry (Website)");
   assert.match(sent.notes, /^\[QUICK INQUIRY • Instagram\] • Preferred Reply: Call \/ SMS • Best time: Evening 6–8 — Question: When does Term 2 start\?$/);
+});
+
+test("messengerChatUrl builds the documented m.me link with encoded ref and text", () => {
+  const url = new URL(messengerChatUrl("CSDA-2027-ABCD2345"));
+  assert.equal(url.origin, "https://m.me");
+  assert.equal(url.pathname, "/CordilleraSchoolofDigitalArts");
+  assert.equal(url.searchParams.get("ref"), "CSDA-2027-ABCD2345");
+  assert.match(url.searchParams.get("text"), /Ref: CSDA-2027-ABCD2345$/);
 });
