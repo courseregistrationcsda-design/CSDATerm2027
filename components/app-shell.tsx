@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TabBar } from "@/components/tab-bar";
 import { HomeScreen } from "@/components/screens/home";
 import { TermsScreen } from "@/components/screens/terms";
@@ -10,6 +10,7 @@ import { QuestionsScreen } from "@/components/screens/questions";
 import { SeatReservedScreen } from "@/components/screens/seat-reserved";
 import PwaInstall from "@/components/pwa-install";
 import { setEnrolled } from "@/lib/enrolled";
+import { captureSocialAttribution } from "@/lib/attribution";
 
 export type Screen = "home" | "terms" | "fees" | "enroll" | "questions";
 
@@ -21,6 +22,17 @@ export default function AppShell() {
     mailSent: boolean;
     student: string;
   } | null>(null);
+
+  useEffect(() => {
+    try {
+      captureSocialAttribution(window.sessionStorage, {
+        search: window.location.search,
+        referrer: document.referrer,
+      });
+    } catch {
+      // Storage can be unavailable; attribution then defaults to App Visitor.
+    }
+  }, []);
 
   function navigate(next: Screen) {
     setReservation(null);
