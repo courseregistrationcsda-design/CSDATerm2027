@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { validateInquiry, buildInquiryFormFields, normalizePhone, messengerChatUrl } from "../lib/quick-inquiry.js";
 import { buildTerminalPayload } from "../lib/terminal-submit.js";
 import {
@@ -166,4 +169,76 @@ test("messengerChatUrl builds the documented m.me link with encoded ref and text
   assert.equal(url.pathname, "/CordilleraSchoolofDigitalArts");
   assert.equal(url.searchParams.get("ref"), "CSDA-2027-ABCD2345");
   assert.match(url.searchParams.get("text"), /Ref: CSDA-2027-ABCD2345$/);
+});
+
+// --- PR #38 review regressions ---------------------------------------------
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
+const indexHtml = readFileSync(join(repoRoot, "index.html"), "utf8");
+const inquiryTsx = readFileSync(join(repoRoot, "components", "quick-inquiry.tsx"), "utf8");
+
+test("static modal mints one fresh reference per open, shared by the chat link and the submission", () => {
+  const openQI = indexHtml.slice(indexHtml.indexOf("function openQI("), indexHtml.indexOf("function qiMountGlobal("));
+  // A fresh reference every time the modal opens — never carried across close/reopen.
+  assert.match(openQI, /qiAttempt=qiRef\(\);/);
+  assert.equal(
+    (indexHtml.match(/qiAttempt=null/g) || []).length,
+    1,
+    "only the initial declaration ever nulls the reference",
+  );
+  // The page-lifetime qiChat cache is gone.
+  assert.ok(!/\bqiChat\b/.test(indexHtml), "no cached qiChat reference remains");
+  // The Messenger tab link and the /api/quick-inquiry payload read the same value.
+  assert.match(indexHtml, /qiMessengerUrl\(qiAttempt\|\|\(qiAttempt=qiRef\(\)\)\)/);
+  assert.match(indexHtml, /const reference=qiAttempt\|\|\(qiAttempt=qiRef\(\)\);/);
+});
+
+test("static modal ignores a quick-inquiry response that resolves after the dialog changed", () => {
+  const qiSubmit = indexHtml.slice(indexHtml.indexOf("async function qiSubmit("), indexHtml.indexOf("function openQI("));
+  const capture = qiSubmit.indexOf("const activeOv=qiOv;");
+  assert.ok(capture >= 0, "captures the active modal instance");
+  assert.ok(capture < qiSubmit.indexOf('fetch("/api/quick-inquiry"'), "captures it before the fetch");
+  assert.match(qiSubmit, /if\(qiOv!==activeOv\) return;/, "stale success callbacks are dropped");
+  assert.match(qiSubmit, /if\(qiOv===activeOv\) qiFail\(/, "stale network errors never touch a replacement dialog");
+  assert.ok(!/if\(!qiOv\) return;/.test(qiSubmit), "the old non-null-only guard is gone");
+  assert.ok(!/if\(qiOv\) qiFail\(/.test(qiSubmit), "the old catch-all guard is gone");
+});
+
+test("static modal shows the Messenger chat card on every confirmation screen", () => {
+  const doneBlock = indexHtml.slice(indexHtml.indexOf('class="qi-done"'), indexHtml.indexOf("function qiApply("));
+  const card = doneBlock.match(/<a class="qi-fb qi-msg"[^>]*>/);
+  assert.ok(card, "the confirmation keeps its chat card");
+  assert.ok(!card[0].includes("data-show"), "the card is not gated behind the Messenger tab");
+  assert.ok(!card[0].includes("hidden"), "the card is visible whenever the confirmation is");
+  assert.match(
+    indexHtml,
+    /done\.querySelector\("\.qi-msg"\)\.href=qiMessengerUrl\(/,
+    "the card is wired to the submitted reference",
+  );
+});
+
+test("react modal shares one reference between the Messenger link and the submission", () => {
+  assert.ok(!/attemptRef/.test(inquiryTsx), "the separate submission reference is gone");
+  assert.ok(!/chatReference/.test(inquiryTsx), "the separate chat reference is gone");
+  assert.match(inquiryTsx, /const \[sessionReference\] = useState\(newReference\);/, "one fresh reference per modal open");
+  assert.match(inquiryTsx, /const reference = sessionReference;/, "the submission uses that reference");
+  assert.match(
+    inquiryTsx,
+    /<MessengerChatCard reference=\{sessionReference\} \/>/,
+    "the Messenger tab link uses that reference",
+  );
+});
+
+test("react confirmation renders the Messenger chat card for every reply channel", () => {
+  const start = inquiryTsx.indexOf('status === "Confirmed" && sentReference ? (');
+  assert.ok(start >= 0, "the confirmation branch exists");
+  const confirmed = inquiryTsx.slice(start, inquiryTsx.indexOf("<form onSubmit={submit}", start));
+  const cards = confirmed.match(/<MessengerChatCard reference=\{sentReference\} \/>/g) || [];
+  assert.equal(cards.length, 1, "exactly one shared confirmation card");
+  // The card sits after the closing of both ternary branches, so every channel gets it.
+  assert.match(confirmed, /<\/>\s*\)}\s*<MessengerChatCard reference=\{sentReference\} \/>/);
+  const messengerBranch = confirmed.slice(confirmed.indexOf("isMessenger ? ("), confirmed.indexOf(") : ("));
+  assert.ok(!messengerBranch.includes("<MessengerChatCard"), "no longer nested in the Messenger-only branch");
+  const cardAt = confirmed.indexOf("<MessengerChatCard reference={sentReference} />");
+  assert.ok(cardAt < confirmed.indexOf("onClick={onClose}"), "renders above the Done button");
 });
