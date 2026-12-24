@@ -248,18 +248,18 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
           channel_details: channelDetails(),
         }),
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) {
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
         setStatus("Error");
-        setMessage(data.error || "We couldn't send your inquiry. Please try again.");
+        setMessage(data?.error || `Request failed (HTTP ${response.status})`);
         return;
       }
       setSentReference(data.reference || reference);
       setStatus("Confirmed");
       attemptRef.current = null;
-    } catch {
+    } catch (err) {
       setStatus("Error");
-      setMessage("Network error. Your details are kept — please try again.");
+      setMessage(`Network error: ${err instanceof Error ? err.message : "request failed"}`);
     }
   }
 
