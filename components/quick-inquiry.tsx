@@ -142,6 +142,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
 
   const nameRef = useRef<HTMLInputElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const pendingEditRef = useRef(false);
 
   useEffect(() => {
     returnFocusRef.current = document.activeElement as HTMLElement | null;
@@ -161,6 +162,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   function edited() {
+    if (status === "Submitting") pendingEditRef.current = true;
     if (status === "Error") {
       setSessionReference(newReference());
       setStatus("Editing");
@@ -263,6 +265,10 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.ok) {
+        if (pendingEditRef.current) {
+          pendingEditRef.current = false;
+          setSessionReference(newReference());
+        }
         setStatus("Error");
         setMessage(data?.error || `Request failed (HTTP ${response.status})`);
         return;
@@ -270,6 +276,10 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
       setSentReference(data.reference || reference);
       setStatus("Confirmed");
     } catch (err) {
+      if (pendingEditRef.current) {
+        pendingEditRef.current = false;
+        setSessionReference(newReference());
+      }
       setStatus("Error");
       setMessage(`Network error: ${err instanceof Error ? err.message : "request failed"}`);
     }
