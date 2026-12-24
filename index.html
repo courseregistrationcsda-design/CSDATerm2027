@@ -7511,7 +7511,7 @@ const QI_HELPER={"Call / SMS":"A registrar will call or text your mobile number 
 const QI_PARAM_RULES=[["Messenger",["messenger"]],["Facebook",["facebook","fb"]],["Instagram",["instagram","ig"]],["TikTok",["tiktok"]]];
 const QI_HOST_RULES=[["Messenger",/(^|\.)messenger\.com$/],["Facebook",/(^|\.)facebook\.com$/],["Instagram",/(^|\.)instagram\.com$/],["TikTok",/(^|\.)tiktok\.com$/]];
 const QI_FB_URL="https://facebook.com/CordilleraSchoolofDigitalArts";
-let qiOv=null, qiReturn=null, qiAttempt=null, qiPick="Call / SMS", qiPrevOverflow="", qiFailed=false, qiSeq=0, qiSubmitSeq=0;
+let qiOv=null, qiReturn=null, qiAttempt=null, qiPick="Call / SMS", qiPrevOverflow="", qiFailed=false;
 
 function qiIcon(){
   return '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
@@ -7622,18 +7622,26 @@ function qiClose(){
   document.removeEventListener("keydown",qiKey);
   if(qiReturn&&qiReturn.focus) qiReturn.focus();
 }
-function qiFail(msg){
-  qiFailed=true;
+function qiNote(msg){
   const err=qiOv.querySelector(".qi-err"); const send=qiOv.querySelector("[data-role=submit]");
   err.textContent=msg; err.hidden=false; send.disabled=false; qiApply();
 }
+function qiFail(msg){
+  qiFailed=true;
+  qiNote(msg);
+}
 function qiEdited(){
-  qiSeq++;
   if(qiOv){
     const err=qiOv.querySelector(".qi-err");
     if(err){ err.hidden=true; err.textContent=""; }
   }
-  if(qiFailed) qiRotate();
+  if(qiFailed){
+    qiRotate();
+    if(qiOv){
+      const err=qiOv.querySelector(".qi-err");
+      if(err){ err.textContent="Reference updated — reopen the Messenger link so your chat matches this inquiry."; err.hidden=false; }
+    }
+  }
 }
 function qiRotate(){
   qiAttempt=qiRef();
@@ -7652,10 +7660,16 @@ function qiDetails(f){
   if(qiPick==="Email"){ return {info_packs:[...f.querySelectorAll("[data-pack]:checked")].map(i=>i.dataset.pack)}; }
   return {messenger_handle:(pick("[name=inq_handle]").value||"").trim()};
 }
+function qiContent(f){
+  const field=n=>f.querySelector('[name="'+n+'"]');
+  const isEmail=qiPick==="Email";
+  const contact=isEmail?field("inq_email").value.trim():field("inq_phone").value.replace(/[\s-]/g,"");
+  return JSON.stringify({name:field("inq_name").value,contact:contact,preferred_channel:qiPick,question:field("inq_question").value,website_url:field("inq_website").value,channel_details:qiDetails(f)});
+}
 async function qiSubmit(e){
   e.preventDefault();
-  qiSubmitSeq=qiSeq;
   const f=e.currentTarget;
+  const snapshot=qiContent(f);
   const field=n=>f.querySelector('[name="'+n+'"]');
   const name=field("inq_name").value.trim();
   const isEmail=qiPick==="Email";
@@ -7676,8 +7690,9 @@ async function qiSubmit(e){
     });
     const d=await r.json().catch(()=>null);
     if(qiOv!==activeOv) return;
-    if(!r.ok||!d?.ok){ qiFail(d?.error||("Request failed (HTTP "+r.status+")")); return; }
-    if(qiSeq!==qiSubmitSeq){
+    if(!r.ok||!d?.ok){ if(qiContent(f)!==snapshot) qiRotate(); qiFail(d?.error||("Request failed (HTTP "+r.status+")")); return; }
+    if(d&&d.pending){ qiNote("Delivery is still being attempted — send again in a moment to confirm."); return; }
+    if(qiContent(f)!==snapshot){
       qiFail("Your inquiry was sent, but your changes were not included. Send again to include them.");
       qiRotate();
       return;
@@ -7690,7 +7705,7 @@ async function qiSubmit(e){
     qiApply();
     done.querySelector(".qi-done-close").focus();
   }catch(err){
-    if(qiOv===activeOv) qiFail("Network error: "+(err&&err.message?err.message:"request failed"));
+    if(qiOv===activeOv){ if(qiContent(f)!==snapshot) qiRotate(); qiFail("Network error: "+(err&&err.message?err.message:"request failed")); }
   }
 }
 function openQI(trigger){

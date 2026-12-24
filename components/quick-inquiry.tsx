@@ -142,7 +142,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
 
   const nameRef = useRef<HTMLInputElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
-  const pendingEditRef = useRef(false);
+  const contentLatestRef = useRef("");
 
   useEffect(() => {
     returnFocusRef.current = document.activeElement as HTMLElement | null;
@@ -162,11 +162,10 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   function edited() {
-    if (status === "Submitting") pendingEditRef.current = true;
     if (status === "Error") {
       setSessionReference(newReference());
       setStatus("Editing");
-      setMessage(null);
+      setMessage("Reference updated — reopen the Messenger link so your chat matches this inquiry.");
     }
   }
 
@@ -207,6 +206,15 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
     return { messenger_handle: handle.trim() };
   }
 
+  contentLatestRef.current = JSON.stringify({
+    name,
+    contact: channel === "Email" ? email.trim() : phone.replace(/[\s-]/g, ""),
+    preferred_channel: channel,
+    question,
+    website_url: website,
+    channel_details: channelDetails(),
+  });
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (status === "Submitting") return;
@@ -246,9 +254,9 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
       return;
     }
 
+    const contentSnapshot = contentLatestRef.current;
     setStatus("Submitting");
     setMessage(null);
-    pendingEditRef.current = false;
 
     try {
       const response = await fetch("/api/quick-inquiry", {
@@ -268,12 +276,17 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.ok) {
+        if (contentLatestRef.current !== contentSnapshot) setSessionReference(newReference());
         setStatus("Error");
         setMessage(data?.error || `Request failed (HTTP ${response.status})`);
         return;
       }
-      if (pendingEditRef.current) {
-        pendingEditRef.current = false;
+      if (data?.pending) {
+        setStatus("Editing");
+        setMessage("Delivery is still being attempted — send again in a moment to confirm.");
+        return;
+      }
+      if (contentLatestRef.current !== contentSnapshot) {
         setSessionReference(newReference());
         setStatus("Editing");
         setMessage("Your inquiry was sent, but your changes were not included. Send again to include them.");
@@ -282,6 +295,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
       setSentReference(data.reference || reference);
       setStatus("Confirmed");
     } catch (err) {
+      if (contentLatestRef.current !== contentSnapshot) setSessionReference(newReference());
       setStatus("Error");
       setMessage(`Network error: ${err instanceof Error ? err.message : "request failed"}`);
     }
