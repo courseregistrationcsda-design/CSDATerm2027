@@ -3,7 +3,7 @@
  *
  * Server-side proxy for the Quick Inquiry modal. Validates the submission,
  * applies a honeypot and per-IP rate limit, then forwards it to The
- * Terminal's Social Inquiries lane. The Terminal API key stays on the server.
+ * Terminal's catch endpoint under the csda-term2027 app. The Terminal API key stays on the server.
  */
 
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/lib/quick-inquiry";
 import { school } from "@/data/program";
 
+const TERMINAL_APP_ID = "csda-term2027";
 const TERMINAL_SOURCE_EMAIL = "horizonenrollments.csda@gmail.com";
 
 const BEST_TIMES = ["Morning 9–12", "Afternoon 1–5", "Evening 6–8"];
@@ -57,6 +58,7 @@ function buildPayload(inquiry: NonNullable<ReturnType<typeof validateInquiry>["v
   const headWithExtras = extras.length ? `${head} • ${extras.join(" • ")}` : head;
   return {
     ...base,
+    app_id: TERMINAL_APP_ID,
     best_time: details.best_time,
     topics: details.topics,
     info_packs: details.info_packs,
