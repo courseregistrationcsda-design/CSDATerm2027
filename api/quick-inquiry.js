@@ -17,6 +17,21 @@ function sanitizeReason(text, secrets) {
   return out.slice(0, REASON_MAX_LENGTH);
 }
 
+/** Trim quotes and whitespace; only https URLs are used, otherwise the default Terminal endpoint. */
+function resolveCatchUrl(raw) {
+  const cleaned = (raw ?? "").trim().replace(/^["']+|["']+$/g, "").trim();
+  return cleaned.startsWith("https://") ? cleaned : TERMINAL_CATCH_DEFAULT_URL;
+}
+
+/** Sanitized message from a fetch exception, including its cause when present. */
+function fetchErrorReason(err, secrets) {
+  const parts = [];
+  if (err instanceof Error && err.message) parts.push(err.message);
+  const cause = err && typeof err === "object" ? err.cause : undefined;
+  if (cause && typeof cause === "object" && typeof cause.message === "string") parts.push(cause.message);
+  return sanitizeReason(parts.join(" — ") || "unknown error", secrets);
+}
+
 async function upstreamReason(response, secrets) {
   let raw = "";
   try {
@@ -119,7 +134,7 @@ export default async function handler(req, res) {
     const headers = { "Content-Type": "application/json" };
     if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
-    const url = process.env.TERMINAL_CATCH_URL || TERMINAL_CATCH_DEFAULT_URL;
+    const url = resolveCatchUrl(process.env.TERMINAL_CATCH_URL);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), FORWARD_TIMEOUT_MS);
     inFlightReferences.add(inquiry.reference);
@@ -147,7 +162,7 @@ export default async function handler(req, res) {
       console.error("[quick-inquiry] forward failed", err instanceof Error ? err.message : "unknown error");
       const detail =
         upstreamStatus === null
-          ? ""
+          ? ` (Fetch error: ${fetchErrorReason(err, [apiKey ?? "", url])})`
           : ` (HTTP ${upstreamStatus}${upstreamText ? `: ${upstreamText}` : ""})`;
       return res.status(502).json({
         ok: false,
