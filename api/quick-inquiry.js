@@ -3,6 +3,9 @@ import {
   TERMINAL_CATCH_DEFAULT_URL,
   validateInquiry,
 } from "../lib/quick-inquiry.js";
+import { school } from "../data/program.js";
+
+const TERMINAL_SOURCE_EMAIL = "horizonenrollments.csda@gmail.com";
 
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 5;
@@ -83,13 +86,8 @@ export default async function handler(req, res) {
     }
 
     const apiKey = process.env.TERMINAL_API_KEY;
-    if (!apiKey) {
-      console.error("[quick-inquiry] TERMINAL_API_KEY is not set");
-      return res.status(503).json({
-        ok: false,
-        error: "Quick inquiries are not connected yet. Please message the school on Facebook or call the registrar.",
-      });
-    }
+    const headers = { "Content-Type": "application/json" };
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
 
     const url = process.env.TERMINAL_CATCH_URL || TERMINAL_CATCH_DEFAULT_URL;
     const controller = new AbortController();
@@ -99,11 +97,12 @@ export default async function handler(req, res) {
     try {
       const upstream = await fetch(url, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify(buildTerminalInquiry(inquiry)),
+        headers,
+        body: JSON.stringify({
+          ...buildTerminalInquiry(inquiry),
+          source_email: TERMINAL_SOURCE_EMAIL,
+          app_source: school.program,
+        }),
         signal: controller.signal,
       });
       if (!upstream.ok) {
