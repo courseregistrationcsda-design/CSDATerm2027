@@ -1,14 +1,49 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   MAX_QUESTION_LENGTH,
   PREFERRED_REPLY_CHANNELS,
   validateInquiry,
 } from "@/lib/quick-inquiry";
 import { readSocialAttribution } from "@/lib/attribution";
+import { school } from "@/data/program";
 
-type Status = "idle" | "sending" | "sent" | "error";
+type Channel = (typeof PREFERRED_REPLY_CHANNELS)[number];
+type FormStatus = "Editing" | "Submitting" | "Confirmed" | "Error";
+
+const BEST_TIMES = ["Morning 9–12", "Afternoon 1–5", "Evening 6–8"];
+const WHATSAPP_TOPICS = ["2027 Schedule & Fees", "Beginner Requirements", "Installment Options"];
+const INFO_PACKS = ["Include 2027 Syllabus", "Include Tuition & Payment Plan"];
+const MESSENGER_PROMPTS = [
+  "Tuition & payment plans?",
+  "Do I need prior drawing experience?",
+  "How do the 7 online + studio sessions work?",
+];
+
+const HELPER: Record<Channel, string> = {
+  "Call / SMS": "A registrar will call or text your mobile number with answers.",
+  "WhatsApp / Viber": "We'll message your WhatsApp or Viber directly with a clear breakdown.",
+  Email: "We'll email a complete written guide straight to your inbox.",
+  Messenger: "Chat with a CSDA registrar right here.",
+};
+
+const SELECTED_PILL: Record<Channel, string> = {
+  "Call / SMS": "border-zinc-900 bg-zinc-900 text-white",
+  "WhatsApp / Viber": "border-[#166534] bg-[#166534] text-white",
+  Email: "border-zinc-900 bg-zinc-900 text-white",
+  Messenger: "border-[#1D4ED8] bg-[#1D4ED8] text-white",
+};
+
+const HELPER_BORDER: Record<Channel, string> = {
+  "Call / SMS": "border-zinc-900",
+  "WhatsApp / Viber": "border-[#166534]",
+  Email: "border-zinc-900",
+  Messenger: "border-[#1D4ED8]",
+};
+
+const PH_MOBILE = /^(09\d{9}|\+639\d{9})$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function newReference() {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -18,16 +53,25 @@ function newReference() {
   return `CSDA-2027-${suffix}`;
 }
 
+function formatPhone(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 11);
+  const parts = [digits.slice(0, 4), digits.slice(4, 7), digits.slice(7, 11)].filter(Boolean);
+  return parts.join(" ");
+}
+
 const inputClass =
-  "w-full min-h-11 rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-base text-zinc-900 placeholder:text-zinc-500 focus:border-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 sm:text-sm";
+  "w-full min-h-11 rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-base text-zinc-900 placeholder:text-zinc-600 focus:border-zinc-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900 sm:text-sm";
+
+const pillBase =
+  "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-zinc-900";
 
 const buttonVariants = {
   contact:
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-zinc-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-zinc-900 px-5 text-sm font-semibold text-white transition-colors motion-reduce:transition-none hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2",
   header:
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-900 lg:px-6",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-900 transition-colors motion-reduce:transition-none hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-900 lg:px-6",
   floating:
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-zinc-900 px-4 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-zinc-900 px-4 text-sm font-semibold text-white shadow-lg transition-colors motion-reduce:transition-none hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-zinc-900 focus-visible:ring-offset-2",
 } as const;
 
 function ChatIcon() {
@@ -67,12 +111,17 @@ export function QuickInquiryModal({
 }
 
 function InquiryDialog({ onClose }: { onClose: () => void }) {
+  const [channel, setChannel] = useState<Channel>(PREFERRED_REPLY_CHANNELS[0]);
   const [name, setName] = useState("");
-  const [contact, setContact] = useState("");
-  const [preferred, setPreferred] = useState<string>(PREFERRED_REPLY_CHANNELS[0]);
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [question, setQuestion] = useState("");
+  const [handle, setHandle] = useState("");
+  const [bestTime, setBestTime] = useState<string | null>(null);
+  const [topics, setTopics] = useState<string[]>([]);
+  const [packs, setPacks] = useState<string[]>([]);
   const [website, setWebsite] = useState("");
-  const [status, setStatus] = useState<Status>("idle");
+  const [status, setStatus] = useState<FormStatus>("Editing");
   const [message, setMessage] = useState<string | null>(null);
   const [sentReference, setSentReference] = useState<string | null>(null);
 
@@ -86,7 +135,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
     document.body.style.overflow = "hidden";
     nameRef.current?.focus();
 
-    function onKeyDown(event: KeyboardEvent) {
+    function onKeyDown(event: globalThis.KeyboardEvent) {
       if (event.key === "Escape") onClose();
     }
     document.addEventListener("keydown", onKeyDown);
@@ -97,16 +146,52 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
     };
   }, [onClose]);
 
-  function touch(setter: (value: string) => void) {
-    return (value: string) => {
-      attemptRef.current = null;
-      setter(value);
-    };
+  function edited() {
+    attemptRef.current = null;
+    if (status === "Error") {
+      setStatus("Editing");
+      setMessage(null);
+    }
   }
 
-  async function submit(event: React.FormEvent) {
+  function chooseChannel(next: Channel) {
+    if (next === channel) return;
+    edited();
+    setChannel(next);
+  }
+
+  function onChannelKey(event: KeyboardEvent<HTMLDivElement>) {
+    const index = PREFERRED_REPLY_CHANNELS.indexOf(channel);
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      event.preventDefault();
+      chooseChannel(PREFERRED_REPLY_CHANNELS[(index + 1) % PREFERRED_REPLY_CHANNELS.length]);
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      event.preventDefault();
+      chooseChannel(
+        PREFERRED_REPLY_CHANNELS[(index - 1 + PREFERRED_REPLY_CHANNELS.length) % PREFERRED_REPLY_CHANNELS.length],
+      );
+    }
+  }
+
+  function toggle<T extends string>(list: T[], value: T): T[] {
+    return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+  }
+
+  function appendPrompt(prompt: string) {
+    edited();
+    setQuestion((current) => (current ? `${current} ${prompt}` : prompt));
+  }
+
+  function channelDetails() {
+    if (channel === "Call / SMS") return { best_time: bestTime };
+    if (channel === "WhatsApp / Viber") return { topics };
+    if (channel === "Email") return { info_packs: packs };
+    return { messenger_handle: handle.trim() };
+  }
+
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    if (status === "sending") return;
+    if (status === "Submitting") return;
 
     let source = "App Visitor";
     try {
@@ -115,23 +200,36 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
       source = "App Visitor";
     }
 
+    const isEmail = channel === "Email";
+    const contact = isEmail ? email.trim() : phone.replace(/[\s-]/g, "");
+    if (isEmail && !EMAIL.test(contact)) {
+      setStatus("Error");
+      setMessage("Enter a valid email address.");
+      return;
+    }
+    if (!isEmail && !PH_MOBILE.test(contact)) {
+      setStatus("Error");
+      setMessage("Enter a PH mobile number (09XX XXX XXXX).");
+      return;
+    }
+
     const reference = attemptRef.current ?? newReference();
     const checked = validateInquiry({
       name,
       contact,
-      preferred_channel: preferred,
+      preferred_channel: channel,
       question,
       source_channel: source,
       reference,
     });
     if (!checked.ok) {
-      setStatus("error");
+      setStatus("Error");
       setMessage(checked.error ?? "Please check the form and try again.");
       return;
     }
 
     attemptRef.current = reference;
-    setStatus("sending");
+    setStatus("Submitting");
     setMessage(null);
 
     try {
@@ -141,32 +239,34 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
         body: JSON.stringify({
           name,
           contact,
-          preferred_channel: preferred,
+          preferred_channel: channel,
           question,
           source_channel: source,
           program_name: "CSDA 2027 Term Classes",
           reference,
           website_url: website,
+          channel_details: channelDetails(),
         }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) {
-        setStatus("error");
+        setStatus("Error");
         setMessage(data.error || "We couldn't send your inquiry. Please try again.");
         return;
       }
       setSentReference(data.reference || reference);
-      setStatus("sent");
-      setName("");
-      setContact("");
-      setPreferred(PREFERRED_REPLY_CHANNELS[0]);
-      setQuestion("");
+      setStatus("Confirmed");
       attemptRef.current = null;
     } catch {
-      setStatus("error");
+      setStatus("Error");
       setMessage("Network error. Your details are kept — please try again.");
     }
   }
+
+  const isMessenger = channel === "Messenger";
+  const phoneLabel =
+    channel === "WhatsApp / Viber" ? "WhatsApp / Viber mobile number" : "Mobile number";
+  const submitLabel = status === "Submitting" ? "Sending…" : isMessenger ? "Send" : "Send inquiry";
 
   return (
     <div
@@ -175,6 +275,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
+      <style>{`@keyframes qi-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.qi-panel{animation:none!important}}`}</style>
       <div
         role="dialog"
         aria-modal="true"
@@ -186,7 +287,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
             <h2 id="quick-inquiry-title" className="text-lg font-bold text-zinc-900">
               Quick inquiry
             </h2>
-            <p className="mt-1 text-sm text-zinc-600">
+            <p className="mt-1 text-sm text-zinc-700">
               Ask a question and a CSDA registrar will reply shortly.
             </p>
           </div>
@@ -194,23 +295,46 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-2xl leading-none text-zinc-700 hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-900"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-2xl leading-none text-zinc-900 hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-900"
           >
             <span aria-hidden="true">×</span>
           </button>
         </div>
 
-        {status === "sent" && sentReference ? (
+        {status === "Confirmed" && sentReference ? (
           <div role="status" className="mt-5 space-y-4">
-            <p className="text-sm text-zinc-900">
-              Thank you — your inquiry was received. Keep this reference:
-            </p>
-            <p className="rounded-lg bg-zinc-100 px-4 py-3 font-mono text-base font-semibold tracking-wide text-zinc-900">
-              {sentReference}
-            </p>
-            <p className="text-sm text-zinc-600">
-              A CSDA registrar will reply shortly through your preferred channel.
-            </p>
+            {isMessenger ? (
+              <div className="space-y-2">
+                <p className="max-w-[85%] rounded-2xl rounded-bl-sm bg-zinc-100 px-4 py-2 text-sm text-zinc-900">
+                  Thanks! We&apos;ve got your message. Keep this reference:
+                </p>
+                <p className="max-w-[85%] rounded-2xl rounded-bl-sm bg-zinc-100 px-4 py-2 font-mono text-sm font-bold tracking-wide text-zinc-900">
+                  {sentReference}
+                </p>
+                {school.facebook && (
+                  <a
+                    href={school.facebook}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center rounded-full border border-[#1D4ED8] bg-white px-4 text-sm font-semibold text-[#1D4ED8] hover:bg-zinc-100"
+                  >
+                    Open CSDA Facebook Page
+                  </a>
+                )}
+              </div>
+            ) : (
+              <>
+                <p className="text-sm text-zinc-900">
+                  Thank you — your inquiry was received. Keep this reference:
+                </p>
+                <p className="rounded-lg bg-zinc-100 px-4 py-3 font-mono text-base font-semibold tracking-wide text-zinc-900">
+                  {sentReference}
+                </p>
+                <p className="text-sm text-zinc-700">
+                  A CSDA registrar will reply shortly through your preferred channel.
+                </p>
+              </>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -221,58 +345,21 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <form onSubmit={submit} noValidate className="mt-5 space-y-4">
-            <label className="block">
-              <span className="mb-1 block text-sm font-semibold text-zinc-900">
-                Parent / student name <span aria-hidden="true">*</span>
-              </span>
-              <input
-                ref={nameRef}
-                type="text"
-                autoComplete="name"
-                value={name}
-                onChange={(e) => touch(setName)(e.target.value)}
-                className={inputClass}
-                required
-              />
-            </label>
-
-            <label className="block">
-              <span className="mb-1 block text-sm font-semibold text-zinc-900">
-                Mobile number or email <span aria-hidden="true">*</span>
-              </span>
-              <input
-                type="text"
-                inputMode="email"
-                autoComplete="tel"
-                placeholder="09XXXXXXXXX or name@email.com"
-                value={contact}
-                onChange={(e) => touch(setContact)(e.target.value)}
-                className={inputClass}
-                required
-              />
-            </label>
-
             <fieldset>
-              <legend className="mb-2 text-sm font-semibold text-zinc-900">
-                Reply me via
-              </legend>
-              <div role="radiogroup" className="flex flex-wrap gap-2">
+              <legend className="mb-2 text-sm font-semibold text-zinc-900">Preferred reply channel</legend>
+              <div role="radiogroup" onKeyDown={onChannelKey} className="flex flex-wrap gap-2">
                 {PREFERRED_REPLY_CHANNELS.map((option) => {
-                  const selected = preferred === option;
+                  const selected = channel === option;
                   return (
                     <button
                       key={option}
                       type="button"
                       role="radio"
                       aria-checked={selected}
-                      onClick={() => {
-                        attemptRef.current = null;
-                        setPreferred(option);
-                      }}
-                      className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium focus-visible:ring-2 focus-visible:ring-zinc-900 ${
-                        selected
-                          ? "border-zinc-900 bg-zinc-900 text-white"
-                          : "border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100"
+                      tabIndex={selected ? 0 : -1}
+                      onClick={() => chooseChannel(option)}
+                      className={`${pillBase} ${
+                        selected ? SELECTED_PILL[option] : "border-zinc-400 bg-white text-zinc-900 hover:bg-zinc-100"
                       }`}
                     >
                       {option}
@@ -282,24 +369,228 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
               </div>
             </fieldset>
 
-            <label className="block">
-              <span className="mb-1 flex items-baseline justify-between text-sm font-semibold text-zinc-900">
-                <span>
-                  Your question <span aria-hidden="true">*</span>
+            <div key={channel} className="qi-panel space-y-4" style={{ animation: "qi-in 220ms ease-out" }}>
+              {isMessenger ? (
+                <div className="overflow-hidden rounded-2xl border border-zinc-300 bg-zinc-50">
+                  <div className="bg-[#1D4ED8] px-4 py-3 text-sm font-bold text-white">
+                    CSDA Registrar • Baguio Studio Lab
+                  </div>
+                  <div className="space-y-3 p-4">
+                    <p className="max-w-[85%] rounded-2xl rounded-bl-sm bg-white px-4 py-2 text-sm text-zinc-900 shadow-sm">
+                      Hi there! Ask anything about our 2027 Animation &amp; Design terms—what&apos;s on your mind?
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {MESSENGER_PROMPTS.map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          onClick={() => appendPrompt(prompt)}
+                          className="inline-flex min-h-11 items-center rounded-full border border-[#1D4ED8] bg-white px-3 text-sm font-semibold text-[#1D4ED8] hover:bg-zinc-100"
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className={`rounded-lg border-l-4 bg-zinc-100 px-4 py-3 text-sm text-zinc-900 ${HELPER_BORDER[channel]}`}>
+                  {HELPER[channel]}
+                </p>
+              )}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1 block text-sm font-semibold text-zinc-900">
+                    {isMessenger ? "Your name" : "Parent / student name"} <span aria-hidden="true">*</span>
+                  </span>
+                  <input
+                    ref={nameRef}
+                    type="text"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(e) => {
+                      edited();
+                      setName(e.target.value);
+                    }}
+                    className={inputClass}
+                    required
+                  />
+                </label>
+
+                {isMessenger ? (
+                  <label className="block">
+                    <span className="mb-1 block text-sm font-semibold text-zinc-900">
+                      Facebook profile name / Messenger handle
+                    </span>
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      value={handle}
+                      onChange={(e) => {
+                        edited();
+                        setHandle(e.target.value);
+                      }}
+                      className={inputClass}
+                    />
+                  </label>
+                ) : channel === "Email" ? (
+                  <label className="block">
+                    <span className="mb-1 block text-sm font-semibold text-zinc-900">
+                      Email address <span aria-hidden="true">*</span>
+                    </span>
+                    <input
+                      type="email"
+                      autoComplete="email"
+                      placeholder="name@email.com"
+                      value={email}
+                      onChange={(e) => {
+                        edited();
+                        setEmail(e.target.value);
+                      }}
+                      className={inputClass}
+                      required
+                    />
+                  </label>
+                ) : (
+                  <label className="block">
+                    <span className="mb-1 block text-sm font-semibold text-zinc-900">
+                      {phoneLabel} <span aria-hidden="true">*</span>
+                    </span>
+                    <input
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      placeholder="09XX XXX XXXX"
+                      value={phone}
+                      onChange={(e) => {
+                        edited();
+                        setPhone(formatPhone(e.target.value));
+                      }}
+                      className={inputClass}
+                      required
+                    />
+                  </label>
+                )}
+              </div>
+
+              {isMessenger && (
+                <label className="block">
+                  <span className="mb-1 block text-sm font-semibold text-zinc-900">
+                    Mobile number <span aria-hidden="true">*</span>
+                  </span>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="09XX XXX XXXX"
+                    value={phone}
+                    onChange={(e) => {
+                      edited();
+                      setPhone(formatPhone(e.target.value));
+                    }}
+                    className={inputClass}
+                    required
+                  />
+                </label>
+              )}
+
+              {channel === "Call / SMS" && (
+                <fieldset>
+                  <legend className="mb-2 text-sm font-semibold text-zinc-900">Best time to call/text</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {BEST_TIMES.map((time) => (
+                      <button
+                        key={time}
+                        type="button"
+                        aria-pressed={bestTime === time}
+                        onClick={() => {
+                          edited();
+                          setBestTime(bestTime === time ? null : time);
+                        }}
+                        className={`${pillBase} ${
+                          bestTime === time ? SELECTED_PILL["Call / SMS"] : "border-zinc-400 bg-white text-zinc-900 hover:bg-zinc-100"
+                        }`}
+                      >
+                        {time}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+
+              {channel === "WhatsApp / Viber" && (
+                <fieldset>
+                  <legend className="mb-2 text-sm font-semibold text-zinc-900">Quick topics</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {WHATSAPP_TOPICS.map((topic) => {
+                      const on = topics.includes(topic);
+                      return (
+                        <button
+                          key={topic}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => {
+                            edited();
+                            setTopics(toggle(topics, topic));
+                          }}
+                          className={`${pillBase} ${
+                            on ? SELECTED_PILL["WhatsApp / Viber"] : "border-zinc-400 bg-white text-zinc-900 hover:bg-zinc-100"
+                          }`}
+                        >
+                          {topic}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
+
+              {channel === "Email" && (
+                <fieldset className="space-y-2">
+                  <legend className="mb-1 text-sm font-semibold text-zinc-900">Optional info pack</legend>
+                  {INFO_PACKS.map((pack) => (
+                    <label
+                      key={pack}
+                      className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-900"
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5 accent-zinc-900"
+                        checked={packs.includes(pack)}
+                        onChange={() => {
+                          edited();
+                          setPacks(toggle(packs, pack));
+                        }}
+                      />
+                      {pack}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+
+              <label className="block">
+                <span className="mb-1 flex items-baseline justify-between text-sm font-semibold text-zinc-900">
+                  <span>
+                    {isMessenger ? "Message" : "Your question"} <span aria-hidden="true">*</span>
+                  </span>
+                  <span className="text-xs font-normal text-zinc-700">
+                    {question.length}/{MAX_QUESTION_LENGTH}
+                  </span>
                 </span>
-                <span className="text-xs font-normal text-zinc-600">
-                  {question.length}/{MAX_QUESTION_LENGTH}
-                </span>
-              </span>
-              <textarea
-                value={question}
-                maxLength={MAX_QUESTION_LENGTH}
-                rows={4}
-                onChange={(e) => touch(setQuestion)(e.target.value)}
-                className={`${inputClass} min-h-28 py-2.5`}
-                required
-              />
-            </label>
+                <textarea
+                  value={question}
+                  maxLength={MAX_QUESTION_LENGTH}
+                  rows={isMessenger ? 3 : 4}
+                  onChange={(e) => {
+                    edited();
+                    setQuestion(e.target.value);
+                  }}
+                  className={`${inputClass} min-h-24 py-2.5 ${isMessenger ? "rounded-2xl" : ""}`}
+                  required
+                />
+              </label>
+            </div>
 
             <div hidden>
               <label>
@@ -315,17 +606,19 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
             </div>
 
             {message && (
-              <p role="alert" className="text-sm font-medium text-red-800">
+              <p role="alert" className="text-sm font-semibold text-red-800">
                 {message}
               </p>
             )}
 
             <button
               type="submit"
-              disabled={status === "sending"}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-zinc-900 px-5 text-sm font-semibold text-white transition-colors hover:bg-zinc-700 disabled:opacity-60"
+              disabled={status === "Submitting"}
+              className={`inline-flex min-h-11 w-full items-center justify-center rounded-full px-5 text-sm font-semibold text-white transition-colors motion-reduce:transition-none disabled:opacity-60 ${
+                isMessenger ? "bg-[#1D4ED8] hover:bg-[#1E40AF]" : "bg-zinc-900 hover:bg-zinc-700"
+              }`}
             >
-              {status === "sending" ? "Sending…" : "Send inquiry"}
+              {submitLabel}
             </button>
           </form>
         )}
