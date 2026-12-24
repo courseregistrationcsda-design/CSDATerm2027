@@ -55,18 +55,22 @@ test("rejects malformed reference codes", () => {
   assert.equal(validateInquiry({ ...base, reference: "CSDA-2026-ABCD2345" }).ok, false);
 });
 
-test("terminal payload uses the social-inquiries lane", () => {
+test("terminal payload matches the enrollment app contract with an inquiry type", () => {
   const checked = validateInquiry({ ...base, source_channel: "App Visitor" });
-  const payload = buildTerminalInquiry(checked.value);
-  assert.equal(payload.app_id, "social-inquiries");
+  const payload = buildTerminalInquiry(checked.value, {
+    best_time: "Evening 6–8",
+    topics: ["Not a real topic"],
+    messenger_handle: "ana<b>",
+  });
+  assert.equal(payload.app_id, "csda-term2027");
+  assert.equal(payload.source_email, "horizonenrollments.csda@gmail.com");
   assert.equal(payload.submission_type, "inquiry");
-  assert.equal(payload.source_app, "CSDA Term 2027");
   assert.equal(payload.channel, "Direct App");
-  assert.equal(payload.reference, "CSDA-2027-ABCD2345");
-  assert.match(
-    payload.notes,
-    /^CSDA 2027 Term Classes • Direct App • Preferred Reply: Messenger — Question: Is the 3D track open for Term 2\?$/,
-  );
+  assert.equal(payload.reference_id, "CSDA-2027-ABCD2345");
+  assert.equal(payload.best_time, "Evening 6–8");
+  assert.deepEqual(payload.topics, []);
+  assert.equal(payload.messenger_handle, "ana b");
+  assert.match(payload.notes, /Best time: Evening 6–8 • Messenger: ana b — Question: Is the 3D track open for Term 2\?$/);
 });
 
 test("detects channel from query parameters and referrer", () => {

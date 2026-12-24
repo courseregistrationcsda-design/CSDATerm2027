@@ -3,9 +3,6 @@ import {
   TERMINAL_CATCH_DEFAULT_URL,
   validateInquiry,
 } from "../lib/quick-inquiry.js";
-import { school } from "../data/program.js";
-
-const TERMINAL_SOURCE_EMAIL = "horizonenrollments.csda@gmail.com";
 
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 5;
@@ -98,11 +95,7 @@ export default async function handler(req, res) {
       const upstream = await fetch(url, {
         method: "POST",
         headers,
-        body: JSON.stringify({
-          ...buildTerminalInquiry(inquiry),
-          source_email: TERMINAL_SOURCE_EMAIL,
-          app_source: school.program,
-        }),
+        body: JSON.stringify(buildTerminalInquiry(inquiry, body.channel_details)),
         signal: controller.signal,
       });
       if (!upstream.ok) {
