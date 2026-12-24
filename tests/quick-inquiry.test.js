@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateInquiry, buildTerminalInquiry, normalizePhone } from "../lib/quick-inquiry.js";
+import { validateInquiry, buildInquiryFormFields, normalizePhone } from "../lib/quick-inquiry.js";
+import { buildTerminalPayload } from "../lib/terminal-submit.js";
 import {
   captureSocialAttribution,
   channelFromParams,
@@ -55,22 +56,38 @@ test("rejects malformed reference codes", () => {
   assert.equal(validateInquiry({ ...base, reference: "CSDA-2026-ABCD2345" }).ok, false);
 });
 
-test("terminal payload matches the enrollment app contract with an inquiry type", () => {
+test("inquiry payload goes through the enrollment builder with the Terminal field set", () => {
   const checked = validateInquiry({ ...base, source_channel: "App Visitor" });
-  const payload = buildTerminalInquiry(checked.value, {
-    best_time: "Evening 6–8",
-    topics: ["Not a real topic"],
-    messenger_handle: "ana<b>",
-  });
+  const payload = buildTerminalPayload(
+    buildInquiryFormFields(checked.value, {
+      best_time: "Evening 6–8",
+      topics: ["Not a real topic"],
+      messenger_handle: "ana<b>",
+    }),
+    checked.value.reference,
+    undefined,
+  );
   assert.equal(payload.app_id, "csda-term2027");
   assert.equal(payload.source_email, "horizonenrollments.csda@gmail.com");
-  assert.equal(payload.submission_type, "inquiry");
-  assert.equal(payload.channel, "Direct App");
+  assert.equal(payload.submission_type, "Enrollment");
+  assert.equal(payload.term, "Quick Inquiry (Website)");
   assert.equal(payload.reference_id, "CSDA-2027-ABCD2345");
-  assert.equal(payload.best_time, "Evening 6–8");
-  assert.deepEqual(payload.topics, []);
-  assert.equal(payload.messenger_handle, "ana b");
-  assert.match(payload.notes, /Best time: Evening 6–8 • Messenger: ana b — Question: Is the 3D track open for Term 2\?$/);
+  assert.equal(payload.client_name, "Agapito Cruz");
+  assert.equal(payload.client_email, "Not provided");
+  assert.equal(payload.client_phone, "09171234567");
+  assert.equal(payload.plan, "Quick Inquiry");
+  assert.match(payload.notes, /^\[QUICK INQUIRY • Direct App\] • Preferred Reply: Messenger • Best time: Evening 6–8 • Messenger: ana b — Question: Is the 3D track open for Term 2\?$/);
+});
+
+test("inquiry payload has the same keys as an enrollment payload", () => {
+  const checked = validateInquiry({ ...base, source_channel: "Instagram" });
+  const inquiry = buildTerminalPayload(buildInquiryFormFields(checked.value), checked.value.reference, undefined);
+  const enrollment = buildTerminalPayload(
+    { parentName: "A", student: "B", parentEmail: "a@b.co", parentPhone: "09171234567", plan: "P", term: "T", notes: "" },
+    "CSDA-2027-ABCD2345",
+    undefined,
+  );
+  assert.deepEqual(Object.keys(inquiry).sort(), Object.keys(enrollment).sort());
 });
 
 test("detects channel from query parameters and referrer", () => {

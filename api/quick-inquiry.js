@@ -1,8 +1,9 @@
 import {
-  buildTerminalInquiry,
+  buildInquiryFormFields,
   TERMINAL_CATCH_DEFAULT_URL,
   validateInquiry,
 } from "../lib/quick-inquiry.js";
+import { buildTerminalPayload } from "../lib/terminal-submit.js";
 
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 5;
@@ -90,22 +91,30 @@ export default async function handler(req, res) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), FORWARD_TIMEOUT_MS);
     inFlightReferences.add(inquiry.reference);
+    const payload = buildTerminalPayload(
+      buildInquiryFormFields(inquiry, body.channel_details),
+      inquiry.reference,
+      undefined,
+    );
+    let upstreamStatus = null;
 
     try {
       const upstream = await fetch(url, {
         method: "POST",
         headers,
-        body: JSON.stringify(buildTerminalInquiry(inquiry, body.channel_details)),
+        body: JSON.stringify(payload),
         signal: controller.signal,
       });
+      upstreamStatus = upstream.status;
       if (!upstream.ok) {
         throw new Error(`The Terminal returned HTTP ${upstream.status}`);
       }
     } catch (err) {
       console.error("[quick-inquiry] forward failed", err instanceof Error ? err.message : "unknown error");
+      const detail = upstreamStatus === null ? "" : ` (HTTP ${upstreamStatus})`;
       return res.status(502).json({
         ok: false,
-        error: "We couldn't send your inquiry just now. Please try again.",
+        error: `We couldn't send your inquiry just now. Please try again.${detail}`,
       });
     } finally {
       clearTimeout(timeout);

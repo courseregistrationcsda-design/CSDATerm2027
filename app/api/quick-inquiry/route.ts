@@ -6,7 +6,8 @@
  * Terminal's catch endpoint under the csda-term2027 app. The Terminal API key stays on the server.
  */
 
-import { buildTerminalInquiry, TERMINAL_CATCH_DEFAULT_URL, validateInquiry } from "@/lib/quick-inquiry";
+import { buildInquiryFormFields, TERMINAL_CATCH_DEFAULT_URL, validateInquiry } from "@/lib/quick-inquiry";
+import { buildTerminalPayload } from "@/lib/terminal-submit";
 
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 5;
@@ -88,14 +89,21 @@ export async function POST(request: Request) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FORWARD_TIMEOUT_MS);
   inFlightReferences.add(inquiry.reference);
+  const payload = buildTerminalPayload(
+    buildInquiryFormFields(inquiry, body.channel_details),
+    inquiry.reference,
+    undefined,
+  );
+  let upstreamStatus: number | null = null;
 
   try {
     const response = await fetch(url, {
       method: "POST",
       headers,
-      body: JSON.stringify(buildTerminalInquiry(inquiry, body.channel_details)),
+      body: JSON.stringify(payload),
       signal: controller.signal,
     });
+    upstreamStatus = response.status;
     if (!response.ok) {
       throw new Error(`The Terminal returned HTTP ${response.status}`);
     }
@@ -104,8 +112,9 @@ export async function POST(request: Request) {
       "[quick-inquiry] forward failed",
       err instanceof Error ? err.message : "unknown error",
     );
+    const detail = upstreamStatus === null ? "" : ` (HTTP ${upstreamStatus})`;
     return Response.json(
-      { ok: false, error: "We couldn't send your inquiry just now. Please try again." },
+      { ok: false, error: `We couldn't send your inquiry just now. Please try again.${detail}` },
       { status: 502 },
     );
   } finally {
