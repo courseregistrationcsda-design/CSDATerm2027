@@ -138,11 +138,12 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
   const [status, setStatus] = useState<FormStatus>("Editing");
   const [message, setMessage] = useState<string | null>(null);
   const [sentReference, setSentReference] = useState<string | null>(null);
-  const [chatReference] = useState(newReference);
+  // One fresh reference per modal open, shared by the Messenger chat link and
+  // the /api/quick-inquiry submission so staff can correlate them.
+  const [sessionReference] = useState(newReference);
 
   const nameRef = useRef<HTMLInputElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
-  const attemptRef = useRef<string | null>(null);
 
   useEffect(() => {
     returnFocusRef.current = document.activeElement as HTMLElement | null;
@@ -162,7 +163,6 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   function edited() {
-    attemptRef.current = null;
     if (status === "Error") {
       setStatus("Editing");
       setMessage(null);
@@ -228,7 +228,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
       return;
     }
 
-    const reference = attemptRef.current ?? newReference();
+    const reference = sessionReference;
     const checked = validateInquiry({
       name,
       contact,
@@ -243,7 +243,6 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
       return;
     }
 
-    attemptRef.current = reference;
     setStatus("Submitting");
     setMessage(null);
 
@@ -271,7 +270,6 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
       }
       setSentReference(data.reference || reference);
       setStatus("Confirmed");
-      attemptRef.current = null;
     } catch (err) {
       setStatus("Error");
       setMessage(`Network error: ${err instanceof Error ? err.message : "request failed"}`);
@@ -336,7 +334,6 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
                     Open CSDA Facebook Page
                   </a>
                 )}
-                <MessengerChatCard reference={sentReference} />
               </div>
             ) : (
               <>
@@ -351,6 +348,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
                 </p>
               </>
             )}
+            <MessengerChatCard reference={sentReference} />
             <button
               type="button"
               onClick={onClose}
@@ -407,7 +405,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
                         </button>
                       ))}
                     </div>
-                    <MessengerChatCard reference={chatReference} />
+                    <MessengerChatCard reference={sessionReference} />
                   </div>
                 </div>
               ) : (
