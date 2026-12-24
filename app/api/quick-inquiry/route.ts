@@ -8,9 +8,59 @@
 
 import {
   buildTerminalInquiry,
+  cleanText,
   TERMINAL_CATCH_DEFAULT_URL,
   validateInquiry,
 } from "@/lib/quick-inquiry";
+
+const BEST_TIMES = ["Morning 9–12", "Afternoon 1–5", "Evening 6–8"];
+const WHATSAPP_TOPICS = ["2027 Schedule & Fees", "Beginner Requirements", "Installment Options"];
+const INFO_PACKS = ["Include 2027 Syllabus", "Include Tuition & Payment Plan"];
+
+type ChannelDetails = {
+  best_time: string | null;
+  topics: string[];
+  info_packs: string[];
+  messenger_handle: string;
+};
+
+function sanitizeDetails(raw: unknown): ChannelDetails {
+  const source = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const oneOf = (value: unknown, allowed: string[]) =>
+    typeof value === "string" && allowed.includes(value) ? value : null;
+  const manyOf = (value: unknown, allowed: string[]) =>
+    Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === "string" && allowed.includes(item))
+      : [];
+  return {
+    best_time: oneOf(source.best_time, BEST_TIMES),
+    topics: manyOf(source.topics, WHATSAPP_TOPICS),
+    info_packs: manyOf(source.info_packs, INFO_PACKS),
+    messenger_handle: cleanText(source.messenger_handle, 80),
+  };
+}
+
+function buildPayload(inquiry: NonNullable<ReturnType<typeof validateInquiry>["value"]>, rawDetails: unknown) {
+  const base = buildTerminalInquiry(inquiry);
+  const details = sanitizeDetails(rawDetails);
+  const extras = [
+    details.best_time ? `Best time: ${details.best_time}` : "",
+    details.topics.length ? `Topics: ${details.topics.join(", ")}` : "",
+    details.info_packs.length ? `Info packs: ${details.info_packs.join(", ")}` : "",
+    details.messenger_handle ? `Messenger: ${details.messenger_handle}` : "",
+  ].filter(Boolean);
+  const channel = inquiry.sourceChannel === "App Visitor" ? "Direct App" : inquiry.sourceChannel;
+  const head = `${inquiry.programName} • ${channel} • Preferred Reply: ${inquiry.preferredChannel}`;
+  const headWithExtras = extras.length ? `${head} • ${extras.join(" • ")}` : head;
+  return {
+    ...base,
+    best_time: details.best_time,
+    topics: details.topics,
+    info_packs: details.info_packs,
+    messenger_handle: details.messenger_handle,
+    notes: `${headWithExtras} — Question: ${inquiry.question}`,
+  };
+}
 
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 5;
@@ -108,7 +158,7 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
-      body: JSON.stringify(buildTerminalInquiry(inquiry)),
+      body: JSON.stringify(buildPayload(inquiry, body.channel_details)),
       signal: controller.signal,
     });
     if (!response.ok) {
