@@ -23,8 +23,21 @@ function sanitizeReason(text: string, secrets: string[]) {
 
 /** Trim quotes and whitespace; only https URLs are used, otherwise the default Terminal endpoint. */
 function resolveCatchUrl(raw: string | undefined) {
-  const cleaned = (raw ?? "").trim().replace(/^["']+|["']+$/g, "").trim();
-  return cleaned.startsWith("https://") ? cleaned : TERMINAL_CATCH_DEFAULT_URL;
+  const candidate = (raw ?? "").trim().replace(/^["']+|["']+$/g, "").trim();
+  try {
+    const parsed = new URL(candidate);
+    if (
+      parsed.protocol === "https:" &&
+      parsed.hostname.includes(".") &&
+      parsed.hostname !== "https" &&
+      parsed.hostname !== "http"
+    ) {
+      return candidate;
+    }
+  } catch {
+    // Not a parseable URL: use the default below.
+  }
+  return TERMINAL_CATCH_DEFAULT_URL;
 }
 
 /** Sanitized message from a fetch exception, including its cause when present. */
