@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import {
   MAX_QUESTION_LENGTH,
   PREFERRED_REPLY_CHANNELS,
+  messengerChatUrl,
   validateInquiry,
 } from "@/lib/quick-inquiry";
 import { readSocialAttribution } from "@/lib/attribution";
@@ -51,6 +52,19 @@ function newReference() {
   crypto.getRandomValues(bytes);
   const suffix = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
   return `CSDA-2027-${suffix}`;
+}
+
+function MessengerChatCard({ reference }: { reference: string }) {
+  return (
+    <a
+      href={messengerChatUrl(reference)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#1D4ED8] px-5 text-sm font-semibold text-white hover:bg-[#1E40AF]"
+    >
+      Chat Directly on CSDA Messenger
+    </a>
+  );
 }
 
 function formatPhone(value: string) {
@@ -124,6 +138,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
   const [status, setStatus] = useState<FormStatus>("Editing");
   const [message, setMessage] = useState<string | null>(null);
   const [sentReference, setSentReference] = useState<string | null>(null);
+  const [chatReference] = useState(newReference);
 
   const nameRef = useRef<HTMLInputElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
@@ -321,6 +336,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
                     Open CSDA Facebook Page
                   </a>
                 )}
+                <MessengerChatCard reference={sentReference} />
               </div>
             ) : (
               <>
@@ -391,6 +407,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
                         </button>
                       ))}
                     </div>
+                    <MessengerChatCard reference={chatReference} />
                   </div>
                 </div>
               ) : (
