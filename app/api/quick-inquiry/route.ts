@@ -9,6 +9,38 @@
 import { buildInquiryFormFields, TERMINAL_CATCH_DEFAULT_URL, validateInquiry } from "@/lib/quick-inquiry";
 import { buildTerminalPayload } from "@/lib/terminal-submit";
 
+const REASON_MAX_LENGTH = 140;
+
+/** Plain-text upstream reason, capped and with the server API key redacted. */
+function sanitizeReason(text: string, secrets: string[]) {
+  let out = text.replace(/<[^>]*>/g, " ").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  for (const secret of secrets) {
+    if (secret) out = out.split(secret).join("[redacted]");
+  }
+  out = out.replace(/Bearer\s+\S+/gi, "Bearer [redacted]");
+  return out.slice(0, REASON_MAX_LENGTH);
+}
+
+async function upstreamReason(response: Response, secrets: string[]) {
+  let raw = "";
+  try {
+    raw = (await response.text()).slice(0, 2000);
+  } catch {
+    return "";
+  }
+  let candidate = raw;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      if (typeof parsed.error === "string") candidate = parsed.error;
+      else if (typeof parsed.message === "string") candidate = parsed.message;
+    }
+  } catch {
+    // Not JSON: use the plain text body.
+  }
+  return sanitizeReason(candidate, secrets);
+}
+
 const RATE_WINDOW_MS = 10 * 60 * 1000;
 const RATE_MAX = 5;
 const FORWARD_TIMEOUT_MS = 8000;
@@ -95,6 +127,7 @@ export async function POST(request: Request) {
     undefined,
   );
   let upstreamStatus: number | null = null;
+  let upstreamText = "";
 
   try {
     const response = await fetch(url, {
@@ -105,6 +138,7 @@ export async function POST(request: Request) {
     });
     upstreamStatus = response.status;
     if (!response.ok) {
+      upstreamText = await upstreamReason(response, apiKey ? [apiKey] : []);
       throw new Error(`The Terminal returned HTTP ${response.status}`);
     }
   } catch (err) {
@@ -112,7 +146,10 @@ export async function POST(request: Request) {
       "[quick-inquiry] forward failed",
       err instanceof Error ? err.message : "unknown error",
     );
-    const detail = upstreamStatus === null ? "" : ` (HTTP ${upstreamStatus})`;
+    const detail =
+      upstreamStatus === null
+        ? ""
+        : ` (HTTP ${upstreamStatus}${upstreamText ? `: ${upstreamText}` : ""})`;
     return Response.json(
       { ok: false, error: `We couldn't send your inquiry just now. Please try again.${detail}` },
       { status: 502 },

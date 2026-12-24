@@ -7647,9 +7647,9 @@ async function qiSubmit(e){
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({name,contact,preferred_channel:qiPick,question,source_channel:qiStored(),program_name:"CSDA 2027 Term Classes",reference,website_url:field("inq_website").value,channel_details:qiDetails(f)})
     });
-    const d=await r.json().catch(()=>({}));
+    const d=await r.json().catch(()=>null);
     if(!qiOv) return;
-    if(!r.ok||!d.ok){ qiAttempt=qiAttempt; qiFail(d.error||"We couldn't send your inquiry. Please try again."); return; }
+    if(!r.ok||!d?.ok){ qiFail(d?.error||("Request failed (HTTP "+r.status+")")); return; }
     qiAttempt=null;
     f.hidden=true;
     const done=qiOv.querySelector(".qi-done");
@@ -7657,8 +7657,8 @@ async function qiSubmit(e){
     done.hidden=false;
     qiApply();
     done.querySelector(".qi-done-close").focus();
-  }catch(_){
-    if(qiOv) qiFail("Network error. Your details are kept — please try again.");
+  }catch(err){
+    if(qiOv) qiFail("Network error: "+(err&&err.message?err.message:"request failed"));
   }
 }
 function openQI(trigger){
