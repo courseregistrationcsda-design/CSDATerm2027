@@ -199,9 +199,28 @@ test("static modal ignores a quick-inquiry response that resolves after the dial
   assert.ok(capture >= 0, "captures the active modal instance");
   assert.ok(capture < qiSubmit.indexOf('fetch("/api/quick-inquiry"'), "captures it before the fetch");
   assert.match(qiSubmit, /if\(qiOv!==activeOv\) return;/, "stale success callbacks are dropped");
-  assert.match(qiSubmit, /if\(qiOv===activeOv\) qiFail\(/, "stale network errors never touch a replacement dialog");
+  assert.match(
+    qiSubmit,
+    /if\(qiOv===activeOv\)\{ if\(qiContent\(f\)!==snapshot\) qiRotate\(\); qiFail\(/,
+    "stale network errors never touch a replacement dialog",
+  );
   assert.ok(!/if\(!qiOv\) return;/.test(qiSubmit), "the old non-null-only guard is gone");
   assert.ok(!/if\(qiOv\) qiFail\(/.test(qiSubmit), "the old catch-all guard is gone");
+  const fetchAt = qiSubmit.indexOf('fetch("/api/quick-inquiry"');
+  const responseAt = qiSubmit.indexOf("const d=await r.json()");
+  const guardAt = qiSubmit.indexOf("if(qiOv!==activeOv) return;");
+  const failureAt = qiSubmit.indexOf("if(!r.ok||!d?.ok)");
+  const mutationAt = qiSubmit.indexOf("f.hidden=true");
+  const confirmAt = qiSubmit.indexOf(".qi-done");
+  assert.ok(
+    fetchAt >= 0 && responseAt >= 0 && guardAt >= 0 && failureAt >= 0 && mutationAt >= 0 && confirmAt >= 0,
+    "the request, response, guard, failure branch and success-path mutations are all present",
+  );
+  assert.ok(fetchAt < responseAt, "the request is issued before the response is read");
+  assert.ok(responseAt < guardAt, "the guard runs after the awaited response, not before the fetch");
+  assert.ok(guardAt < failureAt, "the guard runs on the shared path before the failure branch, so stale successes are dropped too");
+  assert.ok(guardAt < mutationAt, "the guard runs before the first success-path DOM update");
+  assert.ok(guardAt < confirmAt, "the guard runs before the confirmation is read");
 });
 
 test("static modal shows the Messenger chat card on every confirmation screen", () => {
@@ -220,7 +239,7 @@ test("static modal shows the Messenger chat card on every confirmation screen", 
 test("react modal shares one reference between the Messenger link and the submission", () => {
   assert.ok(!/attemptRef/.test(inquiryTsx), "the separate submission reference is gone");
   assert.ok(!/chatReference/.test(inquiryTsx), "the separate chat reference is gone");
-  assert.match(inquiryTsx, /const \[sessionReference\] = useState\(newReference\);/, "one fresh reference per modal open");
+  assert.match(inquiryTsx, /const \[sessionReference, setSessionReference\] = useState\(newReference\);/, "one fresh reference per modal open");
   assert.match(inquiryTsx, /const reference = sessionReference;/, "the submission uses that reference");
   assert.match(
     inquiryTsx,
@@ -241,4 +260,148 @@ test("react confirmation renders the Messenger chat card for every reply channel
   assert.ok(!messengerBranch.includes("<MessengerChatCard"), "no longer nested in the Messenger-only branch");
   const cardAt = confirmed.indexOf("<MessengerChatCard reference={sentReference} />");
   assert.ok(cardAt < confirmed.indexOf("onClick={onClose}"), "renders above the Done button");
+});
+
+test("edits after a failed submit mint a fresh reference shared by the retry and the chat link", () => {
+  const editedFn = inquiryTsx.slice(inquiryTsx.indexOf("function edited() {"), inquiryTsx.indexOf("function chooseChannel"));
+  assert.match(editedFn, /if \(status === "Error"\)/, "rotation is gated on the failed state");
+  assert.match(editedFn, /setSessionReference\(newReference\(\)\);/, "the React dialog rotates on the first edit after a failure");
+  assert.match(
+    editedFn,
+    /Reference updated — reopen the Messenger link/,
+    "the React dialog tells the user the reference changed",
+  );
+  const qiFailBody = indexHtml.slice(indexHtml.indexOf("function qiFail("), indexHtml.indexOf("function qiEdited("));
+  assert.match(qiFailBody, /qiFailed=true;/, "the static modal records every failed attempt");
+  const qiEditedBody = indexHtml.slice(indexHtml.indexOf("function qiEdited("), indexHtml.indexOf("function qiDetails("));
+  assert.match(qiEditedBody, /qiAttempt=qiRef\(\);/, "editing after a failure mints a fresh reference");
+  assert.match(qiEditedBody, /const url=qiMessengerUrl\(qiAttempt\);/, "the fresh reference is built into a chat URL");
+  assert.match(qiEditedBody, /if\(chatLink\) chatLink\.href=url;/, "the in-form chat link href receives the fresh URL");
+  assert.match(qiEditedBody, /if\(doneLink\) doneLink\.href=url;/, "the confirmation chat href receives the fresh URL");
+  assert.match(qiEditedBody, /err\.hidden=true/, "a handled edit clears the stale error message");
+  assert.match(
+    qiEditedBody,
+    /Reference updated — reopen the Messenger link/,
+    "the static dialog tells the user the reference changed",
+  );
+  const openQI = indexHtml.slice(indexHtml.indexOf("function openQI("), indexHtml.indexOf("function qiMountGlobal("));
+  assert.match(openQI, /qiFailed=false;/, "each modal open starts with a clean failure flag");
+});
+
+test("inline qiMessengerUrl builds the m.me chat link from its reference argument", () => {
+  const start = indexHtml.indexOf("function qiMessengerUrl(ref){");
+  const end = indexHtml.indexOf("function qiFormatPhone(v){", start);
+  assert.ok(start >= 0 && end > start, "the inline builder is present and extractable");
+  const buildUrl = new Function(`${indexHtml.slice(start, end)}\nreturn qiMessengerUrl;`)();
+  const reference = "CSDA-2027-ABCD2345";
+  const url = new URL(buildUrl(reference));
+  assert.equal(url.origin, "https://m.me");
+  assert.equal(url.pathname, "/CordilleraSchoolofDigitalArts");
+  assert.equal(url.searchParams.get("ref"), reference);
+  assert.equal(
+    url.searchParams.get("text"),
+    "Hi CSDA, I have a question about the 2027 terms. Ref: " + reference,
+  );
+});
+
+test("every edit handler invokes the rotation helper and no-op interactions skip it", () => {
+  const chooseChannel = inquiryTsx.slice(inquiryTsx.indexOf("function chooseChannel"), inquiryTsx.indexOf("function onChannelKey"));
+  assert.match(chooseChannel, /if \(next === channel\) return;/, "a same-channel pick is a no-op");
+  assert.match(chooseChannel, /edited\(\);/, "a real channel change invokes edited()");
+  const appendPrompt = inquiryTsx.slice(inquiryTsx.indexOf("function appendPrompt"), inquiryTsx.indexOf("function channelDetails"));
+  assert.match(appendPrompt, /edited\(\);/, "the prompt button invokes edited()");
+  assert.match(appendPrompt, /\.slice\(0, MAX_QUESTION_LENGTH\)/, "the appended prompt is capped to the API-effective length");
+  assert.match(appendPrompt, /next === question\) return;/, "a prompt that changes nothing skips the rotation");
+  for (const setter of ["setName", "setHandle", "setEmail", "setPhone", "setQuestion", "setBestTime", "setTopics", "setPacks"]) {
+    let at = inquiryTsx.indexOf(setter);
+    assert.ok(at >= 0, `${setter} exists`);
+    let handlers = 0;
+    while (at !== -1) {
+      const after = inquiryTsx.slice(at + setter.length, at + setter.length + 40);
+      if (/^\]\s*=\s*useState/.test(after)) {
+        at = inquiryTsx.indexOf(setter, at + 1);
+        continue;
+      }
+      const before = inquiryTsx.slice(Math.max(0, at - 300), at);
+      assert.match(before, /edited\(\);/, `${setter} handler invokes edited()`);
+      handlers++;
+      at = inquiryTsx.indexOf(setter, at + 1);
+    }
+    assert.ok(handlers >= 1, `${setter} has at least one edit handler`);
+  }
+  const openQI = indexHtml.slice(indexHtml.indexOf("function openQI("), indexHtml.indexOf("function qiMountGlobal("));
+  const listeners = [
+    [openQI.indexOf('pills.addEventListener("click"'), openQI.indexOf('pills.addEventListener("keydown"')],
+    [openQI.indexOf('pills.addEventListener("keydown"'), openQI.indexOf('qiOv.querySelector(".qi-chat-body")')],
+    [openQI.indexOf('qiOv.querySelector(".qi-chat-body").addEventListener("click"'), openQI.indexOf('qiOv.querySelector(".qi-form").addEventListener("click"')],
+    [openQI.indexOf('qiOv.querySelector(".qi-form").addEventListener("click"'), openQI.indexOf('qiOv.querySelector(".qi-form").addEventListener("input"')],
+    [openQI.indexOf('qiOv.querySelector(".qi-form").addEventListener("input"'), openQI.indexOf('qiOv.querySelector(".qi-form").addEventListener("submit"')],
+  ];
+  for (const [start, end] of listeners) {
+    assert.ok(start >= 0 && end > start, "listener present");
+    assert.match(openQI.slice(start, end), /qiEdited\(\)/, "listener invokes qiEdited()");
+  }
+  assert.match(
+    openQI.slice(listeners[0][0], listeners[0][1]),
+    /if\(changed\) qiEdited\(\);/,
+    "re-picking the current channel does not rotate",
+  );
+  assert.match(
+    openQI.slice(listeners[2][0], listeners[2][1]),
+    /if\(ta\.value!==before\) qiEdited\(\);/,
+    "a prompt click that changes nothing does not rotate",
+  );
+});
+
+test("pending edits are detected by content comparison and never fall through to confirmation", () => {
+  const submitBody = inquiryTsx.slice(inquiryTsx.indexOf("async function submit("), inquiryTsx.indexOf("const isMessenger"));
+  assert.ok(!/pendingEditRef/.test(inquiryTsx), "the change flag was replaced by payload content comparison");
+  const snapshotAt = submitBody.indexOf("const contentSnapshot = contentLatestRef.current;");
+  assert.ok(snapshotAt >= 0, "the payload content is captured");
+  assert.ok(snapshotAt < submitBody.indexOf("fetch("), "the capture happens before the request is issued");
+  assert.equal(
+    (submitBody.match(/contentLatestRef\.current !== contentSnapshot/g) || []).length,
+    3,
+    "both failure paths and the success path compare against the payload",
+  );
+  const failureAt = submitBody.indexOf("if (!response.ok || !data?.ok)");
+  const pendingAt = submitBody.indexOf("data?.pending");
+  const confirmAt = submitBody.indexOf("setSentReference");
+  assert.ok(failureAt >= 0 && pendingAt > failureAt && confirmAt > pendingAt, "failure, pending and success checks are in order");
+  assert.match(
+    submitBody.slice(failureAt, pendingAt),
+    /contentLatestRef\.current !== contentSnapshot/,
+    "a failure with changed content rotates the reference",
+  );
+  assert.match(submitBody.slice(pendingAt, pendingAt + 240), /return;/, "the pending branch returns before the content check");
+  const successCheck = submitBody.lastIndexOf("contentLatestRef.current !== contentSnapshot", confirmAt);
+  assert.ok(successCheck > pendingAt, "the success comparison runs after the pending branch");
+  assert.match(submitBody.slice(successCheck, confirmAt), /return;/, "the pending-edit branch returns before the confirmation");
+  const catchAt = submitBody.indexOf("} catch (err)");
+  assert.match(
+    submitBody.slice(catchAt),
+    /contentLatestRef\.current !== contentSnapshot/,
+    "a network failure with changed content rotates the reference",
+  );
+  assert.ok(!/qiSeq|qiSubmitSeq/.test(indexHtml), "the edit counter was replaced by payload content comparison");
+  const qiSubmitBody = indexHtml.slice(indexHtml.indexOf("async function qiSubmit("), indexHtml.indexOf("function openQI("));
+  const snapshotStaticAt = qiSubmitBody.indexOf("const snapshot=qiContent(f);");
+  assert.ok(snapshotStaticAt >= 0, "the static payload content is captured");
+  assert.ok(snapshotStaticAt < qiSubmitBody.indexOf('fetch("/api/quick-inquiry"'), "the static capture happens before the request");
+  assert.equal((qiSubmitBody.match(/qiContent\(f\)/g) || []).length, 4, "capture plus three comparisons");
+  const staticFailureAt = qiSubmitBody.indexOf("if(!r.ok||!d?.ok)");
+  const staticPendingAt = qiSubmitBody.indexOf("d&&d.pending");
+  const staticConfirmAt = qiSubmitBody.indexOf("f.hidden=true");
+  const staticSuccessCheck = qiSubmitBody.indexOf("qiContent(f)!==snapshot", staticPendingAt);
+  assert.ok(
+    staticFailureAt >= 0 && staticPendingAt > staticFailureAt && staticSuccessCheck > staticPendingAt && staticConfirmAt > staticSuccessCheck,
+    "the static failure, pending and success checks are in order",
+  );
+  assert.match(
+    qiSubmitBody.slice(staticFailureAt, staticPendingAt),
+    /qiContent\(f\)!==snapshot/,
+    "a static failure with changed content rotates the reference",
+  );
+  assert.match(qiSubmitBody.slice(staticPendingAt, staticSuccessCheck), /return;/, "the static pending branch returns before the content check");
+  assert.match(qiSubmitBody.slice(staticSuccessCheck, staticConfirmAt), /return;/, "the static pending-edit branch returns before the confirmation");
 });

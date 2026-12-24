@@ -138,12 +138,11 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
   const [status, setStatus] = useState<FormStatus>("Editing");
   const [message, setMessage] = useState<string | null>(null);
   const [sentReference, setSentReference] = useState<string | null>(null);
-  // One fresh reference per modal open, shared by the Messenger chat link and
-  // the /api/quick-inquiry submission so staff can correlate them.
-  const [sessionReference] = useState(newReference);
+  const [sessionReference, setSessionReference] = useState(newReference);
 
   const nameRef = useRef<HTMLInputElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
+  const contentLatestRef = useRef("");
 
   useEffect(() => {
     returnFocusRef.current = document.activeElement as HTMLElement | null;
@@ -164,8 +163,9 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
 
   function edited() {
     if (status === "Error") {
+      setSessionReference(newReference());
       setStatus("Editing");
-      setMessage(null);
+      setMessage("Reference updated — reopen the Messenger link so your chat matches this inquiry.");
     }
   }
 
@@ -193,8 +193,10 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
   }
 
   function appendPrompt(prompt: string) {
+    const next = `${question ? `${question} ` : ""}${prompt}`.slice(0, MAX_QUESTION_LENGTH);
+    if (next === question) return;
     edited();
-    setQuestion((current) => (current ? `${current} ${prompt}` : prompt));
+    setQuestion(next);
   }
 
   function channelDetails() {
@@ -203,6 +205,15 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
     if (channel === "Email") return { info_packs: packs };
     return { messenger_handle: handle.trim() };
   }
+
+  contentLatestRef.current = JSON.stringify({
+    name,
+    contact: channel === "Email" ? email.trim() : phone.replace(/[\s-]/g, ""),
+    preferred_channel: channel,
+    question,
+    website_url: website,
+    channel_details: channelDetails(),
+  });
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -243,6 +254,7 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
       return;
     }
 
+    const contentSnapshot = contentLatestRef.current;
     setStatus("Submitting");
     setMessage(null);
 
@@ -264,13 +276,26 @@ function InquiryDialog({ onClose }: { onClose: () => void }) {
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.ok) {
+        if (contentLatestRef.current !== contentSnapshot) setSessionReference(newReference());
         setStatus("Error");
         setMessage(data?.error || `Request failed (HTTP ${response.status})`);
+        return;
+      }
+      if (data?.pending) {
+        setStatus("Editing");
+        setMessage("Delivery is still being attempted — send again in a moment to confirm.");
+        return;
+      }
+      if (contentLatestRef.current !== contentSnapshot) {
+        setSessionReference(newReference());
+        setStatus("Editing");
+        setMessage("Your inquiry was sent, but your changes were not included. Send again to include them.");
         return;
       }
       setSentReference(data.reference || reference);
       setStatus("Confirmed");
     } catch (err) {
+      if (contentLatestRef.current !== contentSnapshot) setSessionReference(newReference());
       setStatus("Error");
       setMessage(`Network error: ${err instanceof Error ? err.message : "request failed"}`);
     }
