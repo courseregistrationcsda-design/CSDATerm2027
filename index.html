@@ -2303,6 +2303,13 @@
 /* ============================================================
    DATA — single source of truth (inlined from data/program.js)
    ============================================================ */
+const APP_VERSION="0.1.0";
+const appVersionBadge=document.createElement("div");
+appVersionBadge.id="app-version";
+appVersionBadge.setAttribute("aria-hidden","true");
+appVersionBadge.setAttribute("style","position:fixed;right:12px;bottom:10px;z-index:20;font-size:11px;opacity:0.72;pointer-events:none");
+appVersionBadge.textContent="v"+APP_VERSION;
+document.body.appendChild(appVersionBadge);
 const SCHOOL = {
   name:"Cordillera School of Digital Arts", shortName:"CSDA",
   program:"CSDA 2027 Term Classes", edition:"CSDA 2027 Term Class",
@@ -7138,13 +7145,13 @@ function enrollmentSubject(r){
    the confirmation: AccountChooser pins the address on Google, login_hint
    does the same on Microsoft, and everything else falls back to the domain.
    Always opens in a new tab, always with noopener. */
-function openRecipientEmail(recipientEmail){
+function openRecipientEmail(recipientEmail, reference){
   const raw=typeof recipientEmail==="string"?recipientEmail:"";
   const email=raw.trim().toLowerCase();
   if(!email || email.indexOf("@")<0){ return false; }
   const domain=email.split("@")[1]||"";
   // The inbox the app was told to continue into, pre-targeted to this account.
-  const gmailContinue="https://mail.google.com/mail/u/?authuser="+encodeURIComponent(email);
+  const gmailContinue="https://mail.google.com/mail/u/?authuser="+encodeURIComponent(email)+(reference?"#search/"+encodeURIComponent(reference):"");
   let url=null;
   if(domain==="gmail.com" || domain==="googlemail.com"){
     url="https://accounts.google.com/AccountChooser"
@@ -7250,13 +7257,27 @@ function openCheckEmailPop(r){
       <a class="btn btn-dark" id="mail-reply" href="${esc(replyHref(r))}">Reply to CSDA</a>
       <button type="button" class="btn" id="mail-open-inbox">Open my inbox</button>
       <button type="button" class="btn" id="mail-close">Close</button>
-    </div>`;
+    </div>
+    <p id="mail-copy" role="status" class="xtiny muted" style="margin-top:8px" hidden></p>`;
   ov.appendChild(card); document.body.appendChild(ov); mailPop=ov;
   card.querySelector("#mail-close").onclick=()=>closeMailPop();
+  const replyBtn=card.querySelector("#mail-reply");
+  const copyNote=card.querySelector("#mail-copy");
+  replyBtn.addEventListener("click",()=>{
+    const inbox=(r&&r.email&&r.email.replyTo)||SCHOOL.enrollmentInbox;
+    const ref=(r&&r.reference)||"";
+    const fallback="Registrar email: "+inbox+" · Ref: "+ref;
+    copyNote.hidden=false;
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(inbox+"\nReference: "+ref)
+        .then(()=>{ copyNote.textContent="Copied registrar email — opening mail app..."; })
+        .catch(()=>{ copyNote.textContent=fallback; });
+    }else{ copyNote.textContent=fallback; }
+  });
   // "Open my inbox" goes to the account that actually received the mail —
   // never to whichever Google account the browser happens to hold.
   const inboxBtn=card.querySelector("#mail-open-inbox");
-  if(inboxBtn) inboxBtn.onclick=()=>{ openRecipientEmail(recip || fromAddress); };
+  if(inboxBtn) inboxBtn.onclick=()=>{ openRecipientEmail(recip || fromAddress, r && r.reference); };
   card.querySelector(".pop-x").onclick=()=>closeMailPop();
   ov.addEventListener("mousedown",(e)=>{ if(e.target===ov) closeMailPop(); });
 }
@@ -7292,7 +7313,7 @@ function buildEnrollConfirmation(){
   // "Check email" opens the recipient's own inbox, pre-targeted to their
   // address. The in-app preview stays one click away as "Preview email".
   c.querySelector("#check-email-btn").onclick=()=>{
-    openRecipientEmail(recip);
+    openRecipientEmail(recip, r.reference);
     openCheckEmailPop(r);
   };
   return card;
